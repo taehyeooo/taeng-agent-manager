@@ -1,0 +1,22 @@
+{
+  "slug": "ship-and-ping",
+  "name": "Ship & Ping(쉽앤핑)",
+  "idea": "바이브 코딩으로 앱을 출시한 비전공자가 기능별 성공·실패·속도와 AI 수정 후 복구 여부를 쉬운 한국어로 확인하는 모니터링 웹서비스",
+  "phase": "planning",
+  "repo": "ship-and-ping/ship-and-ping-backend",
+  "test_cmd": null,
+  "approvals": [],
+  "tasks": [],
+  "history": [
+    {
+      "at": "2026-11-24T17:59:57+09:00",
+      "event": "프로젝트 생성 (planning)"
+    },
+    {
+      "at": "2026-11-24T18:00:32+09:00",
+      "event": "repo=ship-and-ping/ship-and-ping-backend"
+    }
+  ],
+  "created_at": "2026-11-24T17:59:57+09:00",
+  "updated_at": "2026-11-24T18:00:32+09:00"
+}
