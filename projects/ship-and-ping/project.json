@@ -5,7 +5,15 @@
   "phase": "planning",
   "repo": "ship-and-ping/ship-and-ping-backend",
   "test_cmd": null,
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "spec",
+      "ref": "prd-v1.0",
+      "note": "사용자 '확정' 답 2026-11-24 — PRD v0.2를 v1.0으로 확정. 기능명세서는 다음 단계 (auto_gates 사용자 설정)",
+      "at": "2026-11-24T23:34:42+09:00",
+      "auto": true
+    }
+  ],
   "tasks": [],
   "history": [
     {
@@ -15,8 +23,12 @@
     {
       "at": "2026-11-24T18:00:32+09:00",
       "event": "repo=ship-and-ping/ship-and-ping-backend"
+    },
+    {
+      "at": "2026-11-24T23:34:42+09:00",
+      "event": "승인 기록: spec (prd-v1.0) — auto_gates"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-24T18:00:32+09:00"
+  "updated_at": "2026-11-24T23:34:42+09:00"
 }
