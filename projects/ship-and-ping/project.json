@@ -370,7 +370,7 @@
       "status": "dispatched",
       "branch": "feat/T8-notify",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T8",
-      "pr": null,
+      "pr": "15",
       "dispatch": "ctx_a2fe1a077a4b",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
     },
@@ -1275,8 +1275,12 @@
     {
       "at": "2026-11-25T20:21:13+09:00",
       "event": "작업 S2 변경: pr=14, dispatch=ctx_86f213da87a9, note=보관: 5분 7일 → 시간별 30일 → 하루 1년(사용자 A 두 번, 2026-11-25)"
+    },
+    {
+      "at": "2026-11-25T20:37:30+09:00",
+      "event": "작업 T8 변경: pr=15"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T20:21:13+09:00"
+  "updated_at": "2026-11-25T20:37:30+09:00"
 }
