@@ -1378,6 +1378,18 @@
       "files": [
         "src/test/java/com/trova/backend/recommendation/PersonalizationPgvectorEquivalenceTest.java"
       ]
+    },
+    {
+      "id": "T40",
+      "title": "v11 이후 성능 재측정(영상 분석·대안·대화·여행 상세/수정·같이 고치기·빈 시간·오류 경로) + PDF 보고서",
+      "agent": "codex",
+      "kind": "test",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_ce2107146f9c",
+      "note": "사용자 2026-11-25: 진행 방법대로(1~5·7번 Windows 한 작업자, 8번은 다음 OTA 때). PDF: 캡처·수치·개선안. Grafana 캡처는 매니저가 Mac Chrome에서 시간창 받아 진행 → Mac 작업자가 PDF 조립"
     }
   ],
   "history": [
@@ -3160,10 +3172,18 @@
     {
       "at": "2026-11-25T12:21:36+09:00",
       "event": "작업 T32 변경: note=T31(#511)에 합쳐 배포 완료 — 기록용 중복이라 더 할 일 없음(2026-11-25 정리)"
+    },
+    {
+      "at": "2026-11-25T12:28:07+09:00",
+      "event": "작업 추가 T40 (codex, 자동): v11 이후 성능 재측정(영상 분석·대안·대화·여행 상세/수정·같이 고치기·빈 시간·오류 경로) + PDF 보고서"
+    },
+    {
+      "at": "2026-11-25T12:28:28+09:00",
+      "event": "작업 T40 변경: status=dispatched, dispatch=ctx_ce2107146f9c, note=사용자 2026-11-25: 진행 방법대로(1~5·7번 Windows 한 작업자, 8번은 다음 OTA 때). PDF: 캡처·수치·개선안. Grafana 캡처는 매니저가 Mac Chrome에서 시간창 받아 진행 → Mac 작업자가 PDF 조립"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-25T12:21:36+09:00",
+  "updated_at": "2026-11-25T12:28:28+09:00",
   "requests": [
     {
       "gate": "push",
