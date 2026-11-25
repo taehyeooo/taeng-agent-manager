@@ -463,9 +463,9 @@
       "status": "dispatched",
       "branch": "test/T10-end-to-end",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T10",
-      "pr": null,
+      "pr": "18",
       "dispatch": "ctx_1fc4a8e92572",
-      "note": "지시문 delegations/T10.md, Mac Codex(Rust·Docker 필요, Windows는 Rust 실행 차단), T20과 병렬 — web/ 수정 금지"
+      "note": "Codex 완료 PR #18(CI 5개 통과, C13·C14는 S10·S11 미구현으로 일부 실패, 새 마이그레이션 20261126000000). Claude 교차 검수 ctx_0efa6effb9e5"
     },
     {
       "id": "T11",
@@ -667,7 +667,7 @@
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T20",
       "pr": "17",
       "dispatch": "ctx_7a9effb893b3",
-      "note": "1차 PR #17 결과가 얕아(넘침 1건·로딩 문구·양 표정) 매니저 캡처 검토 12개 지적과 함께 2차 위임(delegations/D6-round2.md)"
+      "note": "2차 완료 PR #17 커밋 88c9feb(CI 3개 통과, 매니저 캡처 확인: 문제 상세·소개 개선). Claude 교차 검수 ctx_03e4bf3040f3"
     }
   ],
   "history": [
@@ -1502,8 +1502,16 @@
     {
       "at": "2026-11-25T23:12:38+09:00",
       "event": "작업 T20 변경: status=dispatched, pr=17, dispatch=ctx_7a9effb893b3, note=1차 PR #17 결과가 얕아(넘침 1건·로딩 문구·양 표정) 매니저 캡처 검토 12개 지적과 함께 2차 위임(delegations/D6-round2.md)"
+    },
+    {
+      "at": "2026-11-26T00:13:45+09:00",
+      "event": "작업 T10 변경: status=dispatched, pr=18, note=Codex 완료 PR #18(CI 5개 통과, C13·C14는 S10·S11 미구현으로 일부 실패, 새 마이그레이션 20261126000000). Claude 교차 검수 ctx_0efa6effb9e5"
+    },
+    {
+      "at": "2026-11-26T00:13:45+09:00",
+      "event": "작업 T20 변경: note=2차 완료 PR #17 커밋 88c9feb(CI 3개 통과, 매니저 캡처 확인: 문제 상세·소개 개선). Claude 교차 검수 ctx_03e4bf3040f3"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T23:12:38+09:00"
+  "updated_at": "2026-11-26T00:13:45+09:00"
 }
