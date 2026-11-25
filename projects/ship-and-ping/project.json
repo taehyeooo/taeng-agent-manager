@@ -2,7 +2,7 @@
   "slug": "ship-and-ping",
   "name": "Ship & Ping(쉽앤핑)",
   "idea": "바이브 코딩으로 앱을 출시한 비전공자가 기능별 성공·실패·속도와 AI 수정 후 복구 여부를 쉬운 한국어로 확인하는 모니터링 웹서비스",
-  "phase": "repo_ready",
+  "phase": "developing",
   "repo": "ship-and-ping/ship-and-ping-backend",
   "test_cmd": null,
   "approvals": [
@@ -48,11 +48,11 @@
       "title": "레포 뼈대·제출 산출물 뼈대·CI(테스트·비밀값 검사)",
       "agent": "codex",
       "kind": "docs",
-      "status": "todo",
-      "branch": null,
-      "worktree": null,
+      "status": "dispatched",
+      "branch": "chore/T1-repo-skeleton",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T1",
       "pr": null,
-      "dispatch": null,
+      "dispatch": "ctx_6ed925f9e58f",
       "note": "자동 배정: docs → codex (config/agents.json 선호)"
     },
     {
@@ -256,8 +256,16 @@
     {
       "at": "2026-11-25T10:59:15+09:00",
       "event": "단계 spec_ready → repo_ready"
+    },
+    {
+      "at": "2026-11-25T10:59:55+09:00",
+      "event": "단계 repo_ready → developing"
+    },
+    {
+      "at": "2026-11-25T11:00:04+09:00",
+      "event": "작업 T1 변경: status=dispatched, branch=chore/T1-repo-skeleton, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T1, dispatch=ctx_6ed925f9e58f"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T10:59:15+09:00"
+  "updated_at": "2026-11-25T11:00:04+09:00"
 }
