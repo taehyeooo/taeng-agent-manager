@@ -665,9 +665,9 @@
       "status": "dispatched",
       "branch": "design/D6-ui-ux-qa",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T20",
-      "pr": null,
-      "dispatch": "ctx_8e863079a0a7",
-      "note": "지시문 delegations/D6.md, Windows Codex Astra 6.2 medium, 레퍼런스 토스·듀오링고·Raycast, 색은 쉽앤핑 토큰만"
+      "pr": "17",
+      "dispatch": "ctx_7a9effb893b3",
+      "note": "1차 PR #17 결과가 얕아(넘침 1건·로딩 문구·양 표정) 매니저 캡처 검토 12개 지적과 함께 2차 위임(delegations/D6-round2.md)"
     }
   ],
   "history": [
@@ -1498,8 +1498,12 @@
     {
       "at": "2026-11-25T22:56:15+09:00",
       "event": "작업 T10 변경: status=dispatched, branch=test/T10-end-to-end, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T10, dispatch=ctx_1fc4a8e92572"
+    },
+    {
+      "at": "2026-11-25T23:12:38+09:00",
+      "event": "작업 T20 변경: status=dispatched, pr=17, dispatch=ctx_7a9effb893b3, note=1차 PR #17 결과가 얕아(넘침 1건·로딩 문구·양 표정) 매니저 캡처 검토 12개 지적과 함께 2차 위임(delegations/D6-round2.md)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T22:56:15+09:00"
+  "updated_at": "2026-11-25T23:12:38+09:00"
 }
