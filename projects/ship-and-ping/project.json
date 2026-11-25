@@ -460,25 +460,25 @@
       "title": "예제 웹앱 2개로 완료 조건 C1~C11 전체 확인",
       "agent": "codex",
       "kind": "test",
-      "status": "dispatched",
+      "status": "review",
       "branch": "test/T10-end-to-end",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T10",
       "pr": "18",
       "dispatch": "ctx_208e93d554de",
       "note": "검수 지적 수정 위임(delegations/T10-fix.md)",
       "verification": {
-        "tests": "fail",
-        "review": "fail",
+        "tests": "pass",
+        "review": "pass",
         "security": "pass",
-        "by": "claude:reviewflow",
-        "summary": "높음: ingest.rs:483 새 app_version 가림이 전화번호 규칙에 걸려 빌드 시각형 버전이 [가림]으로 합쳐짐(C7 해결 판정 깨짐). 중간: t10-scenario.mjs:317 C6 회원별 1통 단언 없음. 낮음: C3 조회 단언 항상 통과(:270), safeupdate pgTAP 회귀 없음, setup-node 태그 고정, verify-local.py 중단 시 서버 잔류. 마이그레이션 20261126000000 운영 적용 안전.",
-        "at": "2026-11-26T00:19:11+09:00"
+        "by": "claude:manager-recheck",
+        "summary": "6138e92 재확인: 버전 가림을 키 접두사·짧은 키만으로 좁힘(빌드 시각형 버전 보존 테스트 추가), C6 회원별 1통·C3 거부 단언, safeupdate pgTAP, setup-node SHA 고정, verify-local 정리. PR 검사 6개 통과",
+        "at": "2026-11-26T08:44:19+09:00"
       },
       "files": [
         "worker/src/ingest.rs",
+        "worker/tests/ingest.rs",
         "scripts/t10-scenario.mjs",
-        ".github/workflows/t10-local.yml",
-        "scripts/verify-local.py"
+        "supabase/tests/beta_capacity.sql"
       ]
     },
     {
@@ -676,12 +676,12 @@
       "title": "웹 전체 UI·UX 디자인 QA와 모션 다듬기(밤샘)",
       "agent": "codex",
       "kind": "design",
-      "status": "dispatched",
+      "status": "review",
       "branch": "design/D6-ui-ux-qa",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T20",
       "pr": "17",
       "dispatch": "ctx_b746741ad471",
-      "note": "검수 통과(높음 없음), 중간·낮음 지적 마무리 위임(delegations/D6-fix.md)",
+      "note": "마무리 da712a6(웹 테스트 169개·CI 통과)",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -1554,8 +1554,20 @@
     {
       "at": "2026-11-26T00:19:47+09:00",
       "event": "작업 T20 변경: dispatch=ctx_b746741ad471, note=검수 통과(높음 없음), 중간·낮음 지적 마무리 위임(delegations/D6-fix.md)"
+    },
+    {
+      "at": "2026-11-26T08:44:19+09:00",
+      "event": "작업 T10 검증(claude:manager-recheck): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T08:44:19+09:00",
+      "event": "작업 T10 변경: status=review"
+    },
+    {
+      "at": "2026-11-26T08:44:19+09:00",
+      "event": "작업 T20 변경: status=review, note=마무리 da712a6(웹 테스트 169개·CI 통과)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T00:19:47+09:00"
+  "updated_at": "2026-11-26T08:44:19+09:00"
 }
