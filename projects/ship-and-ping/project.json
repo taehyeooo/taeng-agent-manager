@@ -121,7 +121,20 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T3",
       "pr": "3",
       "dispatch": "ctx_1bb91bd5aa76",
-      "note": "검증 위임 ctx_f2cfeebecb25 (claude reviewflow)"
+      "note": "검증 위임 ctx_f2cfeebecb25 (claude reviewflow)",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:reviewflow",
+        "summary": "reviewflow 4관점+재검증: 높음 0, 중간 4(테스트 공백), 낮음 다수. definer 함수 search_path 고정·EXECUTE 회수, 회원 간 읽기 경로 없음, CI pgTAP 72개 통과. 중간·낮음 보강을 같은 워커에 요청",
+        "at": "2026-11-25T12:35:12+09:00"
+      },
+      "files": [
+        "supabase",
+        ".github/workflows/db.yml",
+        "prompts/tasks/T3.md"
+      ]
     },
     {
       "id": "T4",
@@ -230,6 +243,18 @@
       "pr": "4",
       "dispatch": "ctx_14995a6245cc",
       "note": "시안 3개 완료, 사용자 선택 대기"
+    },
+    {
+      "id": "D2",
+      "title": "디자인 세부 — 디자인 시스템·전체 화면·상태",
+      "agent": "claude",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": "docs/D1-design-mockups",
+      "worktree": null,
+      "pr": "4",
+      "dispatch": "ctx_14995a6245cc",
+      "note": "사용자 선택: C + 양은 B처럼 가볍게(1) 2026-11-25. D1 작업자에게 이어서"
     }
   ],
   "history": [
@@ -400,8 +425,20 @@
     {
       "at": "2026-11-25T12:34:02+09:00",
       "event": "작업 D1 변경: pr=4, note=시안 3개 완료, 사용자 선택 대기"
+    },
+    {
+      "at": "2026-11-25T12:35:12+09:00",
+      "event": "작업 T3 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T12:35:54+09:00",
+      "event": "작업 추가 D2 (claude): 디자인 세부 — 디자인 시스템·전체 화면·상태"
+    },
+    {
+      "at": "2026-11-25T12:35:54+09:00",
+      "event": "작업 D2 변경: status=dispatched, branch=docs/D1-design-mockups, pr=4, dispatch=ctx_14995a6245cc, note=사용자 선택: C + 양은 B처럼 가볍게(1) 2026-11-25. D1 작업자에게 이어서"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T12:34:02+09:00"
+  "updated_at": "2026-11-25T12:35:54+09:00"
 }
