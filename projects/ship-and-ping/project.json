@@ -229,6 +229,13 @@
       "note": "사용자 '합쳐줘도 될거같아' 2026-11-26 (auto_gates 사용자 설정)",
       "at": "2026-11-26T08:48:13+09:00",
       "auto": true
+    },
+    {
+      "gate": "db_change",
+      "ref": "supabase-tzkngvpsygkiegvcagsj-20261126000000",
+      "note": "PR #18 병합 후 운영 적용: feature_admitted 설정 행 지정(safeupdate 503 방지), 검수에서 안전 확인 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T08:57:25+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -474,12 +481,12 @@
       "title": "예제 웹앱 2개로 완료 조건 C1~C11 전체 확인",
       "agent": "codex",
       "kind": "test",
-      "status": "review",
+      "status": "done",
       "branch": "test/T10-end-to-end",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T10",
       "pr": "18",
       "dispatch": "ctx_208e93d554de",
-      "note": "검수 지적 수정 위임(delegations/T10-fix.md)",
+      "note": "PR #18 병합(861fb6d), 운영 DB에 20261126000000 적용·확인. 남은 사람 확인: Cloudflare CPU 실측, 실제 Slack·메일, 다른 코딩 AI 연결",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -1596,8 +1603,20 @@
     {
       "at": "2026-11-26T08:48:43+09:00",
       "event": "작업 T20 변경: status=done"
+    },
+    {
+      "at": "2026-11-26T08:57:25+09:00",
+      "event": "승인 기록: db_change (supabase-tzkngvpsygkiegvcagsj-20261126000000) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T08:57:25+09:00",
+      "event": "자동 승인 실행: merge_main(PR#18)"
+    },
+    {
+      "at": "2026-11-26T08:57:25+09:00",
+      "event": "작업 T10 변경: status=done, note=PR #18 병합(861fb6d), 운영 DB에 20261126000000 적용·확인. 남은 사람 확인: Cloudflare CPU 실측, 실제 Slack·메일, 다른 코딩 AI 연결"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T08:48:43+09:00"
+  "updated_at": "2026-11-26T08:57:25+09:00"
 }
