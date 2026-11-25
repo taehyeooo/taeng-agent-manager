@@ -359,7 +359,18 @@
       "worktree": null,
       "pr": "6",
       "dispatch": "ctx_e766d4c1db91",
-      "note": "PR #6 완료, Codex 검수 중"
+      "note": "검수 수정 6건 + 사용자 요청(소개 훅 문구, 온보딩 자리, 양 SVG로 꺼내 움직이기) 2026-11-25",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "pass",
+        "by": "codex:review",
+        "summary": "Codex 검수: S6 원문 노출, 앱 문맥 고정, 반응형 경계에서 두 열 유지, 포커스 BODY 복귀, S2 0개 PC, S0 아바타 중복·S1 복귀 링크 → 같은 워커 수정",
+        "at": "2026-11-25T15:41:32+09:00"
+      },
+      "files": [
+        "docs"
+      ]
     }
   ],
   "history": [
@@ -686,8 +697,20 @@
     {
       "at": "2026-11-25T15:40:15+09:00",
       "event": "작업 D4 변경: pr=6, note=PR #6 완료, Codex 검수 중"
+    },
+    {
+      "at": "2026-11-25T15:41:32+09:00",
+      "event": "작업 D4 검증(codex:review): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-25T15:44:46+09:00",
+      "event": "자동 승인 실행: push(docs/D4-desktop)"
+    },
+    {
+      "at": "2026-11-25T15:48:04+09:00",
+      "event": "작업 D4 변경: note=검수 수정 6건 + 사용자 요청(소개 훅 문구, 온보딩 자리, 양 SVG로 꺼내 움직이기) 2026-11-25"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T15:40:15+09:00"
+  "updated_at": "2026-11-25T15:48:04+09:00"
 }
