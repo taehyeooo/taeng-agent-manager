@@ -656,6 +656,18 @@
       "pr": null,
       "dispatch": null,
       "note": "2026-11-25 main 마이그레이션 24개(0100~3000) 원격 적용 완료, Site URL·Redirect localhost:5173 설정, 이메일 링크 로그인·앱 등록·키 발급 실DB 확인. 다음: Resend SMTP"
+    },
+    {
+      "id": "T20",
+      "title": "웹 전체 UI·UX 디자인 QA와 모션 다듬기(밤샘)",
+      "agent": "codex",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": "design/D6-ui-ux-qa",
+      "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T20",
+      "pr": null,
+      "dispatch": "ctx_8e863079a0a7",
+      "note": "지시문 delegations/D6.md, Windows Codex Astra 6.2 medium, 레퍼런스 토스·듀오링고·Raycast, 색은 쉽앤핑 토큰만"
     }
   ],
   "history": [
@@ -1470,8 +1482,16 @@
     {
       "at": "2026-11-25T22:14:25+09:00",
       "event": "작업 OPS1 변경: note=2026-11-25 main 마이그레이션 24개(0100~3000) 원격 적용 완료, Site URL·Redirect localhost:5173 설정, 이메일 링크 로그인·앱 등록·키 발급 실DB 확인. 다음: Resend SMTP"
+    },
+    {
+      "at": "2026-11-25T22:52:59+09:00",
+      "event": "작업 추가 T20 (codex, 자동): 웹 전체 UI·UX 디자인 QA와 모션 다듬기(밤샘)"
+    },
+    {
+      "at": "2026-11-25T22:53:24+09:00",
+      "event": "작업 T20 변경: status=dispatched, branch=design/D6-ui-ux-qa, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T20, dispatch=ctx_8e863079a0a7, note=지시문 delegations/D6.md, Windows Codex Astra 6.2 medium, 레퍼런스 토스·듀오링고·Raycast, 색은 쉽앤핑 토큰만"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T22:14:25+09:00"
+  "updated_at": "2026-11-25T22:53:24+09:00"
 }
