@@ -284,8 +284,20 @@
       "branch": "feat/T6-evaluate",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T6",
       "pr": "12",
-      "dispatch": "ctx_3f850850871e",
-      "note": "Mac Codex(Rust는 Windows 앱 제어로 불가). base: feat/T4-ingest-worker"
+      "dispatch": "ctx_ff193997e04b",
+      "note": "Mac Codex(Rust는 Windows 앱 제어로 불가). base: feat/T4-ingest-worker",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "pass",
+        "by": "claude:reviewflow",
+        "summary": "판정 숫자 명세 일치·Cron 2개·잠금·권한 정상. 높음: 마이그레이션 번호 충돌. 중간: 알림 선점·완료 RPC 없음, 채널 하나만, 되돌린 버전 미인정, 느려짐 단위 불일치. 낮음·테스트 공백·7일 성능 미측정",
+        "at": "2026-11-25T18:53:52+09:00"
+      },
+      "files": [
+        "supabase",
+        "worker"
+      ]
     },
     {
       "id": "T7",
@@ -1096,8 +1108,16 @@
     {
       "at": "2026-11-25T18:49:42+09:00",
       "event": "작업 T7 변경: pr=13"
+    },
+    {
+      "at": "2026-11-25T18:53:52+09:00",
+      "event": "작업 T6 검증(claude:reviewflow): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-25T18:54:04+09:00",
+      "event": "작업 T6 변경: dispatch=ctx_ff193997e04b"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T18:49:42+09:00"
+  "updated_at": "2026-11-25T18:54:04+09:00"
 }
