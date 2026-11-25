@@ -675,6 +675,20 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-25T21:16:37+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "540",
+      "note": "auto_gates 사용자 설정 — 태그 재사용, 교차 검증 통과 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T22:21:15+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#540",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-25T22:21:48+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1522,22 +1536,23 @@
       "title": "말로 바꾸기·대안 찾기 실내외 태그 재사용(30일)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": null,
-      "pr": null,
+      "pr": "540",
       "dispatch": "ctx_2f36bc7611b2",
-      "note": "수정 요청이 이전 작업자에 전달되지 않아(21:39 확인) 같은 작업 폴더에서 재시작",
+      "note": "PR #540 병합 bd8871a",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
         "by": "claude",
-        "summary": "reviewflow: 보안 0, 확인된 지적 5(정확성 1: PlaceReviewService 전체 merge가 태그 되돌림, 테스트 3, ADR 형식 1), 기각 1. 수정 요청",
-        "at": "2026-11-25T18:41:16+09:00"
+        "summary": "수정 재검토: 5건 모두 FIXED, 새 문제 없음(후속 후보: RecommendationService.tagMissing 전체 merge 잔존·로그 신규 수 미세 오차). 매니저 직접 ./gradlew build 통과",
+        "at": "2026-11-25T22:21:15+09:00"
       },
       "files": [
-        "src/main/java/com/trova/backend/recommendation/AlternativeFinderService.java"
+        "src/main/java/com/trova/backend/recommendation/AlternativeFinderService.java",
+        "src/main/java/com/trova/backend/recommendation/PlaceReviewService.java"
       ]
     },
     {
@@ -1549,8 +1564,8 @@
       "branch": null,
       "worktree": null,
       "pr": null,
-      "dispatch": "ctx_00ae7c7fe6ab",
-      "note": "수정 요청이 이전 작업자에 전달되지 않아(21:39 확인) 같은 작업 폴더에서 재시작",
+      "dispatch": "ctx_b71e48f8786f",
+      "note": "재검토: 10/12 FIXED, ADR 번호 0056·experience-notes 위치만 남음",
       "verification": {
         "tests": "pass",
         "review": "fail",
@@ -3527,10 +3542,30 @@
     {
       "at": "2026-11-25T21:41:45+09:00",
       "event": "작업 T44 변경: dispatch=ctx_00ae7c7fe6ab, note=수정 요청이 이전 작업자에 전달되지 않아(21:39 확인) 같은 작업 폴더에서 재시작"
+    },
+    {
+      "at": "2026-11-25T22:21:15+09:00",
+      "event": "작업 T43 검증(claude): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T22:21:15+09:00",
+      "event": "승인 기록: merge_main (540) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T22:21:48+09:00",
+      "event": "작업 T44 변경: dispatch=ctx_b71e48f8786f, note=재검토: 10/12 FIXED, ADR 번호 0056·experience-notes 위치만 남음"
+    },
+    {
+      "at": "2026-11-25T22:21:48+09:00",
+      "event": "자동 승인 실행: merge_main(PR#540)"
+    },
+    {
+      "at": "2026-11-25T22:21:48+09:00",
+      "event": "작업 T43 변경: status=done, pr=540, note=PR #540 병합 bd8871a"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-25T21:41:45+09:00",
+  "updated_at": "2026-11-25T22:21:48+09:00",
   "requests": [
     {
       "gate": "push",
