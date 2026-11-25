@@ -61,6 +61,13 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-25T12:28:33+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#3",
+      "note": "T3 교차 검증 통과+보강(pgTAP 104, CI 통과) 2026-11-25 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T14:27:45+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -116,7 +123,7 @@
       "title": "DB 스키마·RLS·RPC 함수·RLS 테스트",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "feat/T3-db-schema",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T3",
       "pr": "3",
@@ -254,7 +261,7 @@
       "worktree": null,
       "pr": "4",
       "dispatch": "ctx_14995a6245cc",
-      "note": "사용자 선택: C + 양은 B처럼 가볍게(1) 2026-11-25. D1 작업자에게 이어서"
+      "note": "D2 완료 PR #4, 사용자 확인 대기"
     }
   ],
   "history": [
@@ -437,8 +444,28 @@
     {
       "at": "2026-11-25T12:35:54+09:00",
       "event": "작업 D2 변경: status=dispatched, branch=docs/D1-design-mockups, pr=4, dispatch=ctx_14995a6245cc, note=사용자 선택: C + 양은 B처럼 가볍게(1) 2026-11-25. D1 작업자에게 이어서"
+    },
+    {
+      "at": "2026-11-25T12:45:58+09:00",
+      "event": "자동 승인 실행: push(docs/D1-design-mockups)"
+    },
+    {
+      "at": "2026-11-25T14:27:45+09:00",
+      "event": "승인 기록: merge_main (PR#3) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T14:27:50+09:00",
+      "event": "자동 승인 실행: merge_main(PR#3)"
+    },
+    {
+      "at": "2026-11-25T14:27:50+09:00",
+      "event": "작업 T3 변경: status=done, pr=3"
+    },
+    {
+      "at": "2026-11-25T14:28:13+09:00",
+      "event": "작업 D2 변경: note=D2 완료 PR #4, 사용자 확인 대기"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T12:35:54+09:00"
+  "updated_at": "2026-11-25T14:28:13+09:00"
 }
