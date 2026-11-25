@@ -194,6 +194,13 @@
       "note": "사용자 '올려' 2026-11-25 — 빈 프로젝트에 main 마이그레이션 19개 적용 (auto_gates 사용자 설정)",
       "at": "2026-11-25T21:30:46+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#16",
+      "note": "T9 깊게 보기 재검증 통과 2026-11-25 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T21:47:39+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -414,23 +421,24 @@
       "title": "깊게 보기(S8, attempt)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "feat/T9-deep-tracking",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T9",
       "pr": "16",
       "dispatch": "ctx_45867e6ba89d",
-      "note": "자동 배정: general → codex (config/agents.json 선호)",
+      "note": "원격 DB 적용은 S2(2200~2500) 다음에 3000번 순서로",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
         "by": "claude:reviewflow",
-        "summary": "보안 통과. 중간: deep CTE kind 필터(공통), pending이 total에 포함, 저장 응답 유실 시 중복 등록·삭제 UI 없음, 테스트 누락 4. 낮음 6",
-        "at": "2026-11-25T21:36:24+09:00"
+        "summary": "재검증 통과: kind 필터·혼합 회귀, pending 제외, 멱등 저장·삭제 UI, 테스트 4건, 낮음 5건. 참고: 22023 오류 문구, clean_deep_feature definer 불필요",
+        "at": "2026-11-25T21:47:38+09:00"
       },
       "files": [
         "web",
-        "supabase"
+        "supabase",
+        "docs"
       ]
     },
     {
@@ -1406,8 +1414,24 @@
     {
       "at": "2026-11-25T21:42:01+09:00",
       "event": "작업 OPS1 변경: note=2026-11-25 MCP로 tzkngvpsygkiegvcagsj(도쿄)에 main 마이그레이션 19개 적용. advisors: 의도된 회원용 definer RPC 10건 경고, private.sum_hist search_path 경고 1건(비노출). 주의: MCP가 버전을 적용 시각(20261125123116 등)으로 기록 — 레포 파일 번호와 다름, CLI db push 쓰려면 migration repair 필요"
+    },
+    {
+      "at": "2026-11-25T21:47:38+09:00",
+      "event": "작업 T9 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T21:47:39+09:00",
+      "event": "승인 기록: merge_main (PR#16) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T21:47:43+09:00",
+      "event": "자동 승인 실행: merge_main(PR#16)"
+    },
+    {
+      "at": "2026-11-25T21:47:43+09:00",
+      "event": "작업 T9 변경: status=done, pr=16, note=원격 DB 적용은 S2(2200~2500) 다음에 3000번 순서로"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T21:42:01+09:00"
+  "updated_at": "2026-11-25T21:47:43+09:00"
 }
