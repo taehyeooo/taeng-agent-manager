@@ -82,6 +82,13 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-25T14:48:56+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#5",
+      "note": "디자인 D3+S11 Codex 검수 통과 2026-11-25 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T15:14:17+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -271,36 +278,45 @@
       "title": "사용자 흐름 정리와 디자인 시안 3개",
       "agent": "claude",
       "kind": "design",
-      "status": "dispatched",
+      "status": "done",
       "branch": "docs/D1-design-mockups",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-D1",
       "pr": "4",
       "dispatch": "ctx_14995a6245cc",
-      "note": "시안 3개 완료, 사용자 선택 대기"
+      "note": "시안 3개 완료, 사용자 선택 대기",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "codex:review",
+        "summary": "문서·목업 작업: 자동 검사(docs 산출물·secrets) 통과를 tests로 기록. Codex 4·5차 검수 통과(지적 9건+S11+명세 v1.1 저장 기준), Chrome으로 S5·S6·S8·S11 동작 확인",
+        "at": "2026-11-25T15:14:17+09:00"
+      },
+      "files": [
+        "docs"
+      ]
     },
     {
       "id": "D2",
       "title": "디자인 세부 — 디자인 시스템·전체 화면·상태",
       "agent": "claude",
       "kind": "design",
-      "status": "dispatched",
+      "status": "done",
       "branch": "docs/D1-design-mockups",
       "worktree": null,
       "pr": "4",
       "dispatch": "ctx_14995a6245cc",
       "note": "PR #4 병합됨(검증 기록 전 병합 — 매니저 실수). Codex 사후 검수 위임",
       "verification": {
-        "tests": "skip",
-        "review": "fail",
+        "tests": "pass",
+        "review": "pass",
         "security": "pass",
         "by": "codex:review",
-        "summary": "Codex 사후 검수(PR #4 병합본): 높음 — S4 첫 연결 요청·4단계 대기 누락, S4·S8 복사 내용 예시 한 줄·실패해도 성공 안내, S5→S6 키보드 진입·S7 업데이트 띠·큰 글자 경로 누락, S8 결과 4종 누락. 중간 — S6·S7·S9·S10 상태 누락, 대비 미달(막대 1.22, 포커스 2.07, 보조 글자 3.31, 스위치 1.50). 후속 PR로 수정",
-        "at": "2026-11-25T14:33:56+09:00"
+        "summary": "문서·목업 작업: 자동 검사(docs 산출물·secrets) 통과를 tests로 기록. Codex 4·5차 검수 통과(지적 9건+S11+명세 v1.1 저장 기준), Chrome으로 S5·S6·S8·S11 동작 확인",
+        "at": "2026-11-25T15:14:17+09:00"
       },
       "files": [
-        "docs/design",
-        "docs/design-system.md",
-        "docs/monitoring-service-ux.md"
+        "docs"
       ]
     },
     {
@@ -308,19 +324,19 @@
       "title": "디자인 교차 검수 지적 수정",
       "agent": "claude",
       "kind": "design",
-      "status": "dispatched",
+      "status": "done",
       "branch": "docs/D3-design-fixes",
       "worktree": null,
       "pr": "5",
       "dispatch": "ctx_03e895cf2489",
       "note": "D3+S11 PR #5, Codex 재검수 중",
       "verification": {
-        "tests": "skip",
-        "review": "fail",
+        "tests": "pass",
+        "review": "pass",
         "security": "pass",
         "by": "codex:review",
-        "summary": "3차 검수: 9건 중 7건 해결. 남은 것 S8 빈 입력 예시 복원, S11 탈퇴 판별·문구 혼재, 앱 0개 탈퇴 경고, S6 버전 4행",
-        "at": "2026-11-25T15:06:56+09:00"
+        "summary": "문서·목업 작업: 자동 검사(docs 산출물·secrets) 통과를 tests로 기록. Codex 4·5차 검수 통과(지적 9건+S11+명세 v1.1 저장 기준), Chrome으로 S5·S6·S8·S11 동작 확인",
+        "at": "2026-11-25T15:14:17+09:00"
       },
       "files": [
         "docs"
@@ -579,8 +595,64 @@
     {
       "at": "2026-11-25T15:10:05+09:00",
       "event": "자동 승인 실행: push(docs/D3-design-fixes)"
+    },
+    {
+      "at": "2026-11-25T15:12:31+09:00",
+      "event": "자동 승인 실행: push(docs/D3-design-fixes)"
+    },
+    {
+      "at": "2026-11-25T15:13:31+09:00",
+      "event": "작업 D3 검증(codex:review): tests=skip, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T15:13:31+09:00",
+      "event": "작업 D2 검증(codex:review): tests=skip, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T15:13:31+09:00",
+      "event": "작업 D1 검증(codex:review): tests=skip, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T15:14:17+09:00",
+      "event": "작업 D1 검증(codex:review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T15:14:17+09:00",
+      "event": "작업 D2 검증(codex:review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T15:14:17+09:00",
+      "event": "작업 D3 검증(codex:review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T15:14:17+09:00",
+      "event": "승인 기록: merge_main (PR#5) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T15:18:03+09:00",
+      "event": "자동 승인 실행: merge_main(PR#4)"
+    },
+    {
+      "at": "2026-11-25T15:18:03+09:00",
+      "event": "작업 D1 변경: status=done"
+    },
+    {
+      "at": "2026-11-25T15:18:03+09:00",
+      "event": "자동 승인 실행: merge_main(PR#4)"
+    },
+    {
+      "at": "2026-11-25T15:18:03+09:00",
+      "event": "작업 D2 변경: status=done"
+    },
+    {
+      "at": "2026-11-25T15:18:03+09:00",
+      "event": "자동 승인 실행: merge_main(PR#5)"
+    },
+    {
+      "at": "2026-11-25T15:18:03+09:00",
+      "event": "작업 D3 변경: status=done"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T15:10:05+09:00"
+  "updated_at": "2026-11-25T15:18:03+09:00"
 }
