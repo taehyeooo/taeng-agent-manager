@@ -627,6 +627,20 @@
       "note": "auto_gates 사용자 설정 — 사용자 '1 맥에서 진행해줘'(2026-11-25), 운영 외부 API 키 3개를 Mac 비공개 임시 파일로 (auto_gates 사용자 설정)",
       "at": "2026-11-25T16:24:59+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "536",
+      "note": "auto_gates 사용자 설정 — 부하 테스트 문서 PR (auto_gates 사용자 설정)",
+      "at": "2026-11-25T18:05:55+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#536",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-25T18:06:09+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1440,12 +1454,23 @@
       "title": "부하 테스트(Mac Docker 복제 환경, 실제 외부 API, Places 2천회 상한) + 운영 약한 부하 + PDF",
       "agent": "codex",
       "kind": "test",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": null,
-      "pr": null,
+      "pr": "536",
       "dispatch": "ctx_f6088784f061",
-      "note": "자동 배정: test → codex (config/agents.json 선호)"
+      "note": "PR #536 병합 dbed93c, 키 임시 파일 삭제",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude",
+        "summary": "PR #536 문서·측정 도구만(docs/monitoring), 트레일러 없음, 키 값 레포 미포함(값 대조 0건), 컨테이너·볼륨 정리 확인, PDF 13쪽 확인. 레포 자동 검사 없음",
+        "at": "2026-11-25T18:06:09+09:00"
+      },
+      "files": [
+        "docs/monitoring/2026-11-25-load-test/README.md"
+      ]
     }
   ],
   "history": [
@@ -3276,10 +3301,26 @@
     {
       "at": "2026-11-25T16:25:56+09:00",
       "event": "작업 T42 변경: status=dispatched, dispatch=ctx_f6088784f061"
+    },
+    {
+      "at": "2026-11-25T18:05:55+09:00",
+      "event": "승인 기록: merge_main (536) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T18:06:09+09:00",
+      "event": "작업 T42 검증(claude): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T18:06:09+09:00",
+      "event": "자동 승인 실행: merge_main(PR#536)"
+    },
+    {
+      "at": "2026-11-25T18:06:09+09:00",
+      "event": "작업 T42 변경: status=done, pr=536, note=PR #536 병합 dbed93c, 키 임시 파일 삭제"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-25T16:25:56+09:00",
+  "updated_at": "2026-11-25T18:06:09+09:00",
   "requests": [
     {
       "gate": "push",
