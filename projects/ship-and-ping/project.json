@@ -68,6 +68,13 @@
       "note": "T3 교차 검증 통과+보강(pgTAP 104, CI 통과) 2026-11-25 (auto_gates 사용자 설정)",
       "at": "2026-11-25T14:27:45+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#4",
+      "note": "디자인 사용자 확정 2026-11-25 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T14:31:35+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -274,7 +281,7 @@
       "worktree": null,
       "pr": "4",
       "dispatch": "ctx_14995a6245cc",
-      "note": "D2 완료 PR #4, 사용자 확인 대기"
+      "note": "PR #4 병합됨(검증 기록 전 병합 — 매니저 실수). Codex 사후 검수 위임"
     }
   ],
   "history": [
@@ -481,8 +488,16 @@
     {
       "at": "2026-11-25T14:29:49+09:00",
       "event": "작업 T2 검증(claude:reviewflow): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-25T14:31:35+09:00",
+      "event": "승인 기록: merge_main (PR#4) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T14:32:13+09:00",
+      "event": "작업 D2 변경: note=PR #4 병합됨(검증 기록 전 병합 — 매니저 실수). Codex 사후 검수 위임"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T14:29:49+09:00"
+  "updated_at": "2026-11-25T14:32:13+09:00"
 }
