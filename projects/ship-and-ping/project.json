@@ -103,6 +103,13 @@
       "note": "D4 PC 우선·소개·SVG 양 Codex 검수 통과 2026-11-25 (auto_gates 사용자 설정)",
       "at": "2026-11-25T16:27:57+09:00",
       "auto": true
+    },
+    {
+      "gate": "push",
+      "ref": "docs/D5-prompt-safety",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-25T16:37:47+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -387,9 +394,9 @@
       "status": "dispatched",
       "branch": "docs/D5-prompt-safety",
       "worktree": null,
-      "pr": null,
+      "pr": "7",
       "dispatch": "ctx_382bd301fa2d",
-      "note": "사용자 승인 '진행해' 2026-11-25"
+      "note": "PR #7, Codex 보안 검수 중"
     }
   ],
   "history": [
@@ -780,8 +787,16 @@
     {
       "at": "2026-11-25T16:33:24+09:00",
       "event": "작업 T5 변경: worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T5, dispatch=ctx_dc992b54ed31, note=Windows Codex가 sandbox_mode 설정 후에도 structured 모드에서 read-only로 시작 → Mac Codex로 재배정"
+    },
+    {
+      "at": "2026-11-25T16:37:47+09:00",
+      "event": "자동 승인 실행: push(docs/D5-prompt-safety)"
+    },
+    {
+      "at": "2026-11-25T16:38:44+09:00",
+      "event": "작업 D5 변경: pr=7, note=PR #7, Codex 보안 검수 중"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T16:33:24+09:00"
+  "updated_at": "2026-11-25T16:38:44+09:00"
 }
