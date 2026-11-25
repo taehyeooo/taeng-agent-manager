@@ -215,6 +215,20 @@
       "note": "S2·T9 병합분 마이그레이션 5개 원격 적용(사용자 원격 진행 요청 2026-11-25) (auto_gates 사용자 설정)",
       "at": "2026-11-25T22:12:04+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#17",
+      "note": "사용자 '합쳐줘도 될거같아' 2026-11-26 (디자인 비교 페이지 확인 후) (auto_gates 사용자 설정)",
+      "at": "2026-11-26T08:48:13+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#18",
+      "note": "사용자 '합쳐줘도 될거같아' 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T08:48:13+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -676,7 +690,7 @@
       "title": "웹 전체 UI·UX 디자인 QA와 모션 다듬기(밤샘)",
       "agent": "codex",
       "kind": "design",
-      "status": "review",
+      "status": "done",
       "branch": "design/D6-ui-ux-qa",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T20",
       "pr": "17",
@@ -1566,8 +1580,24 @@
     {
       "at": "2026-11-26T08:44:19+09:00",
       "event": "작업 T20 변경: status=review, note=마무리 da712a6(웹 테스트 169개·CI 통과)"
+    },
+    {
+      "at": "2026-11-26T08:48:13+09:00",
+      "event": "승인 기록: merge_main (PR#17) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T08:48:13+09:00",
+      "event": "승인 기록: merge_main (PR#18) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T08:48:43+09:00",
+      "event": "자동 승인 실행: merge_main(PR#17)"
+    },
+    {
+      "at": "2026-11-26T08:48:43+09:00",
+      "event": "작업 T20 변경: status=done"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T08:44:19+09:00"
+  "updated_at": "2026-11-26T08:48:43+09:00"
 }
