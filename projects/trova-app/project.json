@@ -1550,6 +1550,18 @@
       "files": [
         "docs/qa/2026-11-24-post-release"
       ]
+    },
+    {
+      "id": "T41",
+      "title": "말로 바꾸기 장소 카드 먼저 보여 주기(스트림 API 연결·대체 동작·QA)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_da8b68ea407a",
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -3236,8 +3248,16 @@
     {
       "at": "2026-11-25T12:23:51+09:00",
       "event": "작업 T25 변경: status=done"
+    },
+    {
+      "at": "2026-11-25T22:55:53+09:00",
+      "event": "작업 추가 T41 (codex, 자동): 말로 바꾸기 장소 카드 먼저 보여 주기(스트림 API 연결·대체 동작·QA)"
+    },
+    {
+      "at": "2026-11-25T22:56:24+09:00",
+      "event": "작업 T41 변경: status=dispatched, dispatch=ctx_da8b68ea407a"
     }
   ],
   "created_at": "2026-11-18T10:29:41+09:00",
-  "updated_at": "2026-11-25T12:23:51+09:00"
+  "updated_at": "2026-11-25T22:56:24+09:00"
 }
