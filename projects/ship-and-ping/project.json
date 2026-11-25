@@ -218,9 +218,9 @@
       "status": "dispatched",
       "branch": "feat/T5-web-onboarding",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T5",
-      "pr": null,
+      "pr": "8",
       "dispatch": "ctx_dc992b54ed31",
-      "note": "Windows Codex가 sandbox_mode 설정 후에도 structured 모드에서 read-only로 시작 → Mac Codex로 재배정"
+      "note": "PR #8, Claude 교차 검증·디자인 검수 중"
     },
     {
       "id": "T6",
@@ -396,7 +396,18 @@
       "worktree": null,
       "pr": "7",
       "dispatch": "ctx_382bd301fa2d",
-      "note": "PR #7, Codex 보안 검수 중"
+      "note": "PR #7, Codex 보안 검수 중",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "fail",
+        "by": "codex:review",
+        "summary": "보안 검수: 서버 키 형식 가림 누락, 앱 버전 블록 밖 무검증, 경고 자동 선택 없음, 유니코드·분할 우회, 과탐, S10 다른 앱 키, S4 재복사 누락, C14 회귀 사례",
+        "at": "2026-11-25T16:40:30+09:00"
+      },
+      "files": [
+        "docs"
+      ]
     }
   ],
   "history": [
@@ -795,8 +806,20 @@
     {
       "at": "2026-11-25T16:38:44+09:00",
       "event": "작업 D5 변경: pr=7, note=PR #7, Codex 보안 검수 중"
+    },
+    {
+      "at": "2026-11-25T16:40:30+09:00",
+      "event": "작업 D5 검증(codex:review): tests=pass, review=fail, security=fail"
+    },
+    {
+      "at": "2026-11-25T16:45:31+09:00",
+      "event": "자동 승인 실행: push(docs/D5-prompt-safety)"
+    },
+    {
+      "at": "2026-11-25T16:47:34+09:00",
+      "event": "작업 T5 변경: pr=8, note=PR #8, Claude 교차 검증·디자인 검수 중"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T16:38:44+09:00"
+  "updated_at": "2026-11-25T16:47:34+09:00"
 }
