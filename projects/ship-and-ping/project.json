@@ -131,6 +131,13 @@
       "note": "T5 5차 재검증 통과 2026-11-25 (auto_gates 사용자 설정)",
       "at": "2026-11-25T17:52:43+09:00",
       "auto": true
+    },
+    {
+      "gate": "push",
+      "ref": "fix/S1-sanitize-parity",
+      "note": "작업 브랜치 push·PR 생성 — auto_gates(push), 레포는 사용자가 지정한 공개 제출 레포 2026-11-25 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T17:58:52+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -452,7 +459,7 @@
       "status": "dispatched",
       "branch": "fix/S1-sanitize-parity",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-S1",
-      "pr": null,
+      "pr": "10",
       "dispatch": "ctx_2b6d63b3d04f",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
@@ -1001,8 +1008,16 @@
     {
       "at": "2026-11-25T17:53:15+09:00",
       "event": "작업 S1 변경: status=dispatched, branch=fix/S1-sanitize-parity, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-S1, dispatch=ctx_2b6d63b3d04f"
+    },
+    {
+      "at": "2026-11-25T17:58:52+09:00",
+      "event": "승인 기록: push (fix/S1-sanitize-parity) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T18:02:52+09:00",
+      "event": "작업 S1 변경: pr=10"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T17:53:15+09:00"
+  "updated_at": "2026-11-25T18:02:52+09:00"
 }
