@@ -173,6 +173,13 @@
       "note": "사용자 'A' 2026-11-25 — 시간별 요약 30일, 이후 하루 요약 1년(5분 요약 7일 유지) (auto_gates 사용자 설정)",
       "at": "2026-11-25T20:21:04+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#15",
+      "note": "T8 알림 재검증 통과 2026-11-25 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T21:05:25+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -367,12 +374,26 @@
       "title": "알림 — 슬랙 OAuth·이메일(Resend)·설정 화면",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "feat/T8-notify",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T8",
       "pr": "15",
       "dispatch": "ctx_a2fe1a077a4b",
-      "note": "자동 배정: general → codex (config/agents.json 선호)"
+      "note": "후속 낮음 2: 메일 예약 503 시 그룹 단위 계속, 느려짐 문장 '평소 → 최근' 형식",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:reviewflow",
+        "summary": "재검증 통과: 중간 3건 해결, 낮음 반영, 보안 회귀 없음. 남은 낮음 2(메일 예약 일시 503 시 루프 중단, 느려짐 문장 형식 '→')는 후속",
+        "at": "2026-11-25T21:05:25+09:00"
+      },
+      "files": [
+        "worker",
+        "supabase",
+        "web",
+        "db.md"
+      ]
     },
     {
       "id": "T9",
@@ -1279,8 +1300,28 @@
     {
       "at": "2026-11-25T20:37:30+09:00",
       "event": "작업 T8 변경: pr=15"
+    },
+    {
+      "at": "2026-11-25T20:47:26+09:00",
+      "event": "작업 T8 검증(claude:reviewflow): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-25T21:05:25+09:00",
+      "event": "작업 T8 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T21:05:25+09:00",
+      "event": "승인 기록: merge_main (PR#15) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T21:05:29+09:00",
+      "event": "자동 승인 실행: merge_main(PR#15)"
+    },
+    {
+      "at": "2026-11-25T21:05:29+09:00",
+      "event": "작업 T8 변경: status=done, pr=15, note=후속 낮음 2: 메일 예약 503 시 그룹 단위 계속, 느려짐 문장 '평소 → 최근' 형식"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T20:37:30+09:00"
+  "updated_at": "2026-11-25T21:05:29+09:00"
 }
