@@ -116,7 +116,20 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T2",
       "pr": "2",
       "dispatch": "ctx_2d329d0fda02",
-      "note": "검증 위임 (claude reviewflow)"
+      "note": "검증 위임 (claude reviewflow)",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "pass",
+        "by": "claude:reviewflow",
+        "summary": "reviewflow: 중간 12·낮음 9. T3 형식과 일치. 주요: RPC 401/400을 503으로 바꿈, route 토큰 미가림(-/_ 섞인 토큰, ;jsessionid), 가림 정규식 누락(sp_srv_, sb_secret_, Basic, Cookie), 소수 duration 한 건에 묶음 전체 400, HTTP 층·attempt·5분 경계·키 해시 테스트 공백 → 같은 워커에 수정 요청",
+        "at": "2026-11-25T14:29:49+09:00"
+      },
+      "files": [
+        "worker",
+        ".github/workflows/worker.yml",
+        "prompts/tasks/T2.md"
+      ]
     },
     {
       "id": "T3",
@@ -464,8 +477,12 @@
     {
       "at": "2026-11-25T14:28:13+09:00",
       "event": "작업 D2 변경: note=D2 완료 PR #4, 사용자 확인 대기"
+    },
+    {
+      "at": "2026-11-25T14:29:49+09:00",
+      "event": "작업 T2 검증(claude:reviewflow): tests=pass, review=fail, security=pass"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T14:28:13+09:00"
+  "updated_at": "2026-11-25T14:29:49+09:00"
 }
