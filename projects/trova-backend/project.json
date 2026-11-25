@@ -647,6 +647,20 @@
       "ref": "pr-539-540",
       "note": "사용자 '고치면 배포까지 진행해줘'(2026-11-25) — PR #540 태그 재사용·#539 카드 먼저 SSE 수정·교차 검증 통과 후 운영 배포",
       "at": "2026-11-25T18:51:57+09:00"
+    },
+    {
+      "gate": "merge_main",
+      "ref": "535",
+      "note": "auto_gates 사용자 설정 — v11 후속 측정 문서 PR (auto_gates 사용자 설정)",
+      "at": "2026-11-25T20:31:01+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#535",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-25T20:31:18+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1448,12 +1462,23 @@
       "title": "부하 테스트: 격리 복제 환경 한계 찾기(실제 외부 API, Places 2천회 상한) + 운영 약한 부하 + PDF",
       "agent": "codex",
       "kind": "test",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": null,
-      "pr": null,
+      "pr": "535",
       "dispatch": "ctx_d1daf0a94c8c",
-      "note": "사용자 요청으로 Windows 작업자는 v11 후속 측정(대안 새 장소 30건·같이 고치기 동시 수정)으로 전환. 부하 테스트는 Windows에 Docker 없어 T42(Mac)로"
+      "note": "PR #535 병합 16b6180",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude",
+        "summary": "PR #535 문서만, 트레일러·비밀값 없음, 서버 증거(대안 30·공동편집 40)와 숫자 대조, PDF 13쪽. 레포 자동 검사 없음",
+        "at": "2026-11-25T20:31:18+09:00"
+      },
+      "files": [
+        "docs/monitoring/2026-11-25-v11-recheck-followup/README.md"
+      ]
     },
     {
       "id": "T42",
@@ -3417,10 +3442,26 @@
     {
       "at": "2026-11-25T20:19:24+09:00",
       "event": "작업 T45 변경: status=dispatched, dispatch=ctx_ac34b8233efa"
+    },
+    {
+      "at": "2026-11-25T20:31:01+09:00",
+      "event": "승인 기록: merge_main (535) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T20:31:18+09:00",
+      "event": "작업 T41 검증(claude): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T20:31:18+09:00",
+      "event": "자동 승인 실행: merge_main(PR#535)"
+    },
+    {
+      "at": "2026-11-25T20:31:18+09:00",
+      "event": "작업 T41 변경: status=done, pr=535, note=PR #535 병합 16b6180"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-25T20:19:24+09:00",
+  "updated_at": "2026-11-25T20:31:18+09:00",
   "requests": [
     {
       "gate": "push",
