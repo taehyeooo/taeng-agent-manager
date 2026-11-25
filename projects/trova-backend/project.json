@@ -1585,6 +1585,18 @@
       "files": [
         "docs/monitoring/2026-11-25-embedding-defer-eval/README.md"
       ]
+    },
+    {
+      "id": "T46",
+      "title": "대안 찾기 새 장소 임베딩 속도 개선(묶음 1회·동시 실행, 결과 동일)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_953b058b6fa8",
+      "note": "사용자: 개인화 유지, 임베딩 자체 속도 개선으로 진행(2026-11-25)"
     }
   ],
   "history": [
@@ -3499,10 +3511,18 @@
     {
       "at": "2026-11-25T21:16:37+09:00",
       "event": "작업 T45 변경: status=done, pr=542, note=PR #542 병합, 운영 DB 임시 접속 파일 삭제"
+    },
+    {
+      "at": "2026-11-25T21:32:29+09:00",
+      "event": "작업 추가 T46 (codex, 자동): 대안 찾기 새 장소 임베딩 속도 개선(묶음 1회·동시 실행, 결과 동일)"
+    },
+    {
+      "at": "2026-11-25T21:33:06+09:00",
+      "event": "작업 T46 변경: status=dispatched, dispatch=ctx_953b058b6fa8, note=사용자: 개인화 유지, 임베딩 자체 속도 개선으로 진행(2026-11-25)"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-25T21:16:37+09:00",
+  "updated_at": "2026-11-25T21:33:06+09:00",
   "requests": [
     {
       "gate": "push",
