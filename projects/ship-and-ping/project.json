@@ -283,7 +283,7 @@
       "status": "dispatched",
       "branch": "feat/T6-evaluate",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T6",
-      "pr": null,
+      "pr": "12",
       "dispatch": "ctx_3f850850871e",
       "note": "Mac Codex(Rust는 Windows 앱 제어로 불가). base: feat/T4-ingest-worker"
     },
@@ -1084,8 +1084,12 @@
     {
       "at": "2026-11-25T18:36:43+09:00",
       "event": "작업 T4 변경: worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T4-mac, dispatch=ctx_d3caf949d21e, note=검증 지적 수정은 Mac(Rust 테스트). PR #10(S1) 브랜치를 T4에 합쳐 함께 병합하기로"
+    },
+    {
+      "at": "2026-11-25T18:47:30+09:00",
+      "event": "작업 T6 변경: pr=12"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T18:36:43+09:00"
+  "updated_at": "2026-11-25T18:47:30+09:00"
 }
