@@ -360,11 +360,11 @@
       "title": "알림 — 슬랙 OAuth·이메일(Resend)·설정 화면",
       "agent": "codex",
       "kind": "general",
-      "status": "todo",
-      "branch": null,
-      "worktree": null,
+      "status": "dispatched",
+      "branch": "feat/T8-notify",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T8",
       "pr": null,
-      "dispatch": null,
+      "dispatch": "ctx_a2fe1a077a4b",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
     },
     {
@@ -1256,8 +1256,12 @@
     {
       "at": "2026-11-25T20:12:39+09:00",
       "event": "작업 T7 변경: status=done, pr=13"
+    },
+    {
+      "at": "2026-11-25T20:19:45+09:00",
+      "event": "작업 T8 변경: status=dispatched, branch=feat/T8-notify, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T8, dispatch=ctx_a2fe1a077a4b"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T20:12:39+09:00"
+  "updated_at": "2026-11-25T20:19:45+09:00"
 }
