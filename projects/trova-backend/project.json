@@ -599,6 +599,13 @@
       "note": "auto_gates 사용자 설정 2026-11-24 (auto_gates 사용자 설정)",
       "at": "2026-11-24T23:25:28+09:00",
       "auto": true
+    },
+    {
+      "gate": "destructive_delete",
+      "ref": "worktree-cleanup-2026-11-25",
+      "note": "사용자 요청 2026-11-25 '완료된 워크트리는 없애줘' — PR 병합/닫힘 또는 PR 없고 6시간 이상 쉰 폴더, 강제 없이(변경 있으면 실패), 브랜치는 유지 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T12:06:57+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1087,12 +1094,23 @@
       "title": "같이 고치기 2: 실시간 SSE·푸시 묶음 (spec trip-collab)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": null,
       "pr": "500",
       "dispatch": "ctx_83ce40b18cbb",
-      "note": "Kafka 운영 왕복 확인 완료 2026-11-22 11:36~38: 발행 3·소비 3·fallback 0, 시뮬레이터 반영 3/3(2~3초). PDF /private/tmp/trova-kafka-live/trova-kafka-live-report.pdf"
+      "note": "Kafka 운영 왕복 확인 완료 2026-11-22 11:36~38: 발행 3·소비 3·fallback 0, 시뮬레이터 반영 3/3(2~3초). PDF /private/tmp/trova-kafka-live/trova-kafka-live-report.pdf",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude",
+        "summary": "사후 기록(2026-11-25 claude): 운영 배포 후 교차 QA로 확인 — T33 두 기기 실시간 QA(PR #255, claude 검증 pass), T40 409 안내·입력 보존(PR #266), 서버 계약 테스트. PR 병합 시 CI 통과. SSE·푸시·삭제 이벤트, Kafka 운영 왕복 3/3",
+        "at": "2026-11-25T12:21:35+09:00"
+      },
+      "files": [
+        "src"
+      ]
     },
     {
       "id": "T27",
@@ -1203,7 +1221,7 @@
       "worktree": null,
       "pr": "511",
       "dispatch": "ctx_1bfb6885ae34",
-      "note": "T31에 합쳐 완료(배포 기록용 중복 작업)"
+      "note": "T31(#511)에 합쳐 배포 완료 — 기록용 중복이라 더 할 일 없음(2026-11-25 정리)"
     },
     {
       "id": "T33",
@@ -3122,10 +3140,30 @@
     {
       "at": "2026-11-24T23:25:34+09:00",
       "event": "작업 T39 변경: status=done, pr=529"
+    },
+    {
+      "at": "2026-11-25T12:06:57+09:00",
+      "event": "승인 기록: destructive_delete (worktree-cleanup-2026-11-25) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T12:21:35+09:00",
+      "event": "작업 T26 검증(claude): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T12:21:36+09:00",
+      "event": "자동 승인 실행: merge_main(PR#500)"
+    },
+    {
+      "at": "2026-11-25T12:21:36+09:00",
+      "event": "작업 T26 변경: status=done"
+    },
+    {
+      "at": "2026-11-25T12:21:36+09:00",
+      "event": "작업 T32 변경: note=T31(#511)에 합쳐 배포 완료 — 기록용 중복이라 더 할 일 없음(2026-11-25 정리)"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-24T23:25:34+09:00",
+  "updated_at": "2026-11-25T12:21:36+09:00",
   "requests": [
     {
       "gate": "push",

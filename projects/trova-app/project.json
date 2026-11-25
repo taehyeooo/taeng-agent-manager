@@ -681,6 +681,13 @@
       "note": "auto_gates 사용자 설정 2026-11-24 (auto_gates 사용자 설정)",
       "at": "2026-11-24T22:27:27+09:00",
       "auto": true
+    },
+    {
+      "gate": "destructive_delete",
+      "ref": "worktree-cleanup-2026-11-25",
+      "note": "사용자 요청 2026-11-25 '완료된 워크트리는 없애줘' — PR 병합/닫힘 또는 PR 없고 6시간 이상 쉰 폴더, 강제 없이(변경 있으면 실패), 브랜치는 유지 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T12:06:57+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1157,7 +1164,7 @@
       "title": "같이 고치기 3: 참여/담기·함께 표시·멤버 관리·409 안내 (spec trip-collab)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": null,
       "pr": "220",
@@ -1183,12 +1190,23 @@
       "title": "같이 고치기 4: SSE 연결·토스트·복귀 새로 받기 (spec trip-collab)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": null,
       "pr": "222",
       "dispatch": "ctx_bc734e8d66c1",
-      "note": "웹 운영 배포 완료 03e72b3, 공유 링크 참여 버튼 확인. 백업 /srv/trova-app/backup-before-03e72b3-6ryKbZKu"
+      "note": "웹 운영 배포 완료 03e72b3, 공유 링크 참여 버튼 확인. 백업 /srv/trova-app/backup-before-03e72b3-6ryKbZKu",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude",
+        "summary": "사후 기록(2026-11-25 claude): 운영 배포 후 교차 QA로 확인 — T33 두 기기 실시간 QA(PR #255, claude 검증 pass), T40 409 안내·입력 보존(PR #266), 서버 계약 테스트. PR 병합 시 CI 통과. SSE·토스트·복귀 새로 받기·삭제 안내",
+        "at": "2026-11-25T12:21:35+09:00"
+      },
+      "files": [
+        "src"
+      ]
     },
     {
       "id": "T25",
@@ -1207,12 +1225,23 @@
       "title": "실기기 발견: 여행 상세 '저장한 장소' 폴더 색 점→T1 아이콘, 웹 편집 중 소식 도착 시 저장 소실·충돌 안내 없음",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": null,
       "pr": "226",
       "dispatch": "ctx_d5fd2367252a",
-      "note": "#226 머지 b67b68c. 운영 OTA·웹 배포는 자동 판단에서 막힘(사용자 수면 중 새 배포) → 아침에 사용자 확인 후 진행. 밤새 로컬 전체 QA"
+      "note": "#226 머지 b67b68c. 운영 OTA·웹 배포는 자동 판단에서 막힘(사용자 수면 중 새 배포) → 아침에 사용자 확인 후 진행. 밤새 로컬 전체 QA",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude",
+        "summary": "사후 기록(2026-11-25 claude): 운영 배포 후 교차 QA로 확인 — T33 두 기기 실시간 QA(PR #255, claude 검증 pass), T40 409 안내·입력 보존(PR #266), 서버 계약 테스트. PR 병합 시 CI 통과. 충돌 시 입력 보존·폴더 아이콘",
+        "at": "2026-11-25T12:21:35+09:00"
+      },
+      "files": [
+        "src"
+      ]
     },
     {
       "id": "T27",
@@ -3137,8 +3166,44 @@
     {
       "at": "2026-11-24T22:27:32+09:00",
       "event": "작업 T40 변경: status=done, branch=docs/post-release-emulator-20261124, pr=266"
+    },
+    {
+      "at": "2026-11-25T12:06:57+09:00",
+      "event": "승인 기록: destructive_delete (worktree-cleanup-2026-11-25) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T12:21:14+09:00",
+      "event": "자동 승인 실행: merge_main(PR#220)"
+    },
+    {
+      "at": "2026-11-25T12:21:14+09:00",
+      "event": "작업 T23 변경: status=done"
+    },
+    {
+      "at": "2026-11-25T12:21:35+09:00",
+      "event": "작업 T24 검증(claude): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T12:21:35+09:00",
+      "event": "자동 승인 실행: merge_main(PR#222)"
+    },
+    {
+      "at": "2026-11-25T12:21:35+09:00",
+      "event": "작업 T24 변경: status=done"
+    },
+    {
+      "at": "2026-11-25T12:21:35+09:00",
+      "event": "작업 T26 검증(claude): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T12:21:35+09:00",
+      "event": "자동 승인 실행: merge_main(PR#226)"
+    },
+    {
+      "at": "2026-11-25T12:21:35+09:00",
+      "event": "작업 T26 변경: status=done"
     }
   ],
   "created_at": "2026-11-18T10:29:41+09:00",
-  "updated_at": "2026-11-24T22:27:32+09:00"
+  "updated_at": "2026-11-25T12:21:35+09:00"
 }
