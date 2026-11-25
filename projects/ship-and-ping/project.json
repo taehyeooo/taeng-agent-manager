@@ -2,7 +2,7 @@
   "slug": "ship-and-ping",
   "name": "Ship & Ping(쉽앤핑)",
   "idea": "바이브 코딩으로 앱을 출시한 비전공자가 기능별 성공·실패·속도와 AI 수정 후 복구 여부를 쉬운 한국어로 확인하는 모니터링 웹서비스",
-  "phase": "spec_ready",
+  "phase": "repo_ready",
   "repo": "ship-and-ping/ship-and-ping-backend",
   "test_cmd": null,
   "approvals": [
@@ -26,9 +26,156 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-25T10:53:44+09:00",
       "auto": true
+    },
+    {
+      "gate": "push",
+      "ref": "main-initial",
+      "note": "빈 레포 첫 커밋(기획 문서) push 2026-11-25 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T10:57:50+09:00",
+      "auto": true
+    },
+    {
+      "gate": "repo_create",
+      "ref": "ship-and-ping/ship-and-ping-backend",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-25T10:59:15+09:00",
+      "auto": true
     }
   ],
-  "tasks": [],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "레포 뼈대·제출 산출물 뼈대·CI(테스트·비밀값 검사)",
+      "agent": "codex",
+      "kind": "docs",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: docs → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T2",
+      "title": "Rust Worker PoC — JSON 묶음 수신·정제·합산, CPU 시간 측정",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T3",
+      "title": "DB 스키마·RLS·RPC 함수·RLS 테스트",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T4",
+      "title": "수집 Worker 완성 — 키·한도·중복 방지·feature-map",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T5",
+      "title": "웹 S1~S4 — 로그인·앱 등록·연결·기능 이름표",
+      "agent": "codex",
+      "kind": "design",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: design → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T6",
+      "title": "판정 Worker(Cron)와 evaluate_all 판정 함수",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T7",
+      "title": "웹 S5~S7 — 앱 홈·기능 상세·문제 상세·AI 요청문",
+      "agent": "codex",
+      "kind": "design",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: design → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T8",
+      "title": "알림 — 슬랙 OAuth·이메일(Resend)·설정 화면",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T9",
+      "title": "깊게 보기(S8, attempt)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T10",
+      "title": "예제 웹앱 2개로 완료 조건 C1~C11 전체 확인",
+      "agent": "codex",
+      "kind": "test",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: test → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T11",
+      "title": "제출 산출물 마무리 — README·위임 로그",
+      "agent": "codex",
+      "kind": "docs",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: docs → codex (config/agents.json 선호)"
+    }
+  ],
   "history": [
     {
       "at": "2026-11-24T17:59:57+09:00",
@@ -53,8 +200,64 @@
     {
       "at": "2026-11-25T10:53:44+09:00",
       "event": "단계 planning → spec_ready"
+    },
+    {
+      "at": "2026-11-25T10:57:50+09:00",
+      "event": "승인 기록: push (main-initial) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T10:59:15+09:00",
+      "event": "작업 추가 T1 (codex, 자동): 레포 뼈대·제출 산출물 뼈대·CI(테스트·비밀값 검사)"
+    },
+    {
+      "at": "2026-11-25T10:59:15+09:00",
+      "event": "작업 추가 T2 (codex, 자동): Rust Worker PoC — JSON 묶음 수신·정제·합산, CPU 시간 측정"
+    },
+    {
+      "at": "2026-11-25T10:59:15+09:00",
+      "event": "작업 추가 T3 (codex, 자동): DB 스키마·RLS·RPC 함수·RLS 테스트"
+    },
+    {
+      "at": "2026-11-25T10:59:15+09:00",
+      "event": "작업 추가 T4 (codex, 자동): 수집 Worker 완성 — 키·한도·중복 방지·feature-map"
+    },
+    {
+      "at": "2026-11-25T10:59:15+09:00",
+      "event": "작업 추가 T5 (codex, 자동): 웹 S1~S4 — 로그인·앱 등록·연결·기능 이름표"
+    },
+    {
+      "at": "2026-11-25T10:59:15+09:00",
+      "event": "작업 추가 T6 (codex, 자동): 판정 Worker(Cron)와 evaluate_all 판정 함수"
+    },
+    {
+      "at": "2026-11-25T10:59:15+09:00",
+      "event": "작업 추가 T7 (codex, 자동): 웹 S5~S7 — 앱 홈·기능 상세·문제 상세·AI 요청문"
+    },
+    {
+      "at": "2026-11-25T10:59:15+09:00",
+      "event": "작업 추가 T8 (codex, 자동): 알림 — 슬랙 OAuth·이메일(Resend)·설정 화면"
+    },
+    {
+      "at": "2026-11-25T10:59:15+09:00",
+      "event": "작업 추가 T9 (codex, 자동): 깊게 보기(S8, attempt)"
+    },
+    {
+      "at": "2026-11-25T10:59:15+09:00",
+      "event": "작업 추가 T10 (codex, 자동): 예제 웹앱 2개로 완료 조건 C1~C11 전체 확인"
+    },
+    {
+      "at": "2026-11-25T10:59:15+09:00",
+      "event": "작업 추가 T11 (codex, 자동): 제출 산출물 마무리 — README·위임 로그"
+    },
+    {
+      "at": "2026-11-25T10:59:15+09:00",
+      "event": "자동 승인 실행: repo_create(ship-and-ping/ship-and-ping-backend)"
+    },
+    {
+      "at": "2026-11-25T10:59:15+09:00",
+      "event": "단계 spec_ready → repo_ready"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T10:53:44+09:00"
+  "updated_at": "2026-11-25T10:59:15+09:00"
 }
