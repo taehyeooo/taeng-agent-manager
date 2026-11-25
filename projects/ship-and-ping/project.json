@@ -264,8 +264,16 @@
     {
       "at": "2026-11-25T11:00:04+09:00",
       "event": "작업 T1 변경: status=dispatched, branch=chore/T1-repo-skeleton, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T1, dispatch=ctx_6ed925f9e58f"
+    },
+    {
+      "at": "2026-11-25T11:05:13+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(od); 명령: cd /[가림]; git -c core.quotepath=true ls-files | od -c | head -0; git -c core.quotepath=true ls-files; git ls-files -s sc"
+    },
+    {
+      "at": "2026-11-25T11:05:17+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(od); 명령: cd /[가림]; grep -o 'prompts/v[12]-[^ ]*\\|docs/[^ ;]*' scripts/check-deliverables.sh | od -An -c | head -20; grep -n \"READ"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T11:00:04+09:00"
+  "updated_at": "2026-11-25T11:05:17+09:00"
 }
