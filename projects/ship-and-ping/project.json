@@ -295,7 +295,7 @@
       "status": "dispatched",
       "branch": "feat/T7-web-issues",
       "worktree": "windows:C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T7",
-      "pr": null,
+      "pr": "13",
       "dispatch": "ctx_4ecb7261a1a6",
       "note": "Windows Codex. base: fix/S1-sanitize-parity. 사용자 'T6·T7 먼저 진행해' 2026-11-25"
     },
@@ -1088,8 +1088,16 @@
     {
       "at": "2026-11-25T18:47:30+09:00",
       "event": "작업 T6 변경: pr=12"
+    },
+    {
+      "at": "2026-11-25T18:48:19+09:00",
+      "event": "확인 없이 실행: 명령 인수에 변수 값이 들어가 무엇이 실행될지 미리 알 수 없음; 명령: cd /[가림]; git ls-tree -r --name-only 04c43aa supabase/migrations; for f in $(git ls-tree -r --name-only 04c43aa supabase"
+    },
+    {
+      "at": "2026-11-25T18:49:42+09:00",
+      "event": "작업 T7 변경: pr=13"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T18:47:30+09:00"
+  "updated_at": "2026-11-25T18:49:42+09:00"
 }
