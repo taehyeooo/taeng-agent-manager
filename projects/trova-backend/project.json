@@ -620,6 +620,13 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-25T15:32:16+09:00",
       "auto": true
+    },
+    {
+      "gate": "credentials",
+      "ref": "loadtest-keys",
+      "note": "auto_gates 사용자 설정 — 사용자 '1 맥에서 진행해줘'(2026-11-25), 운영 외부 API 키 3개를 Mac 비공개 임시 파일로 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T16:24:59+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1426,6 +1433,18 @@
       "worktree": null,
       "pr": null,
       "dispatch": "ctx_d1daf0a94c8c",
+      "note": "사용자 요청으로 Windows 작업자는 v11 후속 측정(대안 새 장소 30건·같이 고치기 동시 수정)으로 전환. 부하 테스트는 Windows에 Docker 없어 T42(Mac)로"
+    },
+    {
+      "id": "T42",
+      "title": "부하 테스트(Mac Docker 복제 환경, 실제 외부 API, Places 2천회 상한) + 운영 약한 부하 + PDF",
+      "agent": "codex",
+      "kind": "test",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_f6088784f061",
       "note": "자동 배정: test → codex (config/agents.json 선호)"
     }
   ],
@@ -3241,10 +3260,26 @@
     {
       "at": "2026-11-25T15:33:53+09:00",
       "event": "작업 T41 변경: status=dispatched, dispatch=ctx_d1daf0a94c8c"
+    },
+    {
+      "at": "2026-11-25T16:24:59+09:00",
+      "event": "승인 기록: credentials (loadtest-keys) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T16:24:59+09:00",
+      "event": "작업 추가 T42 (codex, 자동): 부하 테스트(Mac Docker 복제 환경, 실제 외부 API, Places 2천회 상한) + 운영 약한 부하 + PDF"
+    },
+    {
+      "at": "2026-11-25T16:24:59+09:00",
+      "event": "작업 T41 변경: note=사용자 요청으로 Windows 작업자는 v11 후속 측정(대안 새 장소 30건·같이 고치기 동시 수정)으로 전환. 부하 테스트는 Windows에 Docker 없어 T42(Mac)로"
+    },
+    {
+      "at": "2026-11-25T16:25:56+09:00",
+      "event": "작업 T42 변경: status=dispatched, dispatch=ctx_f6088784f061"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-25T15:33:53+09:00",
+  "updated_at": "2026-11-25T16:25:56+09:00",
   "requests": [
     {
       "gate": "push",
