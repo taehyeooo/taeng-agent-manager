@@ -159,6 +159,13 @@
       "note": "사용자 'A로 해줘' 2026-11-25 — 5분 요약 7일 보관, 이후 시간별 요약 1년(DB 무료 500MB 대비) (auto_gates 사용자 설정)",
       "at": "2026-11-25T20:12:04+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#13",
+      "note": "T7 화면 3차 재검증 통과 2026-11-25 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T20:12:35+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -330,7 +337,7 @@
       "title": "웹 S5~S7 — 앱 홈·기능 상세·문제 상세·AI 요청문",
       "agent": "codex",
       "kind": "design",
-      "status": "dispatched",
+      "status": "done",
       "branch": "feat/T7-web-issues",
       "worktree": "windows:C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T7",
       "pr": "13",
@@ -338,11 +345,11 @@
       "note": "Windows Codex. base: fix/S1-sanitize-parity. 사용자 'T6·T7 먼저 진행해' 2026-11-25",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
         "by": "claude:reviewflow",
-        "summary": "재검증: 35건 대부분 해결, RPC 계약 main과 일치, 6.0 회귀 없음. 중간: '문제 이후 버전' 선택이 서버(last_seen_at)와 다름, main과 충돌. 낮음: 히어로 상태 배지, 그래프 범례·'지금 N초', 해결 막대 채움, 시각 초 표시",
-        "at": "2026-11-25T19:58:17+09:00"
+        "summary": "3차 통과: 버전 판정 서버와 통일(회귀 테스트 2), 충돌 해소, 배지·그래프·움직임·시각·초점. 낮음 참고: 롤백 버전 감지 시각이 last_seen_at",
+        "at": "2026-11-25T20:12:34+09:00"
       },
       "files": [
         "web"
@@ -1233,8 +1240,24 @@
     {
       "at": "2026-11-25T20:12:14+09:00",
       "event": "작업 S2 변경: status=dispatched, branch=chore/S2-retention-7d, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-S2, dispatch=ctx_84601b35e8d8, note=사용자 'A로 해줘' 2026-11-25"
+    },
+    {
+      "at": "2026-11-25T20:12:34+09:00",
+      "event": "작업 T7 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T20:12:35+09:00",
+      "event": "승인 기록: merge_main (PR#13) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T20:12:39+09:00",
+      "event": "자동 승인 실행: merge_main(PR#13)"
+    },
+    {
+      "at": "2026-11-25T20:12:39+09:00",
+      "event": "작업 T7 변경: status=done, pr=13"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T20:12:14+09:00"
+  "updated_at": "2026-11-25T20:12:39+09:00"
 }
