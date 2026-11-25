@@ -210,10 +210,10 @@
       "kind": "design",
       "status": "dispatched",
       "branch": "feat/T5-web-onboarding",
-      "worktree": "windows:C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T5",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T5",
       "pr": null,
-      "dispatch": "ctx_eb1c1e0c7f09",
-      "note": "Windows Codex(sandbox 수정 후 첫 작업). 요청문 보안 규칙 지시문에 포함"
+      "dispatch": "ctx_dc992b54ed31",
+      "note": "Windows Codex가 sandbox_mode 설정 후에도 structured 모드에서 read-only로 시작 → Mac Codex로 재배정"
     },
     {
       "id": "T6",
@@ -776,8 +776,12 @@
     {
       "at": "2026-11-25T16:32:58+09:00",
       "event": "작업 D5 변경: status=dispatched, branch=docs/D5-prompt-safety, dispatch=ctx_382bd301fa2d, note=사용자 승인 '진행해' 2026-11-25"
+    },
+    {
+      "at": "2026-11-25T16:33:24+09:00",
+      "event": "작업 T5 변경: worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T5, dispatch=ctx_dc992b54ed31, note=Windows Codex가 sandbox_mode 설정 후에도 structured 모드에서 read-only로 시작 → Mac Codex로 재배정"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T16:32:58+09:00"
+  "updated_at": "2026-11-25T16:33:24+09:00"
 }
