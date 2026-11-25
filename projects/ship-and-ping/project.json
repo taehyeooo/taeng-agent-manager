@@ -96,6 +96,13 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-25T15:33:41+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#6",
+      "note": "D4 PC 우선·소개·SVG 양 Codex 검수 통과 2026-11-25 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T16:27:57+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -354,7 +361,7 @@
       "title": "PC 브라우저 우선 화면과 소개 페이지(S0)",
       "agent": "claude",
       "kind": "design",
-      "status": "dispatched",
+      "status": "done",
       "branch": "docs/D4-desktop",
       "worktree": null,
       "pr": "6",
@@ -362,11 +369,11 @@
       "note": "검수 수정 6건 + 사용자 요청(소개 훅 문구, 온보딩 자리, 양 SVG로 꺼내 움직이기) 2026-11-25",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
         "by": "codex:review",
-        "summary": "Codex 검수: S6 원문 노출, 앱 문맥 고정, 반응형 경계에서 두 열 유지, 포커스 BODY 복귀, S2 0개 PC, S0 아바타 중복·S1 복귀 링크 → 같은 워커 수정",
-        "at": "2026-11-25T15:41:32+09:00"
+        "summary": "Codex 4차 재검수 통과: PC 우선·S0 소개·SVG 양·반응형·포커스·S8 복사 Chrome 확인(390·639·640·1280). docs·secrets 자동 검사 통과",
+        "at": "2026-11-25T16:27:42+09:00"
       },
       "files": [
         "docs"
@@ -709,8 +716,44 @@
     {
       "at": "2026-11-25T15:48:04+09:00",
       "event": "작업 D4 변경: note=검수 수정 6건 + 사용자 요청(소개 훅 문구, 온보딩 자리, 양 SVG로 꺼내 움직이기) 2026-11-25"
+    },
+    {
+      "at": "2026-11-25T15:54:31+09:00",
+      "event": "자동 승인 실행: push(docs/D4-desktop)"
+    },
+    {
+      "at": "2026-11-25T16:16:52+09:00",
+      "event": "작업 D4 검증(codex:review): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-25T16:21:49+09:00",
+      "event": "자동 승인 실행: push(docs/D4-desktop)"
+    },
+    {
+      "at": "2026-11-25T16:24:57+09:00",
+      "event": "작업 D4 검증(codex:review): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-25T16:25:45+09:00",
+      "event": "자동 승인 실행: push(docs/D4-desktop)"
+    },
+    {
+      "at": "2026-11-25T16:27:42+09:00",
+      "event": "작업 D4 검증(codex:review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T16:27:57+09:00",
+      "event": "승인 기록: merge_main (PR#6) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T16:28:03+09:00",
+      "event": "자동 승인 실행: merge_main(PR#6)"
+    },
+    {
+      "at": "2026-11-25T16:28:03+09:00",
+      "event": "작업 D4 변경: status=done, pr=6"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T15:48:04+09:00"
+  "updated_at": "2026-11-25T16:28:03+09:00"
 }
