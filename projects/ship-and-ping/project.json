@@ -174,6 +174,18 @@
       "pr": null,
       "dispatch": null,
       "note": "자동 배정: docs → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "D1",
+      "title": "사용자 흐름 정리와 디자인 시안 3개",
+      "agent": "claude",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": "docs/D1-design-mockups",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-D1",
+      "pr": null,
+      "dispatch": "ctx_14995a6245cc",
+      "note": "Claude 배정 이유: 고른 디자인 스킬 4개가 Mac Claude에만 설치됨(Mac Codex는 디자인 도구 없음), 사용자 '추천대로 바로 시안으로' 2026-11-25"
     }
   ],
   "history": [
@@ -272,8 +284,20 @@
     {
       "at": "2026-11-25T11:05:17+09:00",
       "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(od); 명령: cd /[가림]; grep -o 'prompts/v[12]-[^ ]*\\|docs/[^ ;]*' scripts/check-deliverables.sh | od -An -c | head -20; grep -n \"READ"
+    },
+    {
+      "at": "2026-11-25T11:46:24+09:00",
+      "event": "작업 추가 D1 (claude): 사용자 흐름 정리와 디자인 시안 3개"
+    },
+    {
+      "at": "2026-11-25T11:46:24+09:00",
+      "event": "작업 D1 변경: note=Claude 배정 이유: 고른 디자인 스킬 4개가 Mac Claude에만 설치됨(Mac Codex는 디자인 도구 없음), 사용자 '추천대로 바로 시안으로' 2026-11-25"
+    },
+    {
+      "at": "2026-11-25T11:46:31+09:00",
+      "event": "작업 D1 변경: status=dispatched, branch=docs/D1-design-mockups, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-D1, dispatch=ctx_14995a6245cc"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T11:05:17+09:00"
+  "updated_at": "2026-11-25T11:46:31+09:00"
 }
