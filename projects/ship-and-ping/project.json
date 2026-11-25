@@ -138,6 +138,13 @@
       "note": "작업 브랜치 push·PR 생성 — auto_gates(push), 레포는 사용자가 지정한 공개 제출 레포 2026-11-25 (auto_gates 사용자 설정)",
       "at": "2026-11-25T17:58:52+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#11",
+      "note": "T4+S1 재검증 통과 2026-11-25 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T18:59:17+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -231,7 +238,7 @@
       "title": "수집 Worker 완성 — 키·한도·중복 방지·feature-map",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "feat/T4-ingest-worker",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T4-mac",
       "pr": "11",
@@ -239,14 +246,17 @@
       "note": "검증 지적 수정은 Mac(Rust 테스트). PR #10(S1) 브랜치를 T4에 합쳐 함께 병합하기로",
       "verification": {
         "tests": "pass",
-        "review": "fail",
-        "security": "fail",
+        "review": "pass",
+        "security": "pass",
         "by": "claude:reviewflow",
-        "summary": "15건 확인: lookup_key_app 마이그레이션 없음(연결 시 전부 503), 미등록 키 조회 무제한, sendBeacon 키 미지원, PR #10 시험표와 충돌(Rust 37/46), 테스트 공백. 캐시·응답코드·리터럴은 정상",
-        "at": "2026-11-25T18:36:34+09:00"
+        "summary": "재검증 통과: 지적 5건 해결, lookup_key_app 권한, 실패 한도·캐시, sendBeacon 규칙, PR #10 병합 무결(58eeae5와 동일), 시험표 56건. 후속: 인증 이름 뒤 Bearer/Basic 값 일부 남음(웹·DB), Rust와 시험표 밖 차이, 429 Retry-After·무헤더 401 테스트, CI 벤치 흔들림",
+        "at": "2026-11-25T18:57:30+09:00"
       },
       "files": [
-        "worker"
+        "worker",
+        "supabase",
+        "web",
+        "docs/specs"
       ]
     },
     {
@@ -479,19 +489,19 @@
       "title": "웹·DB 정제 규칙을 공통 시험표와 일치",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/S1-sanitize-parity",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-S1",
-      "pr": "10",
+      "pr": "11",
       "dispatch": "ctx_2b6d63b3d04f",
-      "note": "자동 배정: general → codex (config/agents.json 선호)",
+      "note": "PR #10을 #11에 합쳐 병합",
       "verification": {
         "tests": "pass",
         "review": "pass",
         "security": "pass",
         "by": "claude:reviewflow",
-        "summary": "3차 통과: 토큰 이름 접미사 규칙 웹·DB 글자 단위 일치, 시험표 mask 46·route 10. worker CI는 T4 의존. 후속: JSON 따옴표 형식({\"api_key\":\"abc\"}) 미가림, 따옴표 값 공백 뒤, 키 뒤 _token= 사례",
-        "at": "2026-11-25T18:26:06+09:00"
+        "summary": "PR #10 내용은 PR #11에 합쳐 병합(재검증에서 58eeae5와 동일 확인)",
+        "at": "2026-11-25T18:59:35+09:00"
       },
       "files": [
         "web",
@@ -1116,8 +1126,36 @@
     {
       "at": "2026-11-25T18:54:04+09:00",
       "event": "작업 T6 변경: dispatch=ctx_ff193997e04b"
+    },
+    {
+      "at": "2026-11-25T18:57:30+09:00",
+      "event": "작업 T4 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T18:59:17+09:00",
+      "event": "승인 기록: merge_main (PR#11) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T18:59:34+09:00",
+      "event": "자동 승인 실행: merge_main(PR#11)"
+    },
+    {
+      "at": "2026-11-25T18:59:34+09:00",
+      "event": "작업 T4 변경: status=done, pr=11"
+    },
+    {
+      "at": "2026-11-25T18:59:35+09:00",
+      "event": "작업 S1 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T18:59:35+09:00",
+      "event": "자동 승인 실행: merge_main(PR#11)"
+    },
+    {
+      "at": "2026-11-25T18:59:35+09:00",
+      "event": "작업 S1 변경: status=done, pr=11, note=PR #10을 #11에 합쳐 병합"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T18:54:04+09:00"
+  "updated_at": "2026-11-25T18:59:35+09:00"
 }
