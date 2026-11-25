@@ -613,6 +613,13 @@
       "note": "auto_gates 사용자 설정 — v11 재측정 문서 PR (auto_gates 사용자 설정)",
       "at": "2026-11-25T15:31:44+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#532",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-25T15:32:16+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1391,12 +1398,12 @@
       "title": "v11 이후 성능 재측정(영상 분석·대안·대화·여행 상세/수정·같이 고치기·빈 시간·오류 경로) + PDF 보고서",
       "agent": "codex",
       "kind": "test",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": null,
-      "pr": null,
+      "pr": "532",
       "dispatch": "ctx_ce2107146f9c",
-      "note": "사용자 2026-11-25: 진행 방법대로(1~5·7번 Windows 한 작업자, 8번은 다음 OTA 때). PDF: 캡처·수치·개선안. Grafana 캡처는 매니저가 Mac Chrome에서 시간창 받아 진행 → Mac 작업자가 PDF 조립",
+      "note": "PR #532 병합 fe29e23",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -3206,10 +3213,18 @@
     {
       "at": "2026-11-25T15:32:05+09:00",
       "event": "작업 T40 검증(claude): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T15:32:16+09:00",
+      "event": "자동 승인 실행: merge_main(PR#532)"
+    },
+    {
+      "at": "2026-11-25T15:32:16+09:00",
+      "event": "작업 T40 변경: status=done, pr=532, note=PR #532 병합 fe29e23"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-25T15:32:05+09:00",
+  "updated_at": "2026-11-25T15:32:16+09:00",
   "requests": [
     {
       "gate": "push",
