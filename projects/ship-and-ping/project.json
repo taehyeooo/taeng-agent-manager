@@ -269,24 +269,24 @@
       "title": "판정 Worker(Cron)와 evaluate_all 판정 함수",
       "agent": "codex",
       "kind": "general",
-      "status": "todo",
-      "branch": null,
-      "worktree": null,
+      "status": "dispatched",
+      "branch": "feat/T6-evaluate",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T6",
       "pr": null,
-      "dispatch": null,
-      "note": "자동 배정: general → codex (config/agents.json 선호)"
+      "dispatch": "ctx_3f850850871e",
+      "note": "Mac Codex(Rust는 Windows 앱 제어로 불가). base: feat/T4-ingest-worker"
     },
     {
       "id": "T7",
       "title": "웹 S5~S7 — 앱 홈·기능 상세·문제 상세·AI 요청문",
       "agent": "codex",
       "kind": "design",
-      "status": "todo",
-      "branch": null,
-      "worktree": null,
+      "status": "dispatched",
+      "branch": "feat/T7-web-issues",
+      "worktree": "windows:C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T7",
       "pr": null,
-      "dispatch": null,
-      "note": "자동 배정: design → codex (config/agents.json 선호)"
+      "dispatch": "ctx_4ecb7261a1a6",
+      "note": "Windows Codex. base: fix/S1-sanitize-parity. 사용자 'T6·T7 먼저 진행해' 2026-11-25"
     },
     {
       "id": "T8",
@@ -1049,8 +1049,16 @@
     {
       "at": "2026-11-25T18:26:09+09:00",
       "event": "작업 T4 변경: pr=11"
+    },
+    {
+      "at": "2026-11-25T18:27:58+09:00",
+      "event": "작업 T6 변경: status=dispatched, branch=feat/T6-evaluate, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T6, dispatch=ctx_3f850850871e, note=Mac Codex(Rust는 Windows 앱 제어로 불가). base: feat/T4-ingest-worker"
+    },
+    {
+      "at": "2026-11-25T18:27:58+09:00",
+      "event": "작업 T7 변경: status=dispatched, branch=feat/T7-web-issues, worktree=windows:C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T7, dispatch=ctx_4ecb7261a1a6, note=Windows Codex. base: fix/S1-sanitize-parity. 사용자 'T6·T7 먼저 진행해' 2026-11-25"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T18:26:09+09:00"
+  "updated_at": "2026-11-25T18:27:58+09:00"
 }
