@@ -110,6 +110,13 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-25T16:37:47+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#7",
+      "note": "D5 요청문 보안 Codex 8차 검수 통과 2026-11-25 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T17:07:58+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -220,7 +227,20 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T5",
       "pr": "8",
       "dispatch": "ctx_dc992b54ed31",
-      "note": "PR #8, Claude 교차 검증·디자인 검수 중"
+      "note": "PR #8, Claude 교차 검증·디자인 검수 중",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "fail",
+        "by": "claude:reviewflow",
+        "summary": "재검증: 지난 지적 해결, 새 RPC 권한·잠금 정상. D5 화면 표시 규칙(정규화·키 가림 표시 함수) 미적용, Layout dangerouslySetInnerHTML. 낮음: S4 확인 문장 제한 문장, 이름표 200 한도, apps.url 제약",
+        "at": "2026-11-25T17:06:29+09:00"
+      },
+      "files": [
+        "web",
+        "supabase",
+        ".github/workflows/web.yml"
+      ]
     },
     {
       "id": "T6",
@@ -391,7 +411,7 @@
       "title": "요청문 보안 강화 — 명세·디자인",
       "agent": "claude",
       "kind": "design",
-      "status": "dispatched",
+      "status": "done",
       "branch": "docs/D5-prompt-safety",
       "worktree": null,
       "pr": "7",
@@ -399,11 +419,11 @@
       "note": "PR #7, Codex 보안 검수 중",
       "verification": {
         "tests": "pass",
-        "review": "fail",
-        "security": "fail",
+        "review": "pass",
+        "security": "pass",
         "by": "codex:review",
-        "summary": "보안 검수: 서버 키 형식 가림 누락, 앱 버전 블록 밖 무검증, 경고 자동 선택 없음, 유니코드·분할 우회, 과탐, S10 다른 앱 키, S4 재복사 누락, C14 회귀 사례",
-        "at": "2026-11-25T16:40:30+09:00"
+        "summary": "Codex 8차 검수 통과: 서버 키 제외, 데이터 블록 격리, 버전 검증, 키 가림(대소문자·경계), 유니코드·분할 우회, 강/약 감지, 화면 출력 이스케이프 전수, 삭제·탈퇴 확인 규칙. C14 ①~⑳. docs·secrets 자동 검사",
+        "at": "2026-11-25T17:07:17+09:00"
       },
       "files": [
         "docs"
@@ -818,8 +838,84 @@
     {
       "at": "2026-11-25T16:47:34+09:00",
       "event": "작업 T5 변경: pr=8, note=PR #8, Claude 교차 검증·디자인 검수 중"
+    },
+    {
+      "at": "2026-11-25T16:47:45+09:00",
+      "event": "작업 D5 검증(codex:review): tests=pass, review=fail, security=fail"
+    },
+    {
+      "at": "2026-11-25T16:48:45+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(od); 명령: sed -n '136,137p' docs/design/final/src/kit.js | od -c | head -20"
+    },
+    {
+      "at": "2026-11-25T16:50:41+09:00",
+      "event": "자동 승인 실행: push(docs/D5-prompt-safety)"
+    },
+    {
+      "at": "2026-11-25T16:52:30+09:00",
+      "event": "작업 D5 검증(codex:review): tests=pass, review=fail, security=fail"
+    },
+    {
+      "at": "2026-11-25T16:54:02+09:00",
+      "event": "자동 승인 실행: push(docs/D5-prompt-safety)"
+    },
+    {
+      "at": "2026-11-25T16:54:02+09:00",
+      "event": "작업 T5 검증(claude:reviewflow): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-25T16:55:39+09:00",
+      "event": "작업 D5 검증(codex:review): tests=pass, review=fail, security=fail"
+    },
+    {
+      "at": "2026-11-25T16:57:04+09:00",
+      "event": "자동 승인 실행: push(docs/D5-prompt-safety)"
+    },
+    {
+      "at": "2026-11-25T16:58:46+09:00",
+      "event": "작업 D5 검증(codex:review): tests=pass, review=fail, security=fail"
+    },
+    {
+      "at": "2026-11-25T17:00:29+09:00",
+      "event": "자동 승인 실행: push(docs/D5-prompt-safety)"
+    },
+    {
+      "at": "2026-11-25T17:00:36+09:00",
+      "event": "자동 승인 실행: push(docs/D5-prompt-safety)"
+    },
+    {
+      "at": "2026-11-25T17:02:45+09:00",
+      "event": "작업 D5 검증(codex:review): tests=pass, review=fail, security=fail"
+    },
+    {
+      "at": "2026-11-25T17:04:07+09:00",
+      "event": "자동 승인 실행: push(docs/D5-prompt-safety)"
+    },
+    {
+      "at": "2026-11-25T17:05:57+09:00",
+      "event": "자동 승인 실행: push(docs/D5-prompt-safety)"
+    },
+    {
+      "at": "2026-11-25T17:06:29+09:00",
+      "event": "작업 T5 검증(claude:reviewflow): tests=pass, review=pass, security=fail"
+    },
+    {
+      "at": "2026-11-25T17:07:17+09:00",
+      "event": "작업 D5 검증(codex:review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T17:07:58+09:00",
+      "event": "승인 기록: merge_main (PR#7) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T17:08:03+09:00",
+      "event": "자동 승인 실행: merge_main(PR#7)"
+    },
+    {
+      "at": "2026-11-25T17:08:03+09:00",
+      "event": "작업 D5 변경: status=done, pr=7"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T16:47:34+09:00"
+  "updated_at": "2026-11-25T17:08:03+09:00"
 }
