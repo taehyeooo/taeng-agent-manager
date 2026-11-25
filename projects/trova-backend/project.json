@@ -1523,6 +1523,18 @@
       "files": [
         "src/main/java/com/trova/backend/conversation/ConversationService.java"
       ]
+    },
+    {
+      "id": "T45",
+      "title": "새 장소 임베딩 응답 뒤로 미루기 — 정확도 비교 실험(구현 없음)",
+      "agent": "codex",
+      "kind": "test",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_ac34b8233efa",
+      "note": "자동 배정: test → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -3397,10 +3409,18 @@
     {
       "at": "2026-11-25T18:51:57+09:00",
       "event": "승인 기록: deploy (pr-539-540)"
+    },
+    {
+      "at": "2026-11-25T20:18:15+09:00",
+      "event": "작업 추가 T45 (codex, 자동): 새 장소 임베딩 응답 뒤로 미루기 — 정확도 비교 실험(구현 없음)"
+    },
+    {
+      "at": "2026-11-25T20:19:24+09:00",
+      "event": "작업 T45 변경: status=dispatched, dispatch=ctx_ac34b8233efa"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-25T18:51:57+09:00",
+  "updated_at": "2026-11-25T20:19:24+09:00",
   "requests": [
     {
       "gate": "push",
