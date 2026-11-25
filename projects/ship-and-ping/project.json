@@ -117,6 +117,13 @@
       "note": "D5 요청문 보안 Codex 8차 검수 통과 2026-11-25 (auto_gates 사용자 설정)",
       "at": "2026-11-25T17:07:58+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#2",
+      "note": "T2 Rust Worker 3차 재검증 통과 2026-11-25 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T17:46:37+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -160,7 +167,7 @@
       "title": "Rust Worker PoC — JSON 묶음 수신·정제·합산, CPU 시간 측정",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "feat/T2-worker-poc",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T2",
       "pr": "2",
@@ -168,16 +175,16 @@
       "note": "검증 위임 (claude reviewflow)",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
         "by": "claude:reviewflow",
-        "summary": "reviewflow: 중간 12·낮음 9. T3 형식과 일치. 주요: RPC 401/400을 503으로 바꿈, route 토큰 미가림(-/_ 섞인 토큰, ;jsessionid), 가림 정규식 누락(sp_srv_, sb_secret_, Basic, Cookie), 소수 duration 한 건에 묶음 전체 400, HTTP 층·attempt·5분 경계·키 해시 테스트 공백 → 같은 워커에 수정 요청",
-        "at": "2026-11-25T14:29:49+09:00"
+        "summary": "3차 재검증 통과: 가림 규칙(고유 접두사 붙어도·짧은 접두사 경계+16자·정규화), 응답 코드(PT401/22023만), 정적 경로 보존, 공통 시험표 39사례 CI 검증. 남은 것: 성능 개선(유니코드 \\b·캡처 치환·NFKC 빠른 경로·이중 파싱) T4 앞단으로, 명세 8→16자·source=server 문구 동기화",
+        "at": "2026-11-25T17:45:46+09:00"
       },
       "files": [
         "worker",
-        ".github/workflows/worker.yml",
-        "prompts/tasks/T2.md"
+        "docs/specs/sanitize-vectors.json",
+        ".github/workflows/worker.yml"
       ]
     },
     {
@@ -233,13 +240,13 @@
         "review": "pass",
         "security": "fail",
         "by": "claude:reviewflow",
-        "summary": "재검증: 지난 지적 해결, 새 RPC 권한·잠금 정상. D5 화면 표시 규칙(정규화·키 가림 표시 함수) 미적용, Layout dangerouslySetInnerHTML. 낮음: S4 확인 문장 제한 문장, 이름표 200 한도, apps.url 제약",
-        "at": "2026-11-25T17:06:29+09:00"
+        "summary": "4차: 3차 4건 해결. 보안 회귀: 짧은 접두사 규칙이 sk_live_ 형식 놓침 → 규칙 확정(앞 ASCII 영숫자 아님 + 뒤 [A-Za-z0-9_] 16자)",
+        "at": "2026-11-25T17:37:24+09:00"
       },
       "files": [
         "web",
         "supabase",
-        ".github/workflows/web.yml"
+        "docs/specs"
       ]
     },
     {
@@ -914,8 +921,36 @@
     {
       "at": "2026-11-25T17:08:03+09:00",
       "event": "작업 D5 변경: status=done, pr=7"
+    },
+    {
+      "at": "2026-11-25T17:17:03+09:00",
+      "event": "작업 T5 검증(claude:reviewflow): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-25T17:30:39+09:00",
+      "event": "작업 T2 검증(claude:reviewflow): tests=pass, review=fail, security=fail"
+    },
+    {
+      "at": "2026-11-25T17:37:24+09:00",
+      "event": "작업 T5 검증(claude:reviewflow): tests=pass, review=pass, security=fail"
+    },
+    {
+      "at": "2026-11-25T17:45:46+09:00",
+      "event": "작업 T2 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T17:46:37+09:00",
+      "event": "승인 기록: merge_main (PR#2) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T17:46:42+09:00",
+      "event": "자동 승인 실행: merge_main(PR#2)"
+    },
+    {
+      "at": "2026-11-25T17:46:42+09:00",
+      "event": "작업 T2 변경: status=done, pr=2"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T17:08:03+09:00"
+  "updated_at": "2026-11-25T17:46:42+09:00"
 }
