@@ -680,8 +680,22 @@
       "branch": "design/D6-ui-ux-qa",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T20",
       "pr": "17",
-      "dispatch": "ctx_7a9effb893b3",
-      "note": "2차 완료 PR #17 커밋 88c9feb(CI 3개 통과, 매니저 캡처 확인: 문제 상세·소개 개선). Claude 교차 검수 ctx_03e4bf3040f3"
+      "dispatch": "ctx_b746741ad471",
+      "note": "검수 통과(높음 없음), 중간·낮음 지적 마무리 위임(delegations/D6-fix.md)",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:reviewflow",
+        "summary": "높음 없음. 중간: Monitor.tsx:617·626 문제 상세 히어로 새 제목·설명 분기 테스트 없음. 낮음: Monitor.tsx:648 초점 h1 고정 문구, app.css:734 화면 진입마다 양·h1 애니메이션, Layout.tsx:282 소개 양 4마리, design-system.md 미반영, PR 제목 타입, 위임 로그 1차 행 누락. 새 하드코딩 색·dangerouslySetInnerHTML·요청문 변경 없음. 사용자 결정: 손실 중심 제목 유지 추천",
+        "at": "2026-11-26T00:19:36+09:00"
+      },
+      "files": [
+        "web/src/Monitor.tsx",
+        "web/src/Layout.tsx",
+        "web/src/styles/app.css",
+        "docs/design-system.md"
+      ]
     }
   ],
   "history": [
@@ -1532,8 +1546,16 @@
     {
       "at": "2026-11-26T00:19:19+09:00",
       "event": "작업 T10 변경: dispatch=ctx_208e93d554de, note=검수 지적 수정 위임(delegations/T10-fix.md)"
+    },
+    {
+      "at": "2026-11-26T00:19:36+09:00",
+      "event": "작업 T20 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T00:19:47+09:00",
+      "event": "작업 T20 변경: dispatch=ctx_b746741ad471, note=검수 통과(높음 없음), 중간·낮음 지적 마무리 위임(delegations/D6-fix.md)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T00:19:19+09:00"
+  "updated_at": "2026-11-26T00:19:47+09:00"
 }
