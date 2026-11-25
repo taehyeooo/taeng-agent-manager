@@ -1,11 +1,21 @@
 ---
 title: Ship & Ping(쉽앤핑) PRD
-version: 1.0 (확정 2026-11-24)
+version: 1.1 (확정 2026-11-25)
 status: confirmed
 date: 2026-11-24
 ---
 
-# Ship & Ping(쉽앤핑) PRD v1.0
+# Ship & Ping(쉽앤핑) PRD v1.1
+
+### v1.0 → v1.1 바뀐 점 (2026-11-25, 사용자 "추천대로")
+조사에서 Grafana Cloud 이용약관이 재판매를 금지하고 사용을 "개인·자기 회사 내부 운영"으로 한정한다는 것을 확인했다([조사](../research/2026-11-24-free-tier-constraints.md)). 그래서 아래를 바꾼다. 이 문서 본문의 Grafana 관련 문장은 이 표가 우선한다.
+| 항목 | v1.0 | v1.1 |
+|---|---|---|
+| 모니터링 엔진 | Grafana Cloud | **쉽앤핑이 직접**(Rust Worker + Supabase) 기록·평소 속도·경보·해결 판정. Grafana Cloud는 운영자가 쉽앤핑 자체를 지켜보는 내부용만 |
+| 기록 형식 | OpenTelemetry | 쉽앤핑 전용 간단한 JSON 묶음(Workers CPU 10ms 제약) |
+| 원본 보관 | Grafana 보관 기간 | 요청 원본은 저장하지 않고 5분 요약 30일, 시간별 요약 1년 |
+| 이메일 | 미정 | Resend 무료(하루 100건) |
+| 로그인 | 미정 | Google 로그인 + 이메일 링크 |
 
 > 바이브 코딩으로 앱을 출시한 비전공자를 대신해 **앱 전체를 24시간 지켜보는 관리형 모니터링 서비스.** 문제가 생기면 "분석이 느려졌어요"처럼 기능 이름과 쉬운 한국어로 알리고, 코딩 AI에 붙여넣을 조사 요청문을 주고, 새 버전을 배포한 뒤 실제 사용자에게도 해결됐는지 확인해 준다.
 
@@ -31,7 +41,7 @@ date: 2026-11-24
 | 형태 | 회원제 관리형 모니터링 웹서비스 (여러 회원, 각자 자기 앱 등록) | 확정 |
 | 목표 단계 | 소규모 무료 베타 | 확정 |
 | 첫 연동 대상 | 웹앱 (쉽앤핑 화면도 웹사이트). Flutter 등 휴대폰 앱은 다음 단계 | 확정 |
-| 기술 구성 | 웹 화면 React + Cloudflare Pages · 백엔드 **Rust + Cloudflare Workers** · 로그인·DB Supabase Auth·PostgreSQL · 모니터링 엔진 Grafana Cloud | 확정 |
+| 기술 구성 | 웹 화면 React + Cloudflare Pages · 백엔드 **Rust + Cloudflare Workers** · 로그인·DB Supabase Auth·PostgreSQL · 판정 엔진 쉽앤핑 자체 · 운영자 내부용 Grafana Cloud · 이메일 Resend | 확정(v1.1) |
 | 서비스 내부 AI | 없음. 제작자가 쓰는 코딩 AI(Codex·Claude Code 등)에 요청문을 복사해 전달 | 확정 |
 | 알림 채널 | 슬랙 우선('Slack에 추가' 버튼), 슬랙을 안 쓰면 이메일, 화면 안 표시는 항상 | 확정 |
 | 브랜드 | 미드나이트 퍼플 `#261B40`, 라벤더 `#C3A6FF`, 민트 `#76E7C4`, 마스코트 민트색 레이더 뿔 로봇 양 | 확정 |
