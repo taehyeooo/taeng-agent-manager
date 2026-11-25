@@ -319,8 +319,8 @@
         "review": "fail",
         "security": "pass",
         "by": "codex:review",
-        "summary": "Codex 재검수: 9건 중 4건 해결, S8·S7 복사문 반영, S5·S6 무동작, 대비 문서값, 동작 줄이기 불일치, S11 탈퇴 확인·중복 버튼·링크·로그아웃·0개 상태, 명세 캐시 5분 vs 즉시 401 → 같은 워커 수정",
-        "at": "2026-11-25T14:51:22+09:00"
+        "summary": "3차 검수: 9건 중 7건 해결. 남은 것 S8 빈 입력 예시 복원, S11 탈퇴 판별·문구 혼재, 앱 0개 탈퇴 경고, S6 버전 4행",
+        "at": "2026-11-25T15:06:56+09:00"
       },
       "files": [
         "docs"
@@ -567,8 +567,20 @@
     {
       "at": "2026-11-25T14:51:22+09:00",
       "event": "작업 D3 검증(codex:review): tests=skip, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-25T14:58:33+09:00",
+      "event": "자동 승인 실행: push(docs/D3-design-fixes)"
+    },
+    {
+      "at": "2026-11-25T15:06:56+09:00",
+      "event": "작업 D3 검증(codex:review): tests=skip, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-25T15:10:05+09:00",
+      "event": "자동 승인 실행: push(docs/D3-design-fixes)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-25T14:51:22+09:00"
+  "updated_at": "2026-11-25T15:10:05+09:00"
 }

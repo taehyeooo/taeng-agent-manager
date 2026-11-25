@@ -89,6 +89,13 @@
       "ref": "PR#6",
       "note": "2026-11-12 사용자: 'work/state도 main에 합쳐줘' — 매니저 PR #6(work/state → main) 병합",
       "at": "2026-11-12T11:12:28+09:00"
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#24",
+      "note": "가드 개선 교차 검증 통과+보강, CI 통과 2026-11-25 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T14:59:49+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -217,7 +224,7 @@
       "title": "가드: 워커가 읽기 명령에서 사람 확인 창에 멈추지 않게",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/guard-worker-readonly",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/guard-worker-readonly",
       "pr": "24",
@@ -1055,10 +1062,22 @@
     {
       "at": "2026-11-25T14:42:08+09:00",
       "event": "작업 G1 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T14:59:49+09:00",
+      "event": "승인 기록: merge_main (PR#24) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T15:10:48+09:00",
+      "event": "자동 승인 실행: merge_main(PR#24)"
+    },
+    {
+      "at": "2026-11-25T15:10:48+09:00",
+      "event": "작업 G1 변경: status=done, pr=24"
     }
   ],
   "created_at": "2026-11-09T22:55:19+09:00",
-  "updated_at": "2026-11-25T14:42:08+09:00",
+  "updated_at": "2026-11-25T15:10:48+09:00",
   "requests": [
     {
       "gate": "push",
