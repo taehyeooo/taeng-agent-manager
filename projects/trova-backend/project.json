@@ -1789,6 +1789,18 @@
       "files": [
         "src/main/java/com/trova/backend/shipandping/RequestFilter.java"
       ]
+    },
+    {
+      "id": "T50",
+      "title": "밤샘: 일정 다시 짜기 예외 처리 QA",
+      "agent": "codex",
+      "kind": "test",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: test → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -3875,10 +3887,14 @@
     {
       "at": "2026-11-26T23:29:23+09:00",
       "event": "작업 T49 변경: status=done"
+    },
+    {
+      "at": "2026-11-26T23:53:55+09:00",
+      "event": "작업 추가 T50 (codex, 자동): 밤샘: 일정 다시 짜기 예외 처리 QA"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-26T23:29:23+09:00",
+  "updated_at": "2026-11-26T23:53:55+09:00",
   "requests": [
     {
       "gate": "push",
