@@ -781,8 +781,22 @@
       "branch": "feat/T22-password-login",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T22",
       "pr": "20",
-      "dispatch": "ctx_bab3a52212d5",
-      "note": "Codex 완료 PR #20(웹 193건·CI 4개 통과, 메일 양식 3종). Claude 교차 검수 위임"
+      "dispatch": "ctx_e53d9abe41f3",
+      "note": "검수 지적 수정 위임(delegations/T22-fix.md). README D4는 T11 담당. 운영 설정 추가 검토: 메일 속도 제한, Secure password change",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "pass",
+        "by": "claude:reviewflow",
+        "summary": "높음 없음. 중간: README D4 옛 결정(T11이 README 담당), 테스트 공백 5건(data.ts:91 복구 이벤트 재전달, data.ts:263 hasPassword, data.ts:254 오류 삼킴, AuthPage.tsx:34 약한/8자 미만 차단, App.tsx:336 recoveryUser 정리). 낮음 13건(web/README 재설정 리디렉트, 오류 원인 구분, Account.tsx:163 문구, 칸 아래 오류·aria-busy·가운뎃점). 보안: 비제어 입력·origin 고정·계정 존재 비노출. 운영: 메일 속도 제한·Secure password change 검토",
+        "at": "2026-11-26T10:53:37+09:00"
+      },
+      "files": [
+        "web/src/data.ts",
+        "web/src/AuthPage.tsx",
+        "web/src/App.tsx",
+        "web/src/Account.tsx"
+      ]
     },
     {
       "id": "T23",
@@ -1769,8 +1783,16 @@
     {
       "at": "2026-11-26T10:50:28+09:00",
       "event": "작업 T11 변경: status=dispatched, branch=docs/T11-deliverables, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T11, dispatch=ctx_68c12da676d9, note=지시문 delegations/T11.md, Windows Codex, T22와 병렬(PRD·명세·web 금지, 위임 로그는 main 병합 후)"
+    },
+    {
+      "at": "2026-11-26T10:53:37+09:00",
+      "event": "작업 T22 검증(claude:reviewflow): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-26T10:53:48+09:00",
+      "event": "작업 T22 변경: dispatch=ctx_e53d9abe41f3, note=검수 지적 수정 위임(delegations/T22-fix.md). README D4는 T11 담당. 운영 설정 추가 검토: 메일 속도 제한, Secure password change"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T10:50:28+09:00"
+  "updated_at": "2026-11-26T10:53:48+09:00"
 }
