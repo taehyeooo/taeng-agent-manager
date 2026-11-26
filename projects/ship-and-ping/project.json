@@ -396,6 +396,13 @@
       "note": "사용자 '응 그렇게 바꿔줘' 2026-11-26: 앱 주소 선택·스토어 링크, 모바일 앱은 '서버 있음' (auto_gates 사용자 설정)",
       "at": "2026-11-26T19:57:43+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#31",
+      "note": "auto_gates — 문구 변경 매니저 확인 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T20:11:57+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1188,12 +1195,26 @@
       "title": "앱 등록 '앱 주소' 선택·스토어 링크 안내, 모바일 앱은 '서버 있음' 안내",
       "agent": "codex",
       "kind": "design",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T33-app-address-label",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T33",
-      "pr": null,
+      "pr": "31",
       "dispatch": "ctx_390e5d131f93",
-      "note": "자동 배정: design → codex (config/agents.json 선호)"
+      "note": "PR #31 병합. Pages 재배포는 T32와 함께",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "PR #31: S3·S10 주소 라벨·도움말, S4·연결 요청문 모바일 앱 안내, 스토어 링크 통과 테스트, 명세·UX 갱신. 웹 2,821건·CI 4개 통과",
+        "at": "2026-11-26T20:11:57+09:00"
+      },
+      "files": [
+        "web/src/App.tsx",
+        "web/src/AppSettings.tsx",
+        "web/src/Connect.tsx",
+        "web/src/domain.ts"
+      ]
     }
   ],
   "history": [
@@ -2648,8 +2669,24 @@
     {
       "at": "2026-11-26T20:05:17+09:00",
       "event": "작업 T32 변경: dispatch=ctx_c3368bb1c2c5, note=보안 미통과(숫자 맞추기 무력·로그인 잠금·메일 없이 승인) 수정 위임(delegations/T32-fix.md)"
+    },
+    {
+      "at": "2026-11-26T20:11:57+09:00",
+      "event": "작업 T33 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T20:11:57+09:00",
+      "event": "승인 기록: merge_main (PR#31) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T20:12:01+09:00",
+      "event": "자동 승인 실행: merge_main(PR#31)"
+    },
+    {
+      "at": "2026-11-26T20:12:01+09:00",
+      "event": "작업 T33 변경: status=done, pr=31, note=PR #31 병합. Pages 재배포는 T32와 함께"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T20:05:17+09:00"
+  "updated_at": "2026-11-26T20:12:01+09:00"
 }
