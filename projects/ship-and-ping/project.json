@@ -865,19 +865,20 @@
       "branch": "fix/T24-sanitize-followups",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T24",
       "pr": "23",
-      "dispatch": "ctx_9d5580938319",
-      "note": "수정 2129bbb(시험표 104건·CI 7개 통과). Claude 재검증 위임",
+      "dispatch": "ctx_874604aff400",
+      "note": "재검증 미통과(웹 버전 표시 회귀·main 충돌) + 보안 후속 매니저 결정(구분자 확장, 시각 예외 2020~2035로 축소·주민번호 모양 가림, 이중 이스케이프·배열·키 이름 포함 규칙) 2차 수정 위임",
       "verification": {
         "tests": "pass",
         "review": "fail",
-        "security": "fail",
+        "security": "pass",
         "by": "claude:reviewflow",
-        "summary": "중간(보안 회귀): 전화번호 규칙을 +82/0 시작 한국 번호로 좁혀 해외 번호·82-10-·'010 - 1234 - 5678'·주민번호·계좌·공백 구분 카드가 세 곳 모두 노출(ingest.rs:175, normalize.ts:27, 20261126200000_sanitize.sql:11), 시험표 경계 없음. 중간: 따옴표 자격 증명 규칙이 이스케이프 JSON·숫자 값·=>·잘린 값 누락(ingest.rs:33). 낮음: Rust·web·DB 결과 차이(normalize.ts:22·23), 카드 선택지 설명 불공정, app_version 오가림(ingest.rs:476), rpc.js:57 목 기록 없음, notify.rs:246 retries, expand_mail_digest 실패 테스트, withdrawal 권한 단언, db.md·위임 로그. 20261126200100은 안전",
-        "at": "2026-11-26T11:26:04+09:00"
+        "summary": "재검증 2129bbb: 1차 중간 2·낮음 7 모두 수정, 요구 경계 사례 시험표 반영. 새 중간: 웹 displayVersion이 날짜형 버전을 [가림]·형식 확인 필요로 표시(issue-prompt.ts:7,11), main과 충돌(위임 로그). 보안 후속: 구분자 / _ 탭 en dash, 시각 예외 범위 안 주민번호·계좌·10자리 번호, 이중 이스케이프 JSON, 배열 값, 복수형 키·Authorization Token·URL 인코딩, Rust·웹·DB 겹침 처리 차이",
+        "at": "2026-11-26T11:50:35+09:00"
       },
       "files": [
-        "worker/src/ingest.rs",
+        "web/src/issue-prompt.ts",
         "web/src/normalize.ts",
+        "worker/src/ingest.rs",
         "supabase/migrations/20261126200000_sanitize.sql"
       ]
     },
@@ -2084,8 +2085,16 @@
     {
       "at": "2026-11-26T11:44:46+09:00",
       "event": "작업 T26 변경: note=PR #24 병합(432662c). 운영: Reauthentication 메일 양식 적용·Secure password change 켬(2026-11-26, 매니저)"
+    },
+    {
+      "at": "2026-11-26T11:50:35+09:00",
+      "event": "작업 T24 검증(claude:reviewflow): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-26T11:50:43+09:00",
+      "event": "작업 T24 변경: dispatch=ctx_874604aff400, note=재검증 미통과(웹 버전 표시 회귀·main 충돌) + 보안 후속 매니저 결정(구분자 확장, 시각 예외 2020~2035로 축소·주민번호 모양 가림, 이중 이스케이프·배열·키 이름 포함 규칙) 2차 수정 위임"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T11:44:46+09:00"
+  "updated_at": "2026-11-26T11:50:43+09:00"
 }
