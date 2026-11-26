@@ -851,8 +851,21 @@
       "branch": "fix/T24-sanitize-followups",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T24",
       "pr": "23",
-      "dispatch": "ctx_7069a44c05e1",
-      "note": "Codex 완료 PR #23(시험표 70건·CI 7개 통과, 운영 마이그레이션 2건). Claude 교차 검수 ctx_51a528941748"
+      "dispatch": "ctx_9d5580938319",
+      "note": "보안 미통과(전화번호 규칙 축소 회귀) 수정 위임(delegations/T24-fix.md). 운영 마이그레이션은 수정 후 적용",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "fail",
+        "by": "claude:reviewflow",
+        "summary": "중간(보안 회귀): 전화번호 규칙을 +82/0 시작 한국 번호로 좁혀 해외 번호·82-10-·'010 - 1234 - 5678'·주민번호·계좌·공백 구분 카드가 세 곳 모두 노출(ingest.rs:175, normalize.ts:27, 20261126200000_sanitize.sql:11), 시험표 경계 없음. 중간: 따옴표 자격 증명 규칙이 이스케이프 JSON·숫자 값·=>·잘린 값 누락(ingest.rs:33). 낮음: Rust·web·DB 결과 차이(normalize.ts:22·23), 카드 선택지 설명 불공정, app_version 오가림(ingest.rs:476), rpc.js:57 목 기록 없음, notify.rs:246 retries, expand_mail_digest 실패 테스트, withdrawal 권한 단언, db.md·위임 로그. 20261126200100은 안전",
+        "at": "2026-11-26T11:26:04+09:00"
+      },
+      "files": [
+        "worker/src/ingest.rs",
+        "web/src/normalize.ts",
+        "supabase/migrations/20261126200000_sanitize.sql"
+      ]
     },
     {
       "id": "T25",
@@ -1965,8 +1978,16 @@
     {
       "at": "2026-11-26T11:21:36+09:00",
       "event": "작업 T26 변경: status=dispatched, branch=fix/T26-web-followups, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T26, dispatch=ctx_84dc88882aa8, note=지시문 delegations/T26.md, Windows Codex"
+    },
+    {
+      "at": "2026-11-26T11:26:04+09:00",
+      "event": "작업 T24 검증(claude:reviewflow): tests=pass, review=fail, security=fail"
+    },
+    {
+      "at": "2026-11-26T11:26:12+09:00",
+      "event": "작업 T24 변경: dispatch=ctx_9d5580938319, note=보안 미통과(전화번호 규칙 축소 회귀) 수정 위임(delegations/T24-fix.md). 운영 마이그레이션은 수정 후 적용"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T11:21:36+09:00"
+  "updated_at": "2026-11-26T11:26:12+09:00"
 }
