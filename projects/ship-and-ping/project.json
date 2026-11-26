@@ -1167,8 +1167,21 @@
       "branch": "feat/T32-cross-device-login",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T32",
       "pr": "30",
-      "dispatch": "ctx_9359a59d25ea",
-      "note": "Codex 완료 PR #30(웹 2,818건·CI 7개 통과, 마이그레이션 20261126400000). Claude 보안 종합 검수 위임"
+      "dispatch": "ctx_c3368bb1c2c5",
+      "note": "보안 미통과(숫자 맞추기 무력·로그인 잠금·메일 없이 승인) 수정 위임(delegations/T32-fix.md)",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "fail",
+        "by": "claude:security-summary",
+        "summary": "높음: 보기 3개+오답 3회 허용이라 아무거나 눌러도 3번 안에 승인(마이그레이션:41,78, LoginApproval.tsx:78-84). 중간: login-requests 생성 실패(장애·429) 시 메일 링크 로그인·가입까지 막힘, 남이 내 이메일로 5번 요청해 내 로그인 잠금 가능(data.ts:263,285). 중간: 승인 화면이 메일 링크 없이 기존 휴대폰 세션으로도 열려 링크+숫자 메신저 피싱 가능. 마이그레이션 적용 안전",
+        "at": "2026-11-26T20:05:01+09:00"
+      },
+      "files": [
+        "supabase/migrations/20261126400000_login_requests.sql",
+        "web/src/LoginApproval.tsx",
+        "web/src/data.ts"
+      ]
     },
     {
       "id": "T33",
@@ -2627,8 +2640,16 @@
     {
       "at": "2026-11-26T20:03:23+09:00",
       "event": "작업 T32 변경: pr=30, note=Codex 완료 PR #30(웹 2,818건·CI 7개 통과, 마이그레이션 20261126400000). Claude 보안 종합 검수 위임"
+    },
+    {
+      "at": "2026-11-26T20:05:01+09:00",
+      "event": "작업 T32 검증(claude:security-summary): tests=pass, review=fail, security=fail"
+    },
+    {
+      "at": "2026-11-26T20:05:17+09:00",
+      "event": "작업 T32 변경: dispatch=ctx_c3368bb1c2c5, note=보안 미통과(숫자 맞추기 무력·로그인 잠금·메일 없이 승인) 수정 위임(delegations/T32-fix.md)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T20:03:23+09:00"
+  "updated_at": "2026-11-26T20:05:17+09:00"
 }
