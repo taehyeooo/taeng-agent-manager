@@ -1358,9 +1358,9 @@
       "status": "dispatched",
       "branch": "feat/T38-feature-map-auto-apply",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T38",
-      "pr": null,
+      "pr": "35",
       "dispatch": "ctx_d92d10da4992",
-      "note": "자동 배정: general → codex (config/agents.json 선호)"
+      "note": "Codex 완료 PR #35(웹 2,832건·CI 7개 통과, 마이그레이션 20261126500000). 다른 Codex 세션 검수"
     },
     {
       "id": "T39",
@@ -2963,8 +2963,12 @@
     {
       "at": "2026-11-26T23:54:48+09:00",
       "event": "작업 추가 T39 (codex, 자동): 45개 UI 패턴 점검·적용(소개 웹페이지+앱 화면) — T37 병합 후 시작"
+    },
+    {
+      "at": "2026-11-27T00:02:54+09:00",
+      "event": "작업 T38 변경: pr=35, note=Codex 완료 PR #35(웹 2,832건·CI 7개 통과, 마이그레이션 20261126500000). 다른 Codex 세션 검수"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T23:54:48+09:00"
+  "updated_at": "2026-11-27T00:02:54+09:00"
 }
