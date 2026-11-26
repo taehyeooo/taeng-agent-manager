@@ -403,6 +403,20 @@
       "note": "auto_gates — 문구 변경 매니저 확인 2026-11-26 (auto_gates 사용자 설정)",
       "at": "2026-11-26T20:11:57+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#30",
+      "note": "auto_gates — 보안 재검증 통과 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T20:29:41+09:00",
+      "auto": true
+    },
+    {
+      "gate": "db_change",
+      "ref": "supabase-tzkngvpsygkiegvcagsj-20261126400000",
+      "note": "PR #30 병합 후 운영 적용(login_requests·login_limits·login_create/step, cleanup_daily 체인). 적용 후 함수 존재 확인 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T20:30:33+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1175,17 +1189,18 @@
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T32",
       "pr": "30",
       "dispatch": "ctx_c3368bb1c2c5",
-      "note": "보안 수정 49b7536(웹 2,826건·CI 6개 통과, Worker에 SUPABASE_PUBLISHABLE_KEY 설정 필요). Claude 짧은 재검증",
+      "note": "PR #30 병합(325ab22), 운영 DB 20261126400000 적용. Worker에 SUPABASE_PUBLISHABLE_KEY 추가 후 Worker·Pages 배포",
       "verification": {
         "tests": "pass",
-        "review": "fail",
-        "security": "fail",
+        "review": "pass",
+        "security": "pass",
         "by": "claude:security-summary",
-        "summary": "높음: 보기 3개+오답 3회 허용이라 아무거나 눌러도 3번 안에 승인(마이그레이션:41,78, LoginApproval.tsx:78-84). 중간: login-requests 생성 실패(장애·429) 시 메일 링크 로그인·가입까지 막힘, 남이 내 이메일로 5번 요청해 내 로그인 잠금 가능(data.ts:263,285). 중간: 승인 화면이 메일 링크 없이 기존 휴대폰 세션으로도 열려 링크+숫자 메신저 피싱 가능. 마이그레이션 적용 안전",
-        "at": "2026-11-26T20:05:01+09:00"
+        "summary": "재검증 49b7536: 세 지적 수정(두 자리 입력·첫 오답 폐기, 실패 시 일반 메일 로그인, 메일 proof+5분 OTP amr). 새 높음·중간 보안 없음. 운영 설정: Worker SUPABASE_PUBLISHABLE_KEY 필요(문서·wrangler 미기재 — 후속)",
+        "at": "2026-11-26T20:29:40+09:00"
       },
       "files": [
         "supabase/migrations/20261126400000_login_requests.sql",
+        "worker/src/login_api.rs",
         "web/src/LoginApproval.tsx",
         "web/src/data.ts"
       ]
@@ -2689,8 +2704,24 @@
     {
       "at": "2026-11-26T20:27:12+09:00",
       "event": "작업 T32 변경: note=보안 수정 49b7536(웹 2,826건·CI 6개 통과, Worker에 SUPABASE_PUBLISHABLE_KEY 설정 필요). Claude 짧은 재검증"
+    },
+    {
+      "at": "2026-11-26T20:29:40+09:00",
+      "event": "작업 T32 검증(claude:security-summary): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T20:29:41+09:00",
+      "event": "승인 기록: merge_main (PR#30) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T20:30:33+09:00",
+      "event": "승인 기록: db_change (supabase-tzkngvpsygkiegvcagsj-20261126400000) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T20:30:33+09:00",
+      "event": "작업 T32 변경: pr=30, note=PR #30 병합(325ab22), 운영 DB 20261126400000 적용. Worker에 SUPABASE_PUBLISHABLE_KEY 추가 후 Worker·Pages 배포"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T20:27:12+09:00"
+  "updated_at": "2026-11-26T20:30:33+09:00"
 }
