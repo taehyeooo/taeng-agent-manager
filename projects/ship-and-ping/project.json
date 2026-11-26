@@ -866,7 +866,7 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T24",
       "pr": "23",
       "dispatch": "ctx_9d5580938319",
-      "note": "보안 미통과(전화번호 규칙 축소 회귀) 수정 위임(delegations/T24-fix.md). 운영 마이그레이션은 수정 후 적용",
+      "note": "수정 2129bbb(시험표 104건·CI 7개 통과). Claude 재검증 위임",
       "verification": {
         "tests": "pass",
         "review": "fail",
@@ -2072,8 +2072,12 @@
     {
       "at": "2026-11-26T11:43:33+09:00",
       "event": "작업 T27 변경: status=dispatched, branch=fix/T27-web-lows, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T27, dispatch=ctx_244f4ee2285b"
+    },
+    {
+      "at": "2026-11-26T11:44:30+09:00",
+      "event": "작업 T24 변경: note=수정 2129bbb(시험표 104건·CI 7개 통과). Claude 재검증 위임"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T11:43:33+09:00"
+  "updated_at": "2026-11-26T11:44:30+09:00"
 }
