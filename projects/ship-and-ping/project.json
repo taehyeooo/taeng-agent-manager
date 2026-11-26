@@ -285,6 +285,13 @@
       "note": "auto_gates — 교차 검수 통과·지적 반영 확인 2026-11-26 (배포 자체는 하지 않음) (auto_gates 사용자 설정)",
       "at": "2026-11-26T11:35:42+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#24",
+      "note": "auto_gates — 교차 검수 통과 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T11:42:22+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -905,12 +912,36 @@
       "title": "후속: Secure password change 켜기 전 웹 재인증(reauthenticate·nonce) 지원 + T21·T22 웹 낮은 지적(429 대기·만료 토큰·재조회 안내·reset 오류 안내)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T26-web-followups",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T26",
       "pr": "24",
       "dispatch": "ctx_84dc88882aa8",
-      "note": "Codex 완료 PR #24(웹 215건·CI 4개 통과). Claude 교차 검수 위임"
+      "note": "PR #24 병합(432662c). 운영: Secure password change 켜기·Reauthentication 양식은 매니저가",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:reviewflow",
+        "summary": "높음·중간 없음. 낮음: data.ts:125 refreshSession AuthSessionMissingError가 unknown으로 빠져 2분 확인 중, data.ts:111 세션 없을 때 '이미 끝났을 수 있어요' 오안내(기존), 테스트 6건 보강, 기능명세서 186줄 '현재 세션으로' 문구. 보안 통과, 양식 {{ .Token }}만",
+        "at": "2026-11-26T11:42:22+09:00"
+      },
+      "files": [
+        "web/src/data.ts",
+        "web/src/Account.tsx"
+      ]
+    },
+    {
+      "id": "T27",
+      "title": "웹 후속 낮은 지적(T26 검수 잔여: 세션 없음 분류·테스트 보강·명세 문장)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "fix/T27-web-lows",
+      "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T27",
+      "pr": null,
+      "dispatch": "ctx_244f4ee2285b",
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -2013,8 +2044,36 @@
     {
       "at": "2026-11-26T11:36:22+09:00",
       "event": "작업 T26 변경: pr=24, note=Codex 완료 PR #24(웹 215건·CI 4개 통과). Claude 교차 검수 위임"
+    },
+    {
+      "at": "2026-11-26T11:37:37+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(od); 명령: diff supabase/templates/magic-link.html [가림].html; tail -c 1 [가림].html | od -c | head -2"
+    },
+    {
+      "at": "2026-11-26T11:42:22+09:00",
+      "event": "작업 T26 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T11:42:22+09:00",
+      "event": "승인 기록: merge_main (PR#24) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T11:42:50+09:00",
+      "event": "자동 승인 실행: merge_main(PR#24)"
+    },
+    {
+      "at": "2026-11-26T11:42:50+09:00",
+      "event": "작업 T26 변경: status=done, note=PR #24 병합(432662c). 운영: Secure password change 켜기·Reauthentication 양식은 매니저가"
+    },
+    {
+      "at": "2026-11-26T11:42:50+09:00",
+      "event": "작업 추가 T27 (codex, 자동): 웹 후속 낮은 지적(T26 검수 잔여: 세션 없음 분류·테스트 보강·명세 문장)"
+    },
+    {
+      "at": "2026-11-26T11:43:33+09:00",
+      "event": "작업 T27 변경: status=dispatched, branch=fix/T27-web-lows, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T27, dispatch=ctx_244f4ee2285b"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T11:36:22+09:00"
+  "updated_at": "2026-11-26T11:43:33+09:00"
 }
