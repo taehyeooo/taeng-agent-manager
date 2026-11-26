@@ -880,7 +880,7 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T24",
       "pr": "23",
       "dispatch": "ctx_1a543a17098b",
-      "note": "3차 보안 미통과(camelCase *Key 회귀 등) 3차 수정 위임(delegations/T24-fix3.md). 10자리 시각 예외 삭제 결정(더 가리는 쪽). 회차마다 새 사례라 Codex 유지 — 이번에도 같은 종류 회귀면 Claude로 재배정 검토",
+      "note": "3차 수정 97a07cf(공통 시험표 190건·CI 7개 통과). Claude 4차 검증 위임",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -2162,8 +2162,12 @@
     {
       "at": "2026-11-26T12:16:24+09:00",
       "event": "작업 T24 변경: dispatch=ctx_1a543a17098b, note=3차 보안 미통과(camelCase *Key 회귀 등) 3차 수정 위임(delegations/T24-fix3.md). 10자리 시각 예외 삭제 결정(더 가리는 쪽). 회차마다 새 사례라 Codex 유지 — 이번에도 같은 종류 회귀면 Claude로 재배정 검토"
+    },
+    {
+      "at": "2026-11-26T12:29:23+09:00",
+      "event": "작업 T24 변경: note=3차 수정 97a07cf(공통 시험표 190건·CI 7개 통과). Claude 4차 검증 위임"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T12:16:24+09:00"
+  "updated_at": "2026-11-26T12:29:23+09:00"
 }
