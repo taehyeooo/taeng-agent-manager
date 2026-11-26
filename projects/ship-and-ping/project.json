@@ -299,6 +299,13 @@
       "note": "사용자 선택 2026-11-26: 카드번호 전용 규칙(13~19자리+Luhn) 넣기 — 13자리 시각 일부 과잉 가림 허용 (auto_gates 사용자 설정)",
       "at": "2026-11-26T11:54:03+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#25",
+      "note": "auto_gates — 검수 통과·마무리 확인 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T12:10:53+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -944,24 +951,23 @@
       "title": "웹 후속 낮은 지적(T26 검수 잔여: 세션 없음 분류·테스트 보강·명세 문장)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T27-web-lows",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T27",
       "pr": "25",
       "dispatch": "ctx_89dfd7984712",
-      "note": "검수 통과, 낮은 지적 4건 마무리 위임(delegations/T27-fix.md)",
+      "note": "PR #25 병합",
       "verification": {
         "tests": "pass",
         "review": "pass",
         "security": "pass",
-        "by": "claude:reviewflow",
-        "summary": "높음·중간 없음. 낮음 4: data.ts:126 첫 요청 401+refresh 세션 없음이 '이미 끝났을 수 있어요'로 오안내, data.ts:112 offline 재시도 때 세션 없으면 안내 누락(withdrawalToken으로 구분), onboarding.test.tsx:569,572 초점 단언이 항상 통과, App.tsx:323 범위 밖 수정 이유 미기재",
-        "at": "2026-11-26T11:58:33+09:00"
+        "by": "claude:manager-recheck",
+        "summary": "b8a2b5a 재확인: 이전 시도(withdrawalToken) 여부로 세션 없음 안내 구분(첫 요청 login_required, 재시도 unauthorized), 초점·aria-invalid 단언 보강(제거 시 실패 확인), App.tsx 사유 기록. 웹 228건·CI 3개 통과",
+        "at": "2026-11-26T12:10:53+09:00"
       },
       "files": [
         "web/src/data.ts",
-        "web/src/onboarding.test.tsx",
-        "web/src/App.tsx"
+        "web/src/onboarding.test.tsx"
       ]
     }
   ],
@@ -2129,8 +2135,24 @@
     {
       "at": "2026-11-26T11:58:45+09:00",
       "event": "작업 T27 변경: dispatch=ctx_89dfd7984712, note=검수 통과, 낮은 지적 4건 마무리 위임(delegations/T27-fix.md)"
+    },
+    {
+      "at": "2026-11-26T12:10:53+09:00",
+      "event": "작업 T27 검증(claude:manager-recheck): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T12:10:53+09:00",
+      "event": "승인 기록: merge_main (PR#25) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T12:10:58+09:00",
+      "event": "자동 승인 실행: merge_main(PR#25)"
+    },
+    {
+      "at": "2026-11-26T12:10:58+09:00",
+      "event": "작업 T27 변경: status=done, note=PR #25 병합"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T11:58:45+09:00"
+  "updated_at": "2026-11-26T12:10:58+09:00"
 }
