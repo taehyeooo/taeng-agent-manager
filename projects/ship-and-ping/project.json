@@ -736,7 +736,7 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T21",
       "pr": "19",
       "dispatch": "ctx_41af7c14edd3",
-      "note": "검수 지적 수정 위임(delegations/T21-fix.md)",
+      "note": "수정 3e910ad(CI 7개 통과). Claude 재검증 ctx_0afd232b253a",
       "verification": {
         "tests": "fail",
         "review": "fail",
@@ -1676,8 +1676,12 @@
     {
       "at": "2026-11-26T10:05:01+09:00",
       "event": "작업 T21 변경: dispatch=ctx_41af7c14edd3, note=검수 지적 수정 위임(delegations/T21-fix.md)"
+    },
+    {
+      "at": "2026-11-26T10:19:53+09:00",
+      "event": "작업 T21 변경: note=수정 3e910ad(CI 7개 통과). Claude 재검증 ctx_0afd232b253a"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T10:05:01+09:00"
+  "updated_at": "2026-11-26T10:19:53+09:00"
 }
