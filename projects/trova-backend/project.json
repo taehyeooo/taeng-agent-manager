@@ -763,6 +763,26 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-26T22:01:47+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "pr-550",
+      "note": "auto_gates (auto_gates 사용자 설정)",
+      "at": "2026-11-26T23:19:47+09:00",
+      "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "pr-550",
+      "note": "사용자 2026-11-26 '승인' — 쉽앤핑 키 설정·배포·기능 지도 전송",
+      "at": "2026-11-26T23:23:25+09:00"
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#550",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-26T23:29:23+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1745,6 +1765,29 @@
       },
       "files": [
         "src/main/java/com/trova/backend/service/AnalyticsConsentService.java"
+      ]
+    },
+    {
+      "id": "T49",
+      "title": "쉽앤핑 모니터링 연결: 서버 API 요청 기록 전송·기능 지도",
+      "agent": "codex",
+      "kind": "general",
+      "status": "done",
+      "branch": null,
+      "worktree": null,
+      "pr": "550",
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:reviewflow",
+        "summary": "PR #550 Claude 보안 종합 1회(문제 없음)+Codex 교차 리뷰(높음1·중간3 수정 확인 보고). 빌드 1589 중 Windows 전용 기존 1실패만",
+        "at": "2026-11-26T23:19:47+09:00"
+      },
+      "files": [
+        "src/main/java/com/trova/backend/shipandping/RequestFilter.java"
       ]
     }
   ],
@@ -3804,10 +3847,38 @@
     {
       "at": "2026-11-26T22:01:47+09:00",
       "event": "작업 T48 변경: status=done"
+    },
+    {
+      "at": "2026-11-26T22:30:18+09:00",
+      "event": "작업 추가 T49 (codex, 자동): 쉽앤핑 모니터링 연결: 서버 API 요청 기록 전송·기능 지도"
+    },
+    {
+      "at": "2026-11-26T22:54:58+09:00",
+      "event": "작업 T49 변경: pr=550"
+    },
+    {
+      "at": "2026-11-26T23:19:47+09:00",
+      "event": "작업 T49 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T23:19:47+09:00",
+      "event": "승인 기록: merge_main (pr-550) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T23:23:25+09:00",
+      "event": "승인 기록: deploy (pr-550)"
+    },
+    {
+      "at": "2026-11-26T23:29:23+09:00",
+      "event": "자동 승인 실행: merge_main(PR#550)"
+    },
+    {
+      "at": "2026-11-26T23:29:23+09:00",
+      "event": "작업 T49 변경: status=done"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-26T22:01:47+09:00",
+  "updated_at": "2026-11-26T23:29:23+09:00",
   "requests": [
     {
       "gate": "push",
