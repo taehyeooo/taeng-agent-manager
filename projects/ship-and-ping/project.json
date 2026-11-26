@@ -313,6 +313,13 @@
       "note": "auto_gates — 매니저 확인 2026-11-26 (auto_gates 사용자 설정)",
       "at": "2026-11-26T13:01:49+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#27",
+      "note": "auto_gates — 매니저 캡처 확인 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T14:38:57+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1006,12 +1013,24 @@
       "title": "로그인·가입 화면 배치 다듬기(비밀번호 보기 토글·버튼 위계·Google 숨김)",
       "agent": "codex",
       "kind": "design",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T29-auth-layout",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T29",
-      "pr": null,
+      "pr": "27",
       "dispatch": "ctx_aadbed50b636",
-      "note": "매니저 캡처 검토(T28 02-1440)에서 발견, 지시문 delegations/T29.md"
+      "note": "매니저 캡처 검토(T28 02-1440)에서 발견, 지시문 delegations/T29.md",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "PR #27 캡처 확인(PC·휴대폰): 비밀번호 칸 안 눈 토글, 로그인 칸 폭 주 버튼, '또는' 아래 메일 링크 보조 버튼, 가입·찾기 한 줄 링크, Google은 VITE_GOOGLE_LOGIN_ENABLED 설정 전 숨김. 웹 231건·CI 통과. 사소: 비밀번호 칸과 로그인 버튼 간격 좁음",
+        "at": "2026-11-26T14:38:57+09:00"
+      },
+      "files": [
+        "web/src/AuthPage.tsx",
+        "web/src/styles/app.css"
+      ]
     }
   ],
   "history": [
@@ -2266,8 +2285,24 @@
     {
       "at": "2026-11-26T13:02:15+09:00",
       "event": "작업 T29 변경: status=dispatched, branch=fix/T29-auth-layout, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T29, dispatch=ctx_aadbed50b636, note=매니저 캡처 검토(T28 02-1440)에서 발견, 지시문 delegations/T29.md"
+    },
+    {
+      "at": "2026-11-26T14:38:57+09:00",
+      "event": "작업 T29 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T14:38:57+09:00",
+      "event": "승인 기록: merge_main (PR#27) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T14:39:02+09:00",
+      "event": "자동 승인 실행: merge_main(PR#27)"
+    },
+    {
+      "at": "2026-11-26T14:39:02+09:00",
+      "event": "작업 T29 변경: status=done, pr=27"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T13:02:15+09:00"
+  "updated_at": "2026-11-26T14:39:02+09:00"
 }
