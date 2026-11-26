@@ -1070,7 +1070,7 @@
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T30",
       "pr": "28",
       "dispatch": "ctx_444ecd7132ab",
-      "note": "검수 미통과(정상 이름 회귀·백필) 수정 위임(delegations/T30-fix.md), Windows. 마이그레이션 운영 적용 보류",
+      "note": "수정 7f224b7(웹 2,815건·CI 전체 통과). Claude 재검증 위임",
       "verification": {
         "tests": "fail",
         "review": "fail",
@@ -2447,8 +2447,12 @@
     {
       "at": "2026-11-26T16:27:03+09:00",
       "event": "작업 T30 변경: dispatch=ctx_444ecd7132ab, note=검수 미통과(정상 이름 회귀·백필) 수정 위임(delegations/T30-fix.md), Windows. 마이그레이션 운영 적용 보류"
+    },
+    {
+      "at": "2026-11-26T16:50:50+09:00",
+      "event": "작업 T30 변경: note=수정 7f224b7(웹 2,815건·CI 전체 통과). Claude 재검증 위임"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T16:27:03+09:00"
+  "updated_at": "2026-11-26T16:50:50+09:00"
 }
