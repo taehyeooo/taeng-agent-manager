@@ -444,6 +444,13 @@
       "note": "auto_gates — 매니저 확인 2026-11-26 (auto_gates 사용자 설정)",
       "at": "2026-11-26T22:02:36+09:00",
       "auto": true
+    },
+    {
+      "gate": "spec",
+      "ref": "feature-map-auto-apply",
+      "note": "사용자 2026-11-26 'ai 요청 사항에 한번 쓰면 다 등록 되게 해야하는거 아니야?': 기능 지도 이름을 확인 없이 바로 적용, 사용자가 고친 이름은 덮어쓰지 않음 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T23:34:20+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1330,6 +1337,18 @@
       "pr": null,
       "dispatch": "ctx_7744edd99eed",
       "note": "Windows Codex Astra 6.2 high. 도구: impeccable 중심, ui-ux-pro-max·emil-design-eng 보완. 검수는 다른 Codex 세션"
+    },
+    {
+      "id": "T38",
+      "title": "기능 지도 이름을 확인 없이 바로 적용(사용자 결정) + 기존 제안 백필",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "feat/T38-feature-map-auto-apply",
+      "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T38",
+      "pr": null,
+      "dispatch": "ctx_d92d10da4992",
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -2892,8 +2911,20 @@
     {
       "at": "2026-11-26T23:29:41+09:00",
       "event": "작업 T37 변경: status=dispatched, branch=design/T37-ui-ux-qa3, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T37, dispatch=ctx_7744edd99eed, note=Windows Codex Astra 6.2 high. 도구: impeccable 중심, ui-ux-pro-max·emil-design-eng 보완. 검수는 다른 Codex 세션"
+    },
+    {
+      "at": "2026-11-26T23:34:20+09:00",
+      "event": "승인 기록: spec (feature-map-auto-apply) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T23:34:20+09:00",
+      "event": "작업 추가 T38 (codex, 자동): 기능 지도 이름을 확인 없이 바로 적용(사용자 결정) + 기존 제안 백필"
+    },
+    {
+      "at": "2026-11-26T23:34:34+09:00",
+      "event": "작업 T38 변경: status=dispatched, branch=feat/T38-feature-map-auto-apply, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T38, dispatch=ctx_d92d10da4992"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T23:29:41+09:00"
+  "updated_at": "2026-11-26T23:34:34+09:00"
 }
