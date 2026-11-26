@@ -334,6 +334,20 @@
       "note": "사용자 선택 2026-11-26: 오류 문구는 짧게만 저장(오류 종류·상태 코드·경로만, 자유 글 저장 안 함) — '1번하고 나중에 내가 qa 해보고 문제가 생기면 다시 요청' (auto_gates 사용자 설정)",
       "at": "2026-11-26T15:25:02+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#23",
+      "note": "auto_gates — 8차 검증 통과 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T15:48:13+09:00",
+      "auto": true
+    },
+    {
+      "gate": "db_change",
+      "ref": "supabase-tzkngvpsygkiegvcagsj-20261126200000-200100",
+      "note": "PR #23 병합 후 운영 적용(오류 문구 최소 저장·정제 규칙, 탈퇴 선점 테이블). 적용 전 error_samples·attempts 0건 확인, 적용 후 error_name·error_kind·step_name·mask 표본 확인 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T15:50:52+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -903,23 +917,24 @@
       "title": "정제·보안 후속 묶음(Bearer 잔여·JSON 자격 증명·유닉스 시각 오탐·sum_hist·T8 낮음)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T24-sanitize-followups",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T24",
       "pr": "23",
       "dispatch": "ctx_c86f4729bf06",
-      "note": "7차 수정 0b7c351(오류 문구 최소 저장, CI 7개 통과). Claude 8차 검증 위임",
+      "note": "PR #23 병합(73798f0), 운영 DB 20261126200000·200100 적용·표본 확인. 낮은 후속은 T30",
       "verification": {
         "tests": "pass",
-        "review": "fail",
-        "security": "fail",
+        "review": "pass",
+        "security": "pass",
         "by": "claude:reviewflow",
-        "summary": "7차 3cbbb58(허용 목록): version= 값 숫자 예외로 전화·주민·카드 노출(normalize.ts:169,189/ingest.rs:574,605/diagnostic_pairs.sql:34,131), user[name]=·<name>=·따옴표 불일치 키 형태 미인식. 쉼표 처리 차이로 Rust·DB만 값 일찍 끊음(first_name=Jane Doe,Smith), route /tags/a,b 차이, TypeError: 헤더형 문구 전체 가림을 테스트가 덮음",
-        "at": "2026-11-26T15:23:12+09:00"
+        "summary": "8차 0b7c351: 오류 문구 최소 저장 규칙 세 구현 동일·단일 시험표, 기대값 노출→저장 안 함 방향만, CI 7개 통과, main 충돌 없음. 낮음: 연결 요청문(domain.ts:30·examples connect.txt·명세 6.1)에 '오류 종류와 메시지 기록' 문구 잔존, error_kind에 긴 무작위 토큰(ghp_…·AKIA…) 저장 가능, 앱이 보낸 KimJiwooError·한글 step은 남은 위험. nit 2",
+        "at": "2026-11-26T15:48:13+09:00"
       },
       "files": [
+        "worker/src/ingest.rs",
         "web/src/normalize.ts",
-        "worker/src/ingest.rs"
+        "supabase/migrations/20261126200000_sanitize.sql"
       ]
     },
     {
@@ -1044,6 +1059,18 @@
         "web/src/AuthPage.tsx",
         "web/src/styles/app.css"
       ]
+    },
+    {
+      "id": "T30",
+      "title": "T24 검수 낮은 지적(연결 요청문 문구·error_kind 무작위 토큰·표시 일치·벤치)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "fix/T30-error-followups",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T30",
+      "pr": null,
+      "dispatch": "ctx_4eb85324fa2f",
+      "note": "지시문 delegations/T30.md, Mac Codex"
     }
   ],
   "history": [
@@ -2358,8 +2385,36 @@
     {
       "at": "2026-11-26T15:43:34+09:00",
       "event": "작업 T24 변경: note=7차 수정 0b7c351(오류 문구 최소 저장, CI 7개 통과). Claude 8차 검증 위임"
+    },
+    {
+      "at": "2026-11-26T15:48:13+09:00",
+      "event": "작업 T24 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T15:48:13+09:00",
+      "event": "승인 기록: merge_main (PR#23) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T15:50:52+09:00",
+      "event": "승인 기록: db_change (supabase-tzkngvpsygkiegvcagsj-20261126200000-200100) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T15:50:52+09:00",
+      "event": "자동 승인 실행: merge_main(PR#23)"
+    },
+    {
+      "at": "2026-11-26T15:50:52+09:00",
+      "event": "작업 T24 변경: status=done, pr=23, note=PR #23 병합(73798f0), 운영 DB 20261126200000·200100 적용·표본 확인. 낮은 후속은 T30"
+    },
+    {
+      "at": "2026-11-26T15:50:59+09:00",
+      "event": "작업 추가 T30 (codex, 자동): T24 검수 낮은 지적(연결 요청문 문구·error_kind 무작위 토큰·표시 일치·벤치)"
+    },
+    {
+      "at": "2026-11-26T15:51:03+09:00",
+      "event": "작업 T30 변경: status=dispatched, branch=fix/T30-error-followups, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T30, dispatch=ctx_4eb85324fa2f, note=지시문 delegations/T30.md, Mac Codex"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T15:43:34+09:00"
+  "updated_at": "2026-11-26T15:51:03+09:00"
 }
