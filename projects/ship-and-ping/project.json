@@ -1366,8 +1366,20 @@
       "branch": "feat/T38-feature-map-auto-apply",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T38",
       "pr": "35",
-      "dispatch": "ctx_d92d10da4992",
-      "note": "Codex 완료 PR #35(웹 2,832건·CI 7개 통과, 마이그레이션 20261126500000). 다른 Codex 세션 검수"
+      "dispatch": "ctx_b3eb3e56ab47",
+      "note": "검수 미통과(백필 범위·제안 상한·accepted 집계·잠금·백업) 수정 위임(delegations/T38-fix.md)",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "fail",
+        "by": "claude:manager-recheck",
+        "summary": "검수는 다른 Codex 세션(codex:review). 중간: 마이그레이션 20261126500000:2 기존 suggested까지 백필 대상, :73 정원 찬 뒤 제안 누적 상한 없음, worker/src/ingest.rs:779 DB가 거른 이름도 accepted 집계, 마이그레이션 features 배타 잠금이 백필 끝까지 유지, 이전 이름·출처 백업 필요",
+        "at": "2026-11-27T00:07:06+09:00"
+      },
+      "files": [
+        "supabase/migrations/20261126500000_feature_map_names.sql",
+        "worker/src/ingest.rs"
+      ]
     },
     {
       "id": "T39",
@@ -2998,8 +3010,16 @@
     {
       "at": "2026-11-27T00:06:37+09:00",
       "event": "작업 T39 변경: status=dispatched, branch=design/T39-ui-patterns, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T39, note=T37 병합 후 시작(Windows Codex high). 시작 응답 turn_start_unobserved — 작업 폴더 생성 확인, 재전송 안 함"
+    },
+    {
+      "at": "2026-11-27T00:07:06+09:00",
+      "event": "작업 T38 검증(claude:manager-recheck): tests=pass, review=fail, security=fail"
+    },
+    {
+      "at": "2026-11-27T00:07:19+09:00",
+      "event": "작업 T38 변경: dispatch=ctx_b3eb3e56ab47, note=검수 미통과(백필 범위·제안 상한·accepted 집계·잠금·백업) 수정 위임(delegations/T38-fix.md)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T00:06:37+09:00"
+  "updated_at": "2026-11-27T00:07:19+09:00"
 }
