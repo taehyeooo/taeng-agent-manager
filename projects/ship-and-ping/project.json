@@ -327,6 +327,13 @@
       "note": "매니저 결정 2026-11-26: 금지 키 목록 방식이 6회 검수마다 새 키 누락 → 오류 문구 속 키=값·키:값·JSON 쌍은 허용 목록(진단용 안전 키) 밖이면 값을 모두 가리는 방식으로 전환. 사용자 원칙 '더 가리는 쪽' (auto_gates 사용자 설정)",
       "at": "2026-11-26T14:46:23+09:00",
       "auto": true
+    },
+    {
+      "gate": "spec",
+      "ref": "error-message-minimal",
+      "note": "사용자 선택 2026-11-26: 오류 문구는 짧게만 저장(오류 종류·상태 코드·경로만, 자유 글 저장 안 함) — '1번하고 나중에 내가 qa 해보고 문제가 생기면 다시 요청' (auto_gates 사용자 설정)",
+      "at": "2026-11-26T15:25:02+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -900,8 +907,8 @@
       "branch": "fix/T24-sanitize-followups",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T24",
       "pr": "23",
-      "dispatch": "ctx_e7d000474ace",
-      "note": "6차 수정 3cbbb58(허용 목록 방식, CI 6개 통과, 64KiB·100건·300필드 2.19ms). Claude 7차 검증 위임",
+      "dispatch": "ctx_c86f4729bf06",
+      "note": "사용자 결정 '오류 문구 짧게만 저장'(종류·상태·경로만) 7차 수정 위임(delegations/T24-fix7.md). 사용자가 나중에 QA 후 필요하면 재요청",
       "verification": {
         "tests": "pass",
         "review": "fail",
@@ -2339,8 +2346,16 @@
     {
       "at": "2026-11-26T15:23:12+09:00",
       "event": "작업 T24 검증(claude:reviewflow): tests=pass, review=fail, security=fail"
+    },
+    {
+      "at": "2026-11-26T15:25:02+09:00",
+      "event": "승인 기록: spec (error-message-minimal) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T15:25:11+09:00",
+      "event": "작업 T24 변경: dispatch=ctx_c86f4729bf06, note=사용자 결정 '오류 문구 짧게만 저장'(종류·상태·경로만) 7차 수정 위임(delegations/T24-fix7.md). 사용자가 나중에 QA 후 필요하면 재요청"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T15:23:12+09:00"
+  "updated_at": "2026-11-26T15:25:11+09:00"
 }
