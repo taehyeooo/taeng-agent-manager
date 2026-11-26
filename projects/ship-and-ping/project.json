@@ -382,6 +382,13 @@
       "note": "auto_gates — 오늘 만든 테스트 계정(앱 0개) 삭제, 사용자가 처음부터 가입해 보려고 2026-11-26 (auto_gates 사용자 설정)",
       "at": "2026-11-26T19:16:43+09:00",
       "auto": true
+    },
+    {
+      "gate": "spec",
+      "ref": "cross-device-login-approval",
+      "note": "사용자 선택 2026-11-26: 휴대폰에서 메일 링크 → 'PC 로그인 승인' → PC 자동 로그인 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T19:39:30+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1143,6 +1150,18 @@
         "worker/src/slack.rs",
         "worker/src/cron.rs"
       ]
+    },
+    {
+      "id": "T32",
+      "title": "휴대폰 승인으로 PC 로그인(기기 간 로그인 승인)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "feat/T32-cross-device-login",
+      "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T32",
+      "pr": null,
+      "dispatch": "ctx_9359a59d25ea",
+      "note": "지시문 delegations/T32.md, Windows Codex. 보안 기능이라 검수는 Claude(종합 1관점)"
     }
   ],
   "history": [
@@ -2561,8 +2580,20 @@
     {
       "at": "2026-11-26T19:16:43+09:00",
       "event": "승인 기록: destructive_delete (supabase-auth-user-dony527-test) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T19:39:30+09:00",
+      "event": "승인 기록: spec (cross-device-login-approval) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T19:39:30+09:00",
+      "event": "작업 추가 T32 (codex, 자동): 휴대폰 승인으로 PC 로그인(기기 간 로그인 승인)"
+    },
+    {
+      "at": "2026-11-26T19:39:44+09:00",
+      "event": "작업 T32 변경: status=dispatched, branch=feat/T32-cross-device-login, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T32, dispatch=ctx_9359a59d25ea, note=지시문 delegations/T32.md, Windows Codex. 보안 기능이라 검수는 Claude(종합 1관점)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T19:16:43+09:00"
+  "updated_at": "2026-11-26T19:39:44+09:00"
 }
