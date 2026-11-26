@@ -271,6 +271,13 @@
       "note": "auto_gates — 교차 검수·재검증 통과 2026-11-26 (auto_gates 사용자 설정)",
       "at": "2026-11-26T11:07:11+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#22",
+      "note": "auto_gates — 교차 검수 지적 수정 확인 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T11:18:50+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -542,19 +549,19 @@
       "title": "제출 산출물 마무리 — README·위임 로그",
       "agent": "codex",
       "kind": "docs",
-      "status": "dispatched",
+      "status": "done",
       "branch": "docs/T11-deliverables",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T11",
       "pr": "22",
       "dispatch": "ctx_4a4595d0308e",
-      "note": "검수 지적 수정 + main 병합 위임(delegations/T11-fix.md)",
+      "note": "PR #22 병합(200cad1). 배운점 초안 12개 제출자 확인 남음",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
-        "by": "claude:reviewflow",
-        "summary": "중간: README:111 D6 행이 매니저 판단(1차 얕아 2차)을 사용자 결정으로 기록, README:83 D4가 main(T22 병합 전) PRD·명세와 어긋남 — T22 병합 후 맞출 것(Google OAuth는 data.ts:232에 구현됨). 낮음: README:82 D3 근거와 테스트 발신 한계 모순, README:38 sb_publishable_·HTTPS 전용 미기재, AGENTS.md:23-24 'T3/T5에서 추가' 잔존, 위임 로그 S2 배운 점 칸에 수치, 운영 설정 행 근거 부재",
-        "at": "2026-11-26T11:07:37+09:00"
+        "by": "claude:manager-recheck",
+        "summary": "9178faf 재확인: main(T21·T22) 병합·위임 로그 양쪽 보존, README D3 테스트 발신 한계·D4 사용자 결정·Google 코드 있음/운영 설정 남음, 웹 환경 변수 HTTPS·sb_publishable_ 안내, AGENTS.md 예정 문구 정리. docs·secrets·제출물 검사 통과. 배운점 초안 12개는 제출자 확인 남음",
+        "at": "2026-11-26T11:18:50+09:00"
       },
       "files": [
         "README.md",
@@ -1922,8 +1929,24 @@
     {
       "at": "2026-11-26T11:15:23+09:00",
       "event": "작업 T24 변경: pr=23, note=Codex 완료 PR #23(시험표 70건·CI 7개 통과, 운영 마이그레이션 2건). Claude 교차 검수 ctx_51a528941748"
+    },
+    {
+      "at": "2026-11-26T11:18:50+09:00",
+      "event": "작업 T11 검증(claude:manager-recheck): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T11:18:50+09:00",
+      "event": "승인 기록: merge_main (PR#22) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T11:19:00+09:00",
+      "event": "자동 승인 실행: merge_main(PR#22)"
+    },
+    {
+      "at": "2026-11-26T11:19:00+09:00",
+      "event": "작업 T11 변경: status=done, note=PR #22 병합(200cad1). 배운점 초안 12개 제출자 확인 남음"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T11:15:23+09:00"
+  "updated_at": "2026-11-26T11:19:00+09:00"
 }
