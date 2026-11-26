@@ -908,9 +908,9 @@
       "status": "dispatched",
       "branch": "fix/T26-web-followups",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T26",
-      "pr": null,
+      "pr": "24",
       "dispatch": "ctx_84dc88882aa8",
-      "note": "지시문 delegations/T26.md, Windows Codex"
+      "note": "Codex 완료 PR #24(웹 215건·CI 4개 통과). Claude 교차 검수 위임"
     }
   ],
   "history": [
@@ -2009,8 +2009,12 @@
     {
       "at": "2026-11-26T11:36:00+09:00",
       "event": "작업 T25 변경: status=done, note=PR #21 병합(eeac645). 실제 배포는 사용자 승인·Cloudflare 계정 후 docs/deploy.md 순서대로"
+    },
+    {
+      "at": "2026-11-26T11:36:22+09:00",
+      "event": "작업 T26 변경: pr=24, note=Codex 완료 PR #24(웹 215건·CI 4개 통과). Claude 교차 검수 위임"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T11:36:00+09:00"
+  "updated_at": "2026-11-26T11:36:22+09:00"
 }
