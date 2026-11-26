@@ -362,6 +362,12 @@
       "note": "PR #28 병합 후 운영 적용(무작위 토큰 조각 판정·백필). 적용 후 정상 이름 저장·토큰 차단·route 표본 확인 2026-11-26 (auto_gates 사용자 설정)",
       "at": "2026-11-26T17:04:22+09:00",
       "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "cloudflare-initial",
+      "note": "사용자 '승인' 2026-11-26: Cloudflare Workers·Pages 무료 플랜 첫 운영 배포(슬랙 제외)",
+      "at": "2026-11-26T17:34:38+09:00"
     }
   ],
   "tasks": [
@@ -1098,6 +1104,18 @@
         "worker/src/ingest.rs",
         "supabase/migrations/20261126300000_opaque_diagnostics.sql"
       ]
+    },
+    {
+      "id": "T31",
+      "title": "배포 막힘 수정: 슬랙 비밀값을 선택으로(wrangler required)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "fix/T31-optional-slack-secrets",
+      "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T31",
+      "pr": null,
+      "dispatch": "ctx_adcad7df53c4",
+      "note": "첫 Worker 배포 실패(슬랙 비밀값 required) 수정"
     }
   ],
   "history": [
@@ -2484,8 +2502,20 @@
     {
       "at": "2026-11-26T17:04:22+09:00",
       "event": "작업 T30 변경: status=done, pr=28, note=PR #28 병합(729a871), 운영 DB 20261126300000 적용·표본 확인. 남은 위험(머지 차단 아님): 영문자만 불규칙 대소문자 토큰, 숫자 섞인 정상 이름 오탐 — 사용자 QA 때 확인"
+    },
+    {
+      "at": "2026-11-26T17:34:38+09:00",
+      "event": "승인 기록: deploy (cloudflare-initial)"
+    },
+    {
+      "at": "2026-11-26T18:50:06+09:00",
+      "event": "작업 추가 T31 (codex, 자동): 배포 막힘 수정: 슬랙 비밀값을 선택으로(wrangler required)"
+    },
+    {
+      "at": "2026-11-26T18:50:30+09:00",
+      "event": "작업 T31 변경: status=dispatched, branch=fix/T31-optional-slack-secrets, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T31, dispatch=ctx_adcad7df53c4, note=첫 Worker 배포 실패(슬랙 비밀값 required) 수정"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T17:04:22+09:00"
+  "updated_at": "2026-11-26T18:50:30+09:00"
 }
