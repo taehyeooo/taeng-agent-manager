@@ -968,6 +968,18 @@
         "web/src/data.ts",
         "web/src/onboarding.test.tsx"
       ]
+    },
+    {
+      "id": "T28",
+      "title": "최신 main 전체 화면 캡처와 README 화면 모음",
+      "agent": "codex",
+      "kind": "docs",
+      "status": "dispatched",
+      "branch": "docs/T28-screens",
+      "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T28",
+      "pr": null,
+      "dispatch": "ctx_5c012f0d52fb",
+      "note": "지시문 delegations/T28.md, Windows Codex"
     }
   ],
   "history": [
@@ -2178,8 +2190,16 @@
     {
       "at": "2026-11-26T12:46:13+09:00",
       "event": "작업 T24 변경: note=4차 수정 90ec6dd(고정 193건+조합 1120건·CI 7개 통과). Claude 5차 검증 위임(판정 기준 명확화·ReDoS 점검 포함)"
+    },
+    {
+      "at": "2026-11-26T12:47:55+09:00",
+      "event": "작업 추가 T28 (codex, 자동): 최신 main 전체 화면 캡처와 README 화면 모음"
+    },
+    {
+      "at": "2026-11-26T12:47:58+09:00",
+      "event": "작업 T28 변경: status=dispatched, branch=docs/T28-screens, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T28, dispatch=ctx_5c012f0d52fb, note=지시문 delegations/T28.md, Windows Codex"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T12:46:13+09:00"
+  "updated_at": "2026-11-26T12:47:58+09:00"
 }
