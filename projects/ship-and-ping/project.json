@@ -917,7 +917,7 @@
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T26",
       "pr": "24",
       "dispatch": "ctx_84dc88882aa8",
-      "note": "PR #24 병합(432662c). 운영: Secure password change 켜기·Reauthentication 양식은 매니저가",
+      "note": "PR #24 병합(432662c). 운영: Reauthentication 메일 양식 적용·Secure password change 켬(2026-11-26, 매니저)",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -2076,8 +2076,16 @@
     {
       "at": "2026-11-26T11:44:30+09:00",
       "event": "작업 T24 변경: note=수정 2129bbb(시험표 104건·CI 7개 통과). Claude 재검증 위임"
+    },
+    {
+      "at": "2026-11-26T11:44:46+09:00",
+      "event": "자동 승인 실행: merge_main(PR#24)"
+    },
+    {
+      "at": "2026-11-26T11:44:46+09:00",
+      "event": "작업 T26 변경: note=PR #24 병합(432662c). 운영: Reauthentication 메일 양식 적용·Secure password change 켬(2026-11-26, 매니저)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T11:44:30+09:00"
+  "updated_at": "2026-11-26T11:44:46+09:00"
 }
