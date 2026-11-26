@@ -278,6 +278,13 @@
       "note": "auto_gates — 교차 검수 지적 수정 확인 2026-11-26 (auto_gates 사용자 설정)",
       "at": "2026-11-26T11:18:50+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#21",
+      "note": "auto_gates — 교차 검수 통과·지적 반영 확인 2026-11-26 (배포 자체는 하지 않음) (auto_gates 사용자 설정)",
+      "at": "2026-11-26T11:35:42+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -872,25 +879,25 @@
       "title": "Cloudflare 배포 준비(설정·수동 배포 워크플로·deploy.md, 실제 배포 없음)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "chore/T25-deploy-prep",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T25",
       "pr": "21",
       "dispatch": "ctx_b98352b6dbfe",
-      "note": "검수 통과(높음 없음), 중간·낮음 마무리 위임(delegations/T25-fix.md)",
+      "note": "PR #21 병합(eeac645). 실제 배포는 사용자 승인·Cloudflare 계정 후 docs/deploy.md 순서대로",
       "verification": {
         "tests": "pass",
         "review": "pass",
         "security": "pass",
-        "by": "claude:reviewflow",
-        "summary": "높음 없음. 중간: deploy.md:25·41 Resend 자체 도메인 필요·테스트 발신 한계 미안내, vite.config.ts:24 .invalid 잔존 검사·--mode pages 테스트 없음. 낮음: production Required reviewers 안내, deploy.yml:41 토큰 env 범위, origin 정규식 throw 테스트, wrangler Cron 식과 cron.rs 일치 테스트, worker.yml dry-run --env production",
-        "at": "2026-11-26T11:15:09+09:00"
+        "by": "claude:manager-recheck",
+        "summary": "1f22406 재확인: deploy.yml 수동 실행만·production 환경·토큰은 배포 단계 env에만(Worker/Pages 토큰 분리), 메일 운영 한계 안내, pages 모드 검사·Cron 일치 테스트·dry-run CI 추가, data.ts globalThis.location 한 줄. CI 5개 통과",
+        "at": "2026-11-26T11:35:42+09:00"
       },
       "files": [
+        ".github/workflows/deploy.yml",
         "docs/deploy.md",
         "web/vite.config.ts",
-        ".github/workflows/deploy.yml",
-        "worker/wrangler.toml"
+        "worker/src/cron.rs"
       ]
     },
     {
@@ -1986,8 +1993,24 @@
     {
       "at": "2026-11-26T11:26:12+09:00",
       "event": "작업 T24 변경: dispatch=ctx_9d5580938319, note=보안 미통과(전화번호 규칙 축소 회귀) 수정 위임(delegations/T24-fix.md). 운영 마이그레이션은 수정 후 적용"
+    },
+    {
+      "at": "2026-11-26T11:35:42+09:00",
+      "event": "작업 T25 검증(claude:manager-recheck): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T11:35:42+09:00",
+      "event": "승인 기록: merge_main (PR#21) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T11:36:00+09:00",
+      "event": "자동 승인 실행: merge_main(PR#21)"
+    },
+    {
+      "at": "2026-11-26T11:36:00+09:00",
+      "event": "작업 T25 변경: status=done, note=PR #21 병합(eeac645). 실제 배포는 사용자 승인·Cloudflare 계정 후 docs/deploy.md 순서대로"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T11:26:12+09:00"
+  "updated_at": "2026-11-26T11:36:00+09:00"
 }
