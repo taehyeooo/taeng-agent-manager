@@ -1246,9 +1246,9 @@
       "status": "dispatched",
       "branch": "feat/T34-connect-prompt-key",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T34",
-      "pr": null,
+      "pr": "32",
       "dispatch": "ctx_cf44ee762f6c",
-      "note": "보안 정책 변경이라 Claude 짧은 검수 예정"
+      "note": "Codex 완료 PR #32(웹 2,830건·CI 통과, 키 교체 요청문 포함). Claude 짧은 보안 검수"
     }
   ],
   "history": [
@@ -2751,8 +2751,12 @@
     {
       "at": "2026-11-26T21:33:10+09:00",
       "event": "작업 T34 변경: status=dispatched, branch=feat/T34-connect-prompt-key, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T34, dispatch=ctx_cf44ee762f6c, note=보안 정책 변경이라 Claude 짧은 검수 예정"
+    },
+    {
+      "at": "2026-11-26T21:51:27+09:00",
+      "event": "작업 T34 변경: pr=32, note=Codex 완료 PR #32(웹 2,830건·CI 통과, 키 교체 요청문 포함). Claude 짧은 보안 검수"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T21:33:10+09:00"
+  "updated_at": "2026-11-26T21:51:27+09:00"
 }
