@@ -1069,8 +1069,22 @@
       "branch": "fix/T30-error-followups",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T30",
       "pr": "28",
-      "dispatch": "ctx_778b1418f8e1",
-      "note": "Codex(Windows) 완료 PR #28(웹 2,793건·CI 7개 통과, 마이그레이션 20261126300000). Claude 교차 검수 위임"
+      "dispatch": "ctx_444ecd7132ab",
+      "note": "검수 미통과(정상 이름 회귀·백필) 수정 위임(delegations/T30-fix.md), Windows. 마이그레이션 운영 적용 보류",
+      "verification": {
+        "tests": "fail",
+        "review": "fail",
+        "security": "fail",
+        "by": "claude:reviewflow",
+        "summary": "높음: opaque 판정을 값 전체에 적용해 16자 이상 정상 이름(NullPointerException, QuotaExceededError, ERR_HTTP2_PROTOCOL_ERROR 등)이 세 구현 모두 NULL, 시험표 60자 사례를 a.a.a. 형태로 바꿔 회귀 은폐(sanitize-vectors.json:394~412). 높음: 마이그레이션 백필이 같은 기준으로 기존 정상 값을 되돌릴 수 없게 NULL. 중간: 점·공백 하나로 opaque 우회, ghp_/AKIA 접두 패턴 없음. 중간: monitor.test.tsx:18 목이 select 무시. 낮음: 백필 pgTAP, 위임 로그 표 깨짐",
+        "at": "2026-11-26T16:26:52+09:00"
+      },
+      "files": [
+        "worker/src/ingest.rs",
+        "web/src/normalize.ts",
+        "supabase/migrations/20261126300000_opaque_diagnostics.sql",
+        "web/src/monitor.test.tsx"
+      ]
     }
   ],
   "history": [
@@ -2425,8 +2439,16 @@
     {
       "at": "2026-11-26T16:22:09+09:00",
       "event": "작업 T30 변경: pr=28, note=Codex(Windows) 완료 PR #28(웹 2,793건·CI 7개 통과, 마이그레이션 20261126300000). Claude 교차 검수 위임"
+    },
+    {
+      "at": "2026-11-26T16:26:52+09:00",
+      "event": "작업 T30 검증(claude:reviewflow): tests=fail, review=fail, security=fail"
+    },
+    {
+      "at": "2026-11-26T16:27:03+09:00",
+      "event": "작업 T30 변경: dispatch=ctx_444ecd7132ab, note=검수 미통과(정상 이름 회귀·백필) 수정 위임(delegations/T30-fix.md), Windows. 마이그레이션 운영 적용 보류"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T16:22:09+09:00"
+  "updated_at": "2026-11-26T16:27:03+09:00"
 }
