@@ -236,6 +236,20 @@
       "note": "PR #18 병합 후 운영 적용: feature_admitted 설정 행 지정(safeupdate 503 방지), 검수에서 안전 확인 2026-11-26 (auto_gates 사용자 설정)",
       "at": "2026-11-26T08:57:25+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#19",
+      "note": "auto_gates — 교차 검수·재검증 통과 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T10:27:46+09:00",
+      "auto": true
+    },
+    {
+      "gate": "db_change",
+      "ref": "supabase-tzkngvpsygkiegvcagsj-20261126100000",
+      "note": "PR #19 병합 후 운영 적용: revoke_app_key(본인 앱 키 폐기), 권한 authenticated만 확인 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T10:28:08+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -731,24 +745,24 @@
       "title": "웹 S10 앱 설정·S11 내 계정(회원 탈퇴 Worker 경로 포함)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "feat/T21-settings-account",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T21",
       "pr": "19",
       "dispatch": "ctx_41af7c14edd3",
-      "note": "수정 3e910ad(CI 7개 통과). Claude 재검증 ctx_0afd232b253a",
+      "note": "PR #19 병합(21eea61), 운영 DB 20261126100000 적용. 후속 낮음 3건: 429를 확인 중으로 2분 대기, 만료 토큰 401 처리(refreshSession), 요청 제한 isolate 한정. 탈퇴는 Worker 배포 후 동작",
       "verification": {
-        "tests": "fail",
-        "review": "fail",
+        "tests": "pass",
+        "review": "pass",
         "security": "pass",
         "by": "claude:reviewflow",
-        "summary": "중간: endpoint.rs:361 Auth 삭제 502/504를 확정 실패로 응답·재시도 401을 failed로 매핑해 이미 지운 계정에 '계정은 남아 있어요' 반복, delete_self 오류 분기 테스트 없음, revoke_app_key pgTAP 없음. 낮음: 호출 횟수 제한, 앱 삭제 실패 뒤 확인 입력 잠금 해제, 탈퇴 실패 뒤 pending 미해제로 로그아웃 무시, LabelEditor가 가린 이름 저장, 폐기 단추 danger 아님, aria-disabled·초점·200% 아이콘·가운뎃점 나열·로그아웃 띠. 보안 통과, 마이그레이션 운영 적용 안전",
-        "at": "2026-11-26T10:04:54+09:00"
+        "summary": "재검증 3e910ad: 1차 지적 13건 모두 수정, 새 막는 문제 없음. 남은 낮음 3건(후속): 30초 안 세 번째 재시도 429를 웹이 unknown으로 받아 2분 확인 중(data.ts:110·endpoint.rs:355), 토큰 만료 401을 탈퇴 완료 가능성으로 처리(data.ts:104-108, refreshSession으로 확정 가능), 요청 제한이 isolate 메모리 한정(limits.rs:5)",
+        "at": "2026-11-26T10:27:46+09:00"
       },
       "files": [
         "worker/src/endpoint.rs",
-        "web/src/AppSettings.tsx",
-        "web/src/Account.tsx"
+        "web/src/data.ts",
+        "worker/src/limits.rs"
       ]
     }
   ],
@@ -1680,8 +1694,28 @@
     {
       "at": "2026-11-26T10:19:53+09:00",
       "event": "작업 T21 변경: note=수정 3e910ad(CI 7개 통과). Claude 재검증 ctx_0afd232b253a"
+    },
+    {
+      "at": "2026-11-26T10:27:46+09:00",
+      "event": "작업 T21 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T10:27:46+09:00",
+      "event": "승인 기록: merge_main (PR#19) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T10:28:08+09:00",
+      "event": "승인 기록: db_change (supabase-tzkngvpsygkiegvcagsj-20261126100000) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T10:28:08+09:00",
+      "event": "자동 승인 실행: merge_main(PR#19)"
+    },
+    {
+      "at": "2026-11-26T10:28:08+09:00",
+      "event": "작업 T21 변경: status=done, note=PR #19 병합(21eea61), 운영 DB 20261126100000 적용. 후속 낮음 3건: 429를 확인 중으로 2분 대기, 만료 토큰 401 처리(refreshSession), 요청 제한 isolate 한정. 탈퇴는 Worker 배포 후 동작"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T10:19:53+09:00"
+  "updated_at": "2026-11-26T10:28:08+09:00"
 }
