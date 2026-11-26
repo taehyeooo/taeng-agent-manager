@@ -837,9 +837,9 @@
       "status": "dispatched",
       "branch": "chore/T25-deploy-prep",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T25",
-      "pr": null,
+      "pr": "21",
       "dispatch": "ctx_76b4c8b140de",
-      "note": "실제 배포·계정 연결 금지, 준비만"
+      "note": "Codex 완료 PR #21(dry-run·Pages 빌드, CI 통과). Claude 교차 검수 위임"
     }
   ],
   "history": [
@@ -1850,8 +1850,12 @@
     {
       "at": "2026-11-26T11:03:57+09:00",
       "event": "작업 T22 변경: note=수정 89299bf(웹 208건·CI 4개 통과). Claude 재검증 위임"
+    },
+    {
+      "at": "2026-11-26T11:04:55+09:00",
+      "event": "작업 T25 변경: pr=21, note=Codex 완료 PR #21(dry-run·Pages 빌드, CI 통과). Claude 교차 검수 위임"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T11:03:57+09:00"
+  "updated_at": "2026-11-26T11:04:55+09:00"
 }
