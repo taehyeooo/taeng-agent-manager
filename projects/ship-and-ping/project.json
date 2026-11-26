@@ -1334,9 +1334,9 @@
       "status": "dispatched",
       "branch": "design/T37-ui-ux-qa3",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T37",
-      "pr": null,
+      "pr": "34",
       "dispatch": "ctx_7744edd99eed",
-      "note": "Windows Codex Astra 6.2 high. 도구: impeccable 중심, ui-ux-pro-max·emil-design-eng 보완. 검수는 다른 Codex 세션"
+      "note": "Codex 완료 PR #34(캡처 40쌍, Edge 160조건 넘침·axe 0, 웹 2,831건·CI 통과). 다른 Codex 세션 검수"
     },
     {
       "id": "T38",
@@ -2923,8 +2923,12 @@
     {
       "at": "2026-11-26T23:34:34+09:00",
       "event": "작업 T38 변경: status=dispatched, branch=feat/T38-feature-map-auto-apply, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T38, dispatch=ctx_d92d10da4992"
+    },
+    {
+      "at": "2026-11-26T23:48:27+09:00",
+      "event": "작업 T37 변경: pr=34, note=Codex 완료 PR #34(캡처 40쌍, Edge 160조건 넘침·axe 0, 웹 2,831건·CI 통과). 다른 Codex 세션 검수"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T23:34:34+09:00"
+  "updated_at": "2026-11-26T23:48:27+09:00"
 }
