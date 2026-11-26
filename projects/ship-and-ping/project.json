@@ -880,7 +880,7 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T24",
       "pr": "23",
       "dispatch": "ctx_20fccc416f77",
-      "note": "4차 보안 미통과(JSON·쿼리형 헤더·쿠키) — 이름×형태 조합 테스트로 한 번에 덮는 4차 수정 위임(delegations/T24-fix4.md)",
+      "note": "4차 수정 90ec6dd(고정 193건+조합 1120건·CI 7개 통과). Claude 5차 검증 위임(판정 기준 명확화·ReDoS 점검 포함)",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -2174,8 +2174,12 @@
     {
       "at": "2026-11-26T12:33:10+09:00",
       "event": "작업 T24 변경: dispatch=ctx_20fccc416f77, note=4차 보안 미통과(JSON·쿼리형 헤더·쿠키) — 이름×형태 조합 테스트로 한 번에 덮는 4차 수정 위임(delegations/T24-fix4.md)"
+    },
+    {
+      "at": "2026-11-26T12:46:13+09:00",
+      "event": "작업 T24 변경: note=4차 수정 90ec6dd(고정 193건+조합 1120건·CI 7개 통과). Claude 5차 검증 위임(판정 기준 명확화·ReDoS 점검 포함)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T12:33:10+09:00"
+  "updated_at": "2026-11-26T12:46:13+09:00"
 }
