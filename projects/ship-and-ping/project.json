@@ -437,6 +437,13 @@
       "ref": "pages-T34",
       "note": "T34 연결 요청문 키 포함 웹 배포 — 사용자 흐름(T34 통과 후 배포) 2026-11-26",
       "at": "2026-11-26T21:52:54+09:00"
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#33",
+      "note": "auto_gates — 매니저 확인 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T22:02:36+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1281,12 +1288,24 @@
       "title": "클립보드 실패 시 키 가림·화면 공유 경고(T34 검수 잔여)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T35-clipboard-fallback-key",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T35",
-      "pr": null,
+      "pr": "33",
       "dispatch": "ctx_953077f61aed",
-      "note": "자동 배정: general → codex (config/agents.json 선호)"
+      "note": "PR #33 병합. Pages 반영은 다음 배포 때",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "PR #33: 복사 실패 시 키를 ••••로 가린 미리보기, [키 포함해서 보기] 누를 때만 원문, 닫기 시 상태 초기화, 화면 공유 경고·권한 안내. 웹 2,831건·CI 통과",
+        "at": "2026-11-26T22:02:36+09:00"
+      },
+      "files": [
+        "web/src/Connect.tsx",
+        "web/src/onboarding.test.tsx"
+      ]
     },
     {
       "id": "T36",
@@ -2837,8 +2856,24 @@
     {
       "at": "2026-11-26T22:00:56+09:00",
       "event": "작업 추가 T36 (codex, 자동): 보류(사용자 테스트 후): 연결 요청문 복사 전 '키가 들어 있어도 안전한 이유' 안내 문구 — 사용자 2026-11-26 '일단 하지말고 내가 테스트 해보고 수정하자 일단 기록해놔'"
+    },
+    {
+      "at": "2026-11-26T22:02:36+09:00",
+      "event": "작업 T35 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T22:02:36+09:00",
+      "event": "승인 기록: merge_main (PR#33) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T22:02:42+09:00",
+      "event": "자동 승인 실행: merge_main(PR#33)"
+    },
+    {
+      "at": "2026-11-26T22:02:42+09:00",
+      "event": "작업 T35 변경: status=done, pr=33, note=PR #33 병합. Pages 반영은 다음 배포 때"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T22:00:56+09:00"
+  "updated_at": "2026-11-26T22:02:42+09:00"
 }
