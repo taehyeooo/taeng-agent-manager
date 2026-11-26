@@ -1287,6 +1287,18 @@
       "pr": null,
       "dispatch": "ctx_953077f61aed",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T36",
+      "title": "보류(사용자 테스트 후): 연결 요청문 복사 전 '키가 들어 있어도 안전한 이유' 안내 문구 — 사용자 2026-11-26 '일단 하지말고 내가 테스트 해보고 수정하자 일단 기록해놔'",
+      "agent": "codex",
+      "kind": "design",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: design → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -2821,8 +2833,12 @@
     {
       "at": "2026-11-26T21:54:55+09:00",
       "event": "작업 T35 변경: status=dispatched, branch=fix/T35-clipboard-fallback-key, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T35, dispatch=ctx_953077f61aed"
+    },
+    {
+      "at": "2026-11-26T22:00:56+09:00",
+      "event": "작업 추가 T36 (codex, 자동): 보류(사용자 테스트 후): 연결 요청문 복사 전 '키가 들어 있어도 안전한 이유' 안내 문구 — 사용자 2026-11-26 '일단 하지말고 내가 테스트 해보고 수정하자 일단 기록해놔'"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T21:54:55+09:00"
+  "updated_at": "2026-11-26T22:00:56+09:00"
 }
