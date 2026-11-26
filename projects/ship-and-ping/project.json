@@ -417,6 +417,13 @@
       "note": "PR #30 병합 후 운영 적용(login_requests·login_limits·login_create/step, cleanup_daily 체인). 적용 후 함수 존재 확인 2026-11-26 (auto_gates 사용자 설정)",
       "at": "2026-11-26T20:30:33+09:00",
       "auto": true
+    },
+    {
+      "gate": "architecture_policy",
+      "ref": "connect-prompt-includes-server-key",
+      "note": "사용자 선택 2026-11-26: 연결 요청문에 서버 키 포함 + 안전 장치(코드 금지·환경 변수만·.gitignore 확인·배포 환경 설정 안내). 기존 6.0 '요청문에 서버 키 금지'를 연결 요청문(S4)에 한해 변경, 문제 요청문(S7 등)은 계속 금지 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T21:32:57+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1230,6 +1237,18 @@
         "web/src/Connect.tsx",
         "web/src/domain.ts"
       ]
+    },
+    {
+      "id": "T34",
+      "title": "연결 요청문에 서버 키 포함 + 안전 장치(사용자 결정)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "feat/T34-connect-prompt-key",
+      "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T34",
+      "pr": null,
+      "dispatch": "ctx_cf44ee762f6c",
+      "note": "보안 정책 변경이라 Claude 짧은 검수 예정"
     }
   ],
   "history": [
@@ -2720,8 +2739,20 @@
     {
       "at": "2026-11-26T20:30:33+09:00",
       "event": "작업 T32 변경: pr=30, note=PR #30 병합(325ab22), 운영 DB 20261126400000 적용. Worker에 SUPABASE_PUBLISHABLE_KEY 추가 후 Worker·Pages 배포"
+    },
+    {
+      "at": "2026-11-26T21:32:57+09:00",
+      "event": "승인 기록: architecture_policy (connect-prompt-includes-server-key) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T21:32:57+09:00",
+      "event": "작업 추가 T34 (codex, 자동): 연결 요청문에 서버 키 포함 + 안전 장치(사용자 결정)"
+    },
+    {
+      "at": "2026-11-26T21:33:10+09:00",
+      "event": "작업 T34 변경: status=dispatched, branch=feat/T34-connect-prompt-key, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T34, dispatch=ctx_cf44ee762f6c, note=보안 정책 변경이라 Claude 짧은 검수 예정"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T20:30:33+09:00"
+  "updated_at": "2026-11-26T21:33:10+09:00"
 }
