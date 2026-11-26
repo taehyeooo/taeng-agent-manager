@@ -843,9 +843,9 @@
       "status": "dispatched",
       "branch": "fix/T24-sanitize-followups",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T24",
-      "pr": null,
+      "pr": "23",
       "dispatch": "ctx_7069a44c05e1",
-      "note": "사용자 'Codex를 더 많이' 2026-11-26 — 병렬 4개(T22·T11 Windows, T24·T25 Mac), 파일 범위 분리"
+      "note": "Codex 완료 PR #23(시험표 70건·CI 7개 통과, 운영 마이그레이션 2건). Claude 교차 검수 ctx_51a528941748"
     },
     {
       "id": "T25",
@@ -856,8 +856,22 @@
       "branch": "chore/T25-deploy-prep",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T25",
       "pr": "21",
-      "dispatch": "ctx_76b4c8b140de",
-      "note": "Codex 완료 PR #21(dry-run·Pages 빌드, CI 통과). Claude 교차 검수 위임"
+      "dispatch": "ctx_b98352b6dbfe",
+      "note": "검수 통과(높음 없음), 중간·낮음 마무리 위임(delegations/T25-fix.md)",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:reviewflow",
+        "summary": "높음 없음. 중간: deploy.md:25·41 Resend 자체 도메인 필요·테스트 발신 한계 미안내, vite.config.ts:24 .invalid 잔존 검사·--mode pages 테스트 없음. 낮음: production Required reviewers 안내, deploy.yml:41 토큰 env 범위, origin 정규식 throw 테스트, wrangler Cron 식과 cron.rs 일치 테스트, worker.yml dry-run --env production",
+        "at": "2026-11-26T11:15:09+09:00"
+      },
+      "files": [
+        "docs/deploy.md",
+        "web/vite.config.ts",
+        ".github/workflows/deploy.yml",
+        "worker/wrangler.toml"
+      ]
     }
   ],
   "history": [
@@ -1896,8 +1910,20 @@
     {
       "at": "2026-11-26T11:07:52+09:00",
       "event": "작업 T11 변경: dispatch=ctx_4a4595d0308e, note=검수 지적 수정 + main 병합 위임(delegations/T11-fix.md)"
+    },
+    {
+      "at": "2026-11-26T11:15:09+09:00",
+      "event": "작업 T25 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T11:15:23+09:00",
+      "event": "작업 T25 변경: dispatch=ctx_b98352b6dbfe, note=검수 통과(높음 없음), 중간·낮음 마무리 위임(delegations/T25-fix.md)"
+    },
+    {
+      "at": "2026-11-26T11:15:23+09:00",
+      "event": "작업 T24 변경: pr=23, note=Codex 완료 PR #23(시험표 70건·CI 7개 통과, 운영 마이그레이션 2건). Claude 교차 검수 ctx_51a528941748"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T11:07:52+09:00"
+  "updated_at": "2026-11-26T11:15:23+09:00"
 }
