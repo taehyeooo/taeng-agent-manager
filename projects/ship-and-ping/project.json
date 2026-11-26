@@ -1067,10 +1067,10 @@
       "kind": "general",
       "status": "dispatched",
       "branch": "fix/T30-error-followups",
-      "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T30",
+      "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T30",
       "pr": null,
-      "dispatch": "ctx_4eb85324fa2f",
-      "note": "지시문 delegations/T30.md, Mac Codex"
+      "dispatch": "ctx_778b1418f8e1",
+      "note": "Windows Codex, Rust·DB는 CI로 확인"
     }
   ],
   "history": [
@@ -2413,8 +2413,16 @@
     {
       "at": "2026-11-26T15:51:03+09:00",
       "event": "작업 T30 변경: status=dispatched, branch=fix/T30-error-followups, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T30, dispatch=ctx_4eb85324fa2f, note=지시문 delegations/T30.md, Mac Codex"
+    },
+    {
+      "at": "2026-11-26T16:00:53+09:00",
+      "event": "작업 T30 변경: status=todo, note=맥 CPU 과부하로 맥 작업자 중지(사용자 '무거운건 윈도우') → Windows로 재시작"
+    },
+    {
+      "at": "2026-11-26T16:01:07+09:00",
+      "event": "작업 T30 변경: status=dispatched, branch=fix/T30-error-followups, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T30, dispatch=ctx_778b1418f8e1, note=Windows Codex, Rust·DB는 CI로 확인"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T15:51:03+09:00"
+  "updated_at": "2026-11-26T16:01:07+09:00"
 }
