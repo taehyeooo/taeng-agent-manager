@@ -1068,9 +1068,9 @@
       "status": "dispatched",
       "branch": "fix/T30-error-followups",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T30",
-      "pr": null,
+      "pr": "28",
       "dispatch": "ctx_778b1418f8e1",
-      "note": "Windows Codex, Rust·DB는 CI로 확인"
+      "note": "Codex(Windows) 완료 PR #28(웹 2,793건·CI 7개 통과, 마이그레이션 20261126300000). Claude 교차 검수 위임"
     }
   ],
   "history": [
@@ -2421,8 +2421,12 @@
     {
       "at": "2026-11-26T16:01:07+09:00",
       "event": "작업 T30 변경: status=dispatched, branch=fix/T30-error-followups, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T30, dispatch=ctx_778b1418f8e1, note=Windows Codex, Rust·DB는 CI로 확인"
+    },
+    {
+      "at": "2026-11-26T16:22:09+09:00",
+      "event": "작업 T30 변경: pr=28, note=Codex(Windows) 완료 PR #28(웹 2,793건·CI 7개 통과, 마이그레이션 20261126300000). Claude 교차 검수 위임"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T16:01:07+09:00"
+  "updated_at": "2026-11-26T16:22:09+09:00"
 }
