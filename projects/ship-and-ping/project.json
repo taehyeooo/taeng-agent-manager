@@ -250,6 +250,13 @@
       "note": "PR #19 병합 후 운영 적용: revoke_app_key(본인 앱 키 폐기), 권한 authenticated만 확인 2026-11-26 (auto_gates 사용자 설정)",
       "at": "2026-11-26T10:28:08+09:00",
       "auto": true
+    },
+    {
+      "gate": "spec",
+      "ref": "login-email-password",
+      "note": "사용자 선택 2026-11-26: 로그인에 아이디(이메일)·비밀번호 추가 — 이메일 링크 유지, Google 예정 그대로 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T10:30:36+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -764,6 +771,18 @@
         "web/src/data.ts",
         "worker/src/limits.rs"
       ]
+    },
+    {
+      "id": "T22",
+      "title": "로그인에 이메일·비밀번호 추가(가입·비밀번호 찾기·변경)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "feat/T22-password-login",
+      "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T22",
+      "pr": null,
+      "dispatch": "ctx_bab3a52212d5",
+      "note": "지시문 delegations/T22.md, Windows Codex(웹·문서), 사용자 결정 '아이디·비밀번호 추가'(아이디=이메일, 링크 유지)"
     }
   ],
   "history": [
@@ -1714,8 +1733,20 @@
     {
       "at": "2026-11-26T10:28:08+09:00",
       "event": "작업 T21 변경: status=done, note=PR #19 병합(21eea61), 운영 DB 20261126100000 적용. 후속 낮음 3건: 429를 확인 중으로 2분 대기, 만료 토큰 401 처리(refreshSession), 요청 제한 isolate 한정. 탈퇴는 Worker 배포 후 동작"
+    },
+    {
+      "at": "2026-11-26T10:30:36+09:00",
+      "event": "승인 기록: spec (login-email-password) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T10:30:36+09:00",
+      "event": "작업 추가 T22 (codex, 자동): 로그인에 이메일·비밀번호 추가(가입·비밀번호 찾기·변경)"
+    },
+    {
+      "at": "2026-11-26T10:31:17+09:00",
+      "event": "작업 T22 변경: status=dispatched, branch=feat/T22-password-login, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T22, dispatch=ctx_bab3a52212d5, note=지시문 delegations/T22.md, Windows Codex(웹·문서), 사용자 결정 '아이디·비밀번호 추가'(아이디=이메일, 링크 유지)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T10:28:08+09:00"
+  "updated_at": "2026-11-26T10:31:17+09:00"
 }
