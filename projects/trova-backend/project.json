@@ -723,6 +723,20 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-26T09:56:19+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "pr-544",
+      "note": "auto_gates — 리뷰 수정 확인 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T10:49:42+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#544",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-26T10:54:16+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1641,12 +1655,24 @@
       "title": "대안 찾기 새 장소 임베딩 속도 개선(묶음 1회·동시 실행, 결과 동일)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": null,
-      "pr": null,
+      "pr": "544",
       "dispatch": "ctx_953b058b6fa8",
-      "note": "사용자: 개인화 유지, 임베딩 자체 속도 개선으로 진행(2026-11-25)"
+      "note": "사용자: 개인화 유지, 임베딩 자체 속도 개선으로 진행(2026-11-25)",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:reviewflow",
+        "summary": "PR #544 4관점 리뷰 6건 수정 확인(테스트 3·예외 격리·ADR 0058·로그 경로 가림), main 병합 후 매니저 ./gradlew build 통과(546c0c6). 남은 낮음: 혼잡도 작업 중 예외 시 일부 배지만 표시",
+        "at": "2026-11-26T10:49:42+09:00"
+      },
+      "files": [
+        "src/main/java/com/trova/backend/recommendation/PlaceEmbeddingService.java",
+        "src/main/java/com/trova/backend/recommendation/AlternativeFinderService.java"
+      ]
     },
     {
       "id": "T47",
@@ -3677,10 +3703,30 @@
     {
       "at": "2026-11-26T09:56:19+09:00",
       "event": "작업 T47 변경: status=done"
+    },
+    {
+      "at": "2026-11-26T10:49:42+09:00",
+      "event": "작업 T46 변경: pr=544"
+    },
+    {
+      "at": "2026-11-26T10:49:42+09:00",
+      "event": "작업 T46 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T10:49:42+09:00",
+      "event": "승인 기록: merge_main (pr-544) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T10:54:16+09:00",
+      "event": "자동 승인 실행: merge_main(PR#544)"
+    },
+    {
+      "at": "2026-11-26T10:54:16+09:00",
+      "event": "작업 T46 변경: status=done"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-26T09:56:19+09:00",
+  "updated_at": "2026-11-26T10:54:16+09:00",
   "requests": [
     {
       "gate": "push",
