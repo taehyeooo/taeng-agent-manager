@@ -880,7 +880,7 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T24",
       "pr": "23",
       "dispatch": "ctx_874604aff400",
-      "note": "재검증 미통과(웹 버전 표시 회귀·main 충돌) + 보안 후속 매니저 결정(구분자 확장, 시각 예외 2020~2035로 축소·주민번호 모양 가림, 이중 이스케이프·배열·키 이름 포함 규칙) 2차 수정 위임",
+      "note": "2차 수정 d3f23cc(공통 사례 155건·웹 321건·CI 7개 통과, 카드 Luhn 포함). Claude 3차 검증 위임",
       "verification": {
         "tests": "pass",
         "review": "fail",
@@ -2151,8 +2151,12 @@
     {
       "at": "2026-11-26T12:10:58+09:00",
       "event": "작업 T27 변경: status=done, note=PR #25 병합"
+    },
+    {
+      "at": "2026-11-26T12:11:17+09:00",
+      "event": "작업 T24 변경: note=2차 수정 d3f23cc(공통 사례 155건·웹 321건·CI 7개 통과, 카드 Luhn 포함). Claude 3차 검증 위임"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T12:10:58+09:00"
+  "updated_at": "2026-11-26T12:11:17+09:00"
 }
