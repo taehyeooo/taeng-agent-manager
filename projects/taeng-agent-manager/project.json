@@ -96,6 +96,13 @@
       "note": "가드 개선 교차 검증 통과+보강, CI 통과 2026-11-25 (auto_gates 사용자 설정)",
       "at": "2026-11-25T14:59:49+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#26",
+      "note": "auto_gates — 매니저 검토 통과 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T11:49:31+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -250,12 +257,24 @@
       "title": "디자인 가이드에 웹 서비스 PC 화면 우선 반영·Codex 설정 설명 medium",
       "agent": "codex",
       "kind": "docs",
-      "status": "dispatched",
+      "status": "done",
       "branch": "docs/design-guide-web-desktop",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/tam-design-guide-web",
-      "pr": null,
+      "pr": "26",
       "dispatch": "ctx_5a68ad6f32e3",
-      "note": "지시문 projects/taeng-agent-manager/delegations/design-guide-web-desktop.md"
+      "note": "지시문 projects/taeng-agent-manager/delegations/design-guide-web-desktop.md",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "PR #26: design-guide 3단계를 모바일 앱/웹 서비스로 나눔(웹은 PC 1440·1280 우선+390 반응형, 랜딩 확인), 지시문 항목 추가, agents.json codex_effort medium·설명 갱신. CI Ubuntu·Windows 통과",
+        "at": "2026-11-26T11:49:26+09:00"
+      },
+      "files": [
+        "docs/design-guide.md",
+        "config/agents.json"
+      ]
     }
   ],
   "history": [
@@ -1094,10 +1113,26 @@
     {
       "at": "2026-11-26T11:36:48+09:00",
       "event": "작업 T8 변경: status=dispatched, branch=docs/design-guide-web-desktop, worktree=/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/tam-design-guide-web, dispatch=ctx_5a68ad6f32e3, note=지시문 projects/taeng-agent-manager/delegations/design-guide-web-desktop.md"
+    },
+    {
+      "at": "2026-11-26T11:49:26+09:00",
+      "event": "작업 T8 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T11:49:31+09:00",
+      "event": "승인 기록: merge_main (PR#26) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T11:49:36+09:00",
+      "event": "자동 승인 실행: merge_main(PR#26)"
+    },
+    {
+      "at": "2026-11-26T11:49:36+09:00",
+      "event": "작업 T8 변경: status=done, pr=26"
     }
   ],
   "created_at": "2026-11-09T22:55:19+09:00",
-  "updated_at": "2026-11-26T11:36:48+09:00",
+  "updated_at": "2026-11-26T11:49:36+09:00",
   "requests": [
     {
       "gate": "push",
