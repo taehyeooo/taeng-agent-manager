@@ -885,12 +885,12 @@
       "title": "후속: Secure password change 켜기 전 웹 재인증(reauthenticate·nonce) 지원 + T21·T22 웹 낮은 지적(429 대기·만료 토큰·재조회 안내·reset 오류 안내)",
       "agent": "codex",
       "kind": "general",
-      "status": "todo",
-      "branch": null,
-      "worktree": null,
+      "status": "dispatched",
+      "branch": "fix/T26-web-followups",
+      "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T26",
       "pr": null,
-      "dispatch": null,
-      "note": "자동 배정: general → codex (config/agents.json 선호)"
+      "dispatch": "ctx_84dc88882aa8",
+      "note": "지시문 delegations/T26.md, Windows Codex"
     }
   ],
   "history": [
@@ -1961,8 +1961,12 @@
     {
       "at": "2026-11-26T11:21:04+09:00",
       "event": "작업 추가 T26 (codex, 자동): 후속: Secure password change 켜기 전 웹 재인증(reauthenticate·nonce) 지원 + T21·T22 웹 낮은 지적(429 대기·만료 토큰·재조회 안내·reset 오류 안내)"
+    },
+    {
+      "at": "2026-11-26T11:21:36+09:00",
+      "event": "작업 T26 변경: status=dispatched, branch=fix/T26-web-followups, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T26, dispatch=ctx_84dc88882aa8, note=지시문 delegations/T26.md, Windows Codex"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T11:21:04+09:00"
+  "updated_at": "2026-11-26T11:21:36+09:00"
 }
