@@ -451,6 +451,13 @@
       "note": "사용자 2026-11-26 'ai 요청 사항에 한번 쓰면 다 등록 되게 해야하는거 아니야?': 기능 지도 이름을 확인 없이 바로 적용, 사용자가 고친 이름은 덮어쓰지 않음 (auto_gates 사용자 설정)",
       "at": "2026-11-26T23:34:20+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#34",
+      "note": "auto_gates — 검수 지적 반영 확인 2026-11-27 (auto_gates 사용자 설정)",
+      "at": "2026-11-27T00:05:09+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1331,7 +1338,7 @@
       "title": "웹 전체 UI·UX QA 3차(로그인·승인·연결 키·계정 등 새 화면 중심)",
       "agent": "codex",
       "kind": "design",
-      "status": "dispatched",
+      "status": "done",
       "branch": "design/T37-ui-ux-qa3",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T37",
       "pr": "34",
@@ -1339,11 +1346,11 @@
       "note": "검수 지적 3건 수정 위임(delegations/T37-fix.md)",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
         "by": "claude:manager-recheck",
-        "summary": "검수는 다른 Codex 세션(codex:review, 사용자 지시 'Claude 최소')이 수행, 매니저 확인. 중간 3: LoginApproval.tsx:40 요청 기한 안내, web/qa/fixtures.mjs:28 모의 응답이 불일치에도 승인, qa3.md:31 재현 절차가 before 캡처 덮어씀. 보안 동작 변경 없음",
-        "at": "2026-11-26T23:52:44+09:00"
+        "summary": "2c32959: 지적 3건 반영(요청 10분 기한 문구, 모의 응답 불일치 시 폐기·캡처, before 별도 폴더 재현). 웹 2,832건·Edge 164조합·CI 통과",
+        "at": "2026-11-27T00:05:09+09:00"
       },
       "files": [
         "web/src/LoginApproval.tsx",
@@ -1367,12 +1374,12 @@
       "title": "45개 UI 패턴 점검·적용(소개 웹페이지+앱 화면) — T37 병합 후 시작",
       "agent": "codex",
       "kind": "design",
-      "status": "todo",
-      "branch": null,
-      "worktree": null,
+      "status": "dispatched",
+      "branch": "design/T39-ui-patterns",
+      "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T39",
       "pr": null,
       "dispatch": null,
-      "note": "1부 읽기·다음 행동 찾기 점검(사용자 2026-11-27) + 2부 45개 UI 패턴, T37 병합 후 시작"
+      "note": "T37 병합 후 시작(Windows Codex high). 시작 응답 turn_start_unobserved — 작업 폴더 생성 확인, 재전송 안 함"
     }
   ],
   "history": [
@@ -2971,8 +2978,28 @@
     {
       "at": "2026-11-27T00:04:40+09:00",
       "event": "작업 T39 변경: note=1부 읽기·다음 행동 찾기 점검(사용자 2026-11-27) + 2부 45개 UI 패턴, T37 병합 후 시작"
+    },
+    {
+      "at": "2026-11-27T00:05:09+09:00",
+      "event": "작업 T37 검증(claude:manager-recheck): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-27T00:05:09+09:00",
+      "event": "승인 기록: merge_main (PR#34) — auto_gates"
+    },
+    {
+      "at": "2026-11-27T00:05:14+09:00",
+      "event": "자동 승인 실행: merge_main(PR#34)"
+    },
+    {
+      "at": "2026-11-27T00:05:14+09:00",
+      "event": "작업 T37 변경: status=done"
+    },
+    {
+      "at": "2026-11-27T00:06:37+09:00",
+      "event": "작업 T39 변경: status=dispatched, branch=design/T39-ui-patterns, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T39, note=T37 병합 후 시작(Windows Codex high). 시작 응답 turn_start_unobserved — 작업 폴더 생성 확인, 재전송 안 함"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T00:04:40+09:00"
+  "updated_at": "2026-11-27T00:06:37+09:00"
 }
