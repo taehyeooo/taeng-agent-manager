@@ -306,6 +306,13 @@
       "note": "auto_gates — 검수 통과·마무리 확인 2026-11-26 (auto_gates 사용자 설정)",
       "at": "2026-11-26T12:10:53+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#26",
+      "note": "auto_gates — 매니저 확인 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T13:01:49+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -974,12 +981,37 @@
       "title": "최신 main 전체 화면 캡처와 README 화면 모음",
       "agent": "codex",
       "kind": "docs",
-      "status": "dispatched",
+      "status": "done",
       "branch": "docs/T28-screens",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T28",
-      "pr": null,
+      "pr": "26",
       "dispatch": "ctx_5c012f0d52fb",
-      "note": "지시문 delegations/T28.md, Windows Codex"
+      "note": "지시문 delegations/T28.md, Windows Codex",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "PR #26: 31장면×PC·휴대폰 62장(최대 285KB), README 화면 모음 절, qa 도구 장면 추가. 캡처에 가짜 값(demo@example.invalid)만. docs·secrets·web 통과. 매니저 캡처 확인: 로그인 화면 버튼 배치 어색(별도 작업)",
+        "at": "2026-11-26T13:01:49+09:00"
+      },
+      "files": [
+        "README.md",
+        "web/qa/shots.mjs",
+        "web/qa/fixtures.mjs"
+      ]
+    },
+    {
+      "id": "T29",
+      "title": "로그인·가입 화면 배치 다듬기(비밀번호 보기 토글·버튼 위계·Google 숨김)",
+      "agent": "codex",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": "fix/T29-auth-layout",
+      "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T29",
+      "pr": null,
+      "dispatch": "ctx_aadbed50b636",
+      "note": "매니저 캡처 검토(T28 02-1440)에서 발견, 지시문 delegations/T29.md"
     }
   ],
   "history": [
@@ -2210,8 +2242,32 @@
     {
       "at": "2026-11-26T12:53:59+09:00",
       "event": "작업 T24 변경: dispatch=ctx_be5c43693b4f, note=5차 미통과(쿠키 등호형·4.2 금지 항목·이차 시간) 5차 수정 위임(delegations/T24-fix5.md). 4.2 계정 ID·개인정보 필드·URL 쿼리 가림은 매니저 결정"
+    },
+    {
+      "at": "2026-11-26T13:01:49+09:00",
+      "event": "작업 T28 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T13:01:49+09:00",
+      "event": "승인 기록: merge_main (PR#26) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T13:01:54+09:00",
+      "event": "자동 승인 실행: merge_main(PR#26)"
+    },
+    {
+      "at": "2026-11-26T13:01:54+09:00",
+      "event": "작업 T28 변경: status=done, pr=26"
+    },
+    {
+      "at": "2026-11-26T13:02:11+09:00",
+      "event": "작업 추가 T29 (codex, 자동): 로그인·가입 화면 배치 다듬기(비밀번호 보기 토글·버튼 위계·Google 숨김)"
+    },
+    {
+      "at": "2026-11-26T13:02:15+09:00",
+      "event": "작업 T29 변경: status=dispatched, branch=fix/T29-auth-layout, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T29, dispatch=ctx_aadbed50b636, note=매니저 캡처 검토(T28 02-1440)에서 발견, 지시문 delegations/T29.md"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T12:53:59+09:00"
+  "updated_at": "2026-11-26T13:02:15+09:00"
 }
