@@ -368,6 +368,13 @@
       "ref": "cloudflare-initial",
       "note": "사용자 '승인' 2026-11-26: Cloudflare Workers·Pages 무료 플랜 첫 운영 배포(슬랙 제외)",
       "at": "2026-11-26T17:34:38+09:00"
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#29",
+      "note": "auto_gates — 매니저 검토 통과 2026-11-26(운영 배포 막힘 수정) (auto_gates 사용자 설정)",
+      "at": "2026-11-26T19:05:44+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1110,12 +1117,25 @@
       "title": "배포 막힘 수정: 슬랙 비밀값을 선택으로(wrangler required)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T31-optional-slack-secrets",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T31",
-      "pr": null,
+      "pr": "29",
       "dispatch": "ctx_adcad7df53c4",
-      "note": "첫 Worker 배포 실패(슬랙 비밀값 required) 수정"
+      "note": "PR #29 병합(e59114a), Worker 재배포 실행(승인 대기)",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "PR #29: wrangler 운영 required에서 SLACK_CLIENT_ID·SECRET 제외(5개), 슬랙 미설정 시 503+회원용 안내, 필수 목록·503 회귀 테스트, 웹 안내 표시 테스트, deploy.md 슬랙 선택 안내. CI 6개 통과",
+        "at": "2026-11-26T19:05:44+09:00"
+      },
+      "files": [
+        "worker/wrangler.toml",
+        "worker/src/slack.rs",
+        "worker/src/cron.rs"
+      ]
     }
   ],
   "history": [
@@ -2514,8 +2534,24 @@
     {
       "at": "2026-11-26T18:50:30+09:00",
       "event": "작업 T31 변경: status=dispatched, branch=fix/T31-optional-slack-secrets, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T31, dispatch=ctx_adcad7df53c4, note=첫 Worker 배포 실패(슬랙 비밀값 required) 수정"
+    },
+    {
+      "at": "2026-11-26T19:05:44+09:00",
+      "event": "작업 T31 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T19:05:44+09:00",
+      "event": "승인 기록: merge_main (PR#29) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T19:06:00+09:00",
+      "event": "자동 승인 실행: merge_main(PR#29)"
+    },
+    {
+      "at": "2026-11-26T19:06:00+09:00",
+      "event": "작업 T31 변경: status=done, pr=29, note=PR #29 병합(e59114a), Worker 재배포 실행(승인 대기)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T18:50:30+09:00"
+  "updated_at": "2026-11-26T19:06:00+09:00"
 }
