@@ -275,6 +275,18 @@
         "docs/design-guide.md",
         "config/agents.json"
       ]
+    },
+    {
+      "id": "T9",
+      "title": "끝난 작업 폴더 정리 규칙(AGENTS.md) + Codex 강도 high",
+      "agent": "codex",
+      "kind": "docs",
+      "status": "dispatched",
+      "branch": "docs/cleanup-worktrees-rule",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/tam-cleanup-rule",
+      "pr": null,
+      "dispatch": "ctx_0803bf3fca3d",
+      "note": "사용자 지시 2026-11-26"
     }
   ],
   "history": [
@@ -1129,10 +1141,18 @@
     {
       "at": "2026-11-26T11:49:36+09:00",
       "event": "작업 T8 변경: status=done, pr=26"
+    },
+    {
+      "at": "2026-11-26T23:38:20+09:00",
+      "event": "작업 추가 T9 (codex, 자동): 끝난 작업 폴더 정리 규칙(AGENTS.md) + Codex 강도 high"
+    },
+    {
+      "at": "2026-11-26T23:38:24+09:00",
+      "event": "작업 T9 변경: status=dispatched, branch=docs/cleanup-worktrees-rule, worktree=/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/tam-cleanup-rule, dispatch=ctx_0803bf3fca3d, note=사용자 지시 2026-11-26"
     }
   ],
   "created_at": "2026-11-09T22:55:19+09:00",
-  "updated_at": "2026-11-26T11:49:36+09:00",
+  "updated_at": "2026-11-26T23:38:24+09:00",
   "requests": [
     {
       "gate": "push",
