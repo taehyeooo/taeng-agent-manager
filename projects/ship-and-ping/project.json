@@ -528,12 +528,12 @@
       "title": "제출 산출물 마무리 — README·위임 로그",
       "agent": "codex",
       "kind": "docs",
-      "status": "todo",
-      "branch": null,
-      "worktree": null,
+      "status": "dispatched",
+      "branch": "docs/T11-deliverables",
+      "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T11",
       "pr": null,
-      "dispatch": null,
-      "note": "자동 배정: docs → codex (config/agents.json 선호)"
+      "dispatch": "ctx_68c12da676d9",
+      "note": "지시문 delegations/T11.md, Windows Codex, T22와 병렬(PRD·명세·web 금지, 위임 로그는 main 병합 후)"
     },
     {
       "id": "D1",
@@ -1765,8 +1765,12 @@
     {
       "at": "2026-11-26T10:47:49+09:00",
       "event": "작업 T22 변경: pr=20, note=Codex 완료 PR #20(웹 193건·CI 4개 통과, 메일 양식 3종). Claude 교차 검수 위임"
+    },
+    {
+      "at": "2026-11-26T10:50:28+09:00",
+      "event": "작업 T11 변경: status=dispatched, branch=docs/T11-deliverables, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T11, dispatch=ctx_68c12da676d9, note=지시문 delegations/T11.md, Windows Codex, T22와 병렬(PRD·명세·web 금지, 위임 로그는 main 병합 후)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-26T10:47:49+09:00"
+  "updated_at": "2026-11-26T10:50:28+09:00"
 }
