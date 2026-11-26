@@ -244,6 +244,18 @@
         "tests/test_guard.py",
         "AGENTS.md"
       ]
+    },
+    {
+      "id": "T8",
+      "title": "디자인 가이드에 웹 서비스 PC 화면 우선 반영·Codex 설정 설명 medium",
+      "agent": "codex",
+      "kind": "docs",
+      "status": "dispatched",
+      "branch": "docs/design-guide-web-desktop",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/tam-design-guide-web",
+      "pr": null,
+      "dispatch": "ctx_5a68ad6f32e3",
+      "note": "지시문 projects/taeng-agent-manager/delegations/design-guide-web-desktop.md"
     }
   ],
   "history": [
@@ -1074,10 +1086,18 @@
     {
       "at": "2026-11-25T15:10:48+09:00",
       "event": "작업 G1 변경: status=done, pr=24"
+    },
+    {
+      "at": "2026-11-26T11:36:45+09:00",
+      "event": "작업 추가 T8 (codex, 자동): 디자인 가이드에 웹 서비스 PC 화면 우선 반영·Codex 설정 설명 medium"
+    },
+    {
+      "at": "2026-11-26T11:36:48+09:00",
+      "event": "작업 T8 변경: status=dispatched, branch=docs/design-guide-web-desktop, worktree=/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/tam-design-guide-web, dispatch=ctx_5a68ad6f32e3, note=지시문 projects/taeng-agent-manager/delegations/design-guide-web-desktop.md"
     }
   ],
   "created_at": "2026-11-09T22:55:19+09:00",
-  "updated_at": "2026-11-25T15:10:48+09:00",
+  "updated_at": "2026-11-26T11:36:48+09:00",
   "requests": [
     {
       "gate": "push",
