@@ -744,6 +744,25 @@
       "note": "auto_gates (auto_gates 사용자 설정)",
       "at": "2026-11-26T21:36:20+09:00",
       "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "pr-548",
+      "note": "사용자 2026-11-26 '승인' — 분석 동의 API 운영 배포",
+      "at": "2026-11-26T21:37:08+09:00"
+    },
+    {
+      "gate": "deploy",
+      "ref": "analytics-notice-ready",
+      "note": "사용자 2026-11-26 '승인' — 고지 준비 켜기·앱/웹 분석 활성화 출시",
+      "at": "2026-11-26T21:42:46+09:00"
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#548",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-26T22:01:47+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1710,7 +1729,7 @@
       "title": "사용자 행동 지표: 분석 동의·분석 UUID·판정 필드 API(앱 계약 구현)",
       "agent": "codex",
       "kind": "general",
-      "status": "todo",
+      "status": "done",
       "branch": null,
       "worktree": null,
       "pr": "548",
@@ -3769,10 +3788,26 @@
     {
       "at": "2026-11-26T21:36:39+09:00",
       "event": "작업 T48 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T21:37:08+09:00",
+      "event": "승인 기록: deploy (pr-548)"
+    },
+    {
+      "at": "2026-11-26T21:42:46+09:00",
+      "event": "승인 기록: deploy (analytics-notice-ready)"
+    },
+    {
+      "at": "2026-11-26T22:01:47+09:00",
+      "event": "자동 승인 실행: merge_main(PR#548)"
+    },
+    {
+      "at": "2026-11-26T22:01:47+09:00",
+      "event": "작업 T48 변경: status=done"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-26T21:36:39+09:00",
+  "updated_at": "2026-11-26T22:01:47+09:00",
   "requests": [
     {
       "gate": "push",
