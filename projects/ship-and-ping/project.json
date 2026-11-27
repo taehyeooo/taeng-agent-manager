@@ -518,6 +518,13 @@
       "note": "사용자 2026-11-27 '응 그렇게 해줘': 알림 기본=홈 화면 앱(PWA) 푸시, 메일=대비용, 슬랙=선택(팀용)으로 내림. 슬랙 앱 등록 보류. 휴대폰은 같은 주소의 휴대폰 전용 배치 (auto_gates 사용자 설정)",
       "at": "2026-11-27T17:48:05+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#39",
+      "note": "auto_gates; T42 시안 문서, 사용자 B안 선택 2026-11-27 (auto_gates 사용자 설정)",
+      "at": "2026-11-27T18:46:38+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1519,10 +1526,22 @@
       "agent": "codex",
       "kind": "design",
       "status": "dispatched",
-      "branch": "design/T42-dashboard-options",
+      "branch": "fix/T42-dashboard-b",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T42",
       "pr": null,
-      "dispatch": "ctx_9c768aabbb31",
+      "dispatch": "ctx_dcf29b3ce0ec",
+      "note": "시안 PR #39 병합, B안 구현 위임"
+    },
+    {
+      "id": "T43",
+      "title": "T43 소개 페이지 리뉴얼(홈페이지 효과)",
+      "agent": "codex",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": "design/T43-landing",
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_be250a06921f",
       "note": "자동 배정: design → codex (config/agents.json 선호)"
     }
   ],
@@ -3306,8 +3325,24 @@
     {
       "at": "2026-11-27T17:48:05+09:00",
       "event": "승인 기록: architecture_policy (alerts-push-first) — auto_gates"
+    },
+    {
+      "at": "2026-11-27T18:46:38+09:00",
+      "event": "승인 기록: merge_main (PR#39) — auto_gates"
+    },
+    {
+      "at": "2026-11-27T18:47:15+09:00",
+      "event": "작업 추가 T43 (codex, 자동): T43 소개 페이지 리뉴얼(홈페이지 효과)"
+    },
+    {
+      "at": "2026-11-27T18:48:11+09:00",
+      "event": "작업 T42 변경: status=dispatched, branch=fix/T42-dashboard-b, dispatch=ctx_dcf29b3ce0ec, note=시안 PR #39 병합, B안 구현 위임"
+    },
+    {
+      "at": "2026-11-27T18:48:12+09:00",
+      "event": "작업 T43 변경: status=dispatched, branch=design/T43-landing, dispatch=ctx_be250a06921f"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T17:48:05+09:00"
+  "updated_at": "2026-11-27T18:48:12+09:00"
 }
