@@ -1409,9 +1409,9 @@
       "status": "dispatched",
       "branch": "design/T39-ui-patterns",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T39",
-      "pr": null,
+      "pr": "36",
       "dispatch": "ctx_6b5c49daa410",
-      "note": "첫 시작이 실제로 안 됐고(turn_start_unobserved, dispatch 없음) 폴더가 Windows 로컬 오래된 main 기준이라 지우고 origin/main(13ed80e) 기준으로 재시작"
+      "note": "Codex 완료 PR #36(전후 24쌍, Edge 112조합 넘침·axe 0, 웹 2,834건·CI 통과). 다른 Codex 세션 검수 ctx_0bb4230c7861"
     }
   ],
   "history": [
@@ -3066,8 +3066,12 @@
     {
       "at": "2026-11-27T11:05:57+09:00",
       "event": "작업 T39 변경: status=dispatched, dispatch=ctx_6b5c49daa410, note=첫 시작이 실제로 안 됐고(turn_start_unobserved, dispatch 없음) 폴더가 Windows 로컬 오래된 main 기준이라 지우고 origin/main(13ed80e) 기준으로 재시작"
+    },
+    {
+      "at": "2026-11-27T11:22:26+09:00",
+      "event": "작업 T39 변경: pr=36, note=Codex 완료 PR #36(전후 24쌍, Edge 112조합 넘침·axe 0, 웹 2,834건·CI 통과). 다른 Codex 세션 검수 ctx_0bb4230c7861"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T11:05:57+09:00"
+  "updated_at": "2026-11-27T11:22:26+09:00"
 }
