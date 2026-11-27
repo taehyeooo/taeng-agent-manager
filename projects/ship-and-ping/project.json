@@ -1674,7 +1674,18 @@
       "worktree": null,
       "pr": "44",
       "dispatch": "ctx_e09c2e3e7460",
-      "note": "자동 배정: general → codex (config/agents.json 선호)"
+      "note": "자동 배정: general → codex (config/agents.json 선호)",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "pass",
+        "by": "claude:manager-recheck",
+        "summary": "codex:review session(ctx_3629c7af1c4c): 구간 상한 오탐·절대 상한 미탐·평소 범위 오염(높음 3), 창 경계·해결 깜빡임(중간 2)",
+        "at": "2026-11-27T21:42:40+09:00"
+      },
+      "files": [
+        "supabase/migrations/20261127000500_p95_baseline.sql"
+      ]
     },
     {
       "id": "T47",
@@ -3657,8 +3668,12 @@
     {
       "at": "2026-11-27T21:42:04+09:00",
       "event": "작업 T45 변경: status=done, note=운영 배포 2026-11-27 (DB 00300·00400, Pages 46000298102, Worker 46000425493)"
+    },
+    {
+      "at": "2026-11-27T21:42:40+09:00",
+      "event": "작업 T46 검증(claude:manager-recheck): tests=pass, review=fail, security=pass"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T21:42:04+09:00"
+  "updated_at": "2026-11-27T21:42:40+09:00"
 }
