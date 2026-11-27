@@ -1505,6 +1505,18 @@
         "web/src/Chart.tsx",
         "web/src/styles/chart.css"
       ]
+    },
+    {
+      "id": "T42",
+      "title": "T42 대시보드 시안 3개(차트 점선 눈금 포함)",
+      "agent": "codex",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": "design/T42-dashboard-options",
+      "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T42",
+      "pr": null,
+      "dispatch": "ctx_9c768aabbb31",
+      "note": "자동 배정: design → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -3275,8 +3287,16 @@
     {
       "at": "2026-11-27T17:09:47+09:00",
       "event": "작업 T41 변경: status=done, note=웹 배포 run 45958062699 성공 2026-11-27"
+    },
+    {
+      "at": "2026-11-27T17:35:15+09:00",
+      "event": "작업 추가 T42 (codex, 자동): T42 대시보드 시안 3개(차트 점선 눈금 포함)"
+    },
+    {
+      "at": "2026-11-27T17:36:06+09:00",
+      "event": "작업 T42 변경: status=dispatched, branch=design/T42-dashboard-options, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T42, dispatch=ctx_9c768aabbb31"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T17:09:47+09:00"
+  "updated_at": "2026-11-27T17:36:06+09:00"
 }
