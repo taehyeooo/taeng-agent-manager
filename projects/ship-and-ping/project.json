@@ -1669,6 +1669,18 @@
       "pr": null,
       "dispatch": "ctx_e09c2e3e7460",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T47",
+      "title": "T48 시간대 패턴 반영(발표 뒤, 같은 시간대 3일치 쌓인 기능부터)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -3591,8 +3603,12 @@
     {
       "at": "2026-11-27T21:25:55+09:00",
       "event": "작업 T45 변경: status=review, note=PR #43 병합. 배포 승인 대기(DB 00300→00400→Pages→Worker)"
+    },
+    {
+      "at": "2026-11-27T21:35:11+09:00",
+      "event": "작업 추가 T47 (codex, 자동): T48 시간대 패턴 반영(발표 뒤, 같은 시간대 3일치 쌓인 기능부터)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T21:25:55+09:00"
+  "updated_at": "2026-11-27T21:35:11+09:00"
 }
