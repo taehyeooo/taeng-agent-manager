@@ -1630,7 +1630,19 @@
       "worktree": null,
       "pr": "43",
       "dispatch": "ctx_f6c4cd0bcaa1",
-      "note": "자동 배정: general → codex (config/agents.json 선호)"
+      "note": "자동 배정: general → codex (config/agents.json 선호)",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "pass",
+        "by": "claude:manager-recheck",
+        "summary": "codex:review session(ctx_c972ed3c8927): 옛/새 hist 혼합 버킷 느림 오탐(P2), Worker 먼저 배포 시 배치 거부(P1 배포 순서)",
+        "at": "2026-11-27T20:57:08+09:00"
+      },
+      "files": [
+        "supabase/migrations/20261127000300_duration_accuracy.sql",
+        "worker/src/ingest.rs"
+      ]
     }
   ],
   "history": [
@@ -3525,8 +3537,12 @@
     {
       "at": "2026-11-27T20:53:20+09:00",
       "event": "작업 T45 변경: pr=43"
+    },
+    {
+      "at": "2026-11-27T20:57:08+09:00",
+      "event": "작업 T45 검증(claude:manager-recheck): tests=pass, review=fail, security=pass"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T20:53:20+09:00"
+  "updated_at": "2026-11-27T20:57:08+09:00"
 }
