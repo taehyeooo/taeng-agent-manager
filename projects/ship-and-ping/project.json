@@ -1458,7 +1458,18 @@
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T41",
       "pr": null,
       "dispatch": "ctx_d136c2233220",
-      "note": "자동 배정: design → codex (config/agents.json 선호)"
+      "note": "자동 배정: design → codex (config/agents.json 선호)",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "pass",
+        "by": "claude:manager-recheck",
+        "summary": "codex:review session(ctx_3ba1fc75b4ff): 390px 터치 폭 11px·툴팁 초점 복귀(P2), 단일점 라벨·테스트 보강(P3)",
+        "at": "2026-11-27T14:50:41+09:00"
+      },
+      "files": [
+        "web/src/Chart.tsx"
+      ]
     }
   ],
   "history": [
@@ -3149,8 +3160,12 @@
     {
       "at": "2026-11-27T14:50:14+09:00",
       "event": "작업 T40 검증(claude:manager-recheck): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-27T14:50:41+09:00",
+      "event": "작업 T41 검증(claude:manager-recheck): tests=pass, review=fail, security=pass"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T14:50:14+09:00"
+  "updated_at": "2026-11-27T14:50:41+09:00"
 }
