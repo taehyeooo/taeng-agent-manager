@@ -1449,12 +1449,12 @@
       "title": "T40 알림 메일 앱 이름 제목·양 디자인",
       "agent": "codex",
       "kind": "general",
-      "status": "review",
+      "status": "done",
       "branch": "feat/T40-alert-mail",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T40",
-      "pr": null,
+      "pr": "37",
       "dispatch": "ctx_4906095d75c8",
-      "note": "PR #37 병합(ca04280), 운영 DB 마이그레이션 000100·000200 적용. Worker 배포 승인 대기",
+      "note": "Worker 배포 run 45955259091 성공 2026-11-27",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -1477,7 +1477,7 @@
       "status": "dispatched",
       "branch": "fix/T41-usage-chart",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T41",
-      "pr": null,
+      "pr": "38",
       "dispatch": "ctx_d136c2233220",
       "note": "자동 배정: design → codex (config/agents.json 선호)",
       "verification": {
@@ -3218,8 +3218,24 @@
     {
       "at": "2026-11-27T15:57:57+09:00",
       "event": "승인 기록: deploy (worker-T40)"
+    },
+    {
+      "at": "2026-11-27T16:07:06+09:00",
+      "event": "자동 승인 실행: merge_main(PR#37)"
+    },
+    {
+      "at": "2026-11-27T16:07:06+09:00",
+      "event": "작업 T40 변경: status=done, pr=37, note=Worker 배포 run 45955259091 성공 2026-11-27"
+    },
+    {
+      "at": "2026-11-27T16:07:06+09:00",
+      "event": "작업 T39 변경: pr=36"
+    },
+    {
+      "at": "2026-11-27T16:07:06+09:00",
+      "event": "작업 T41 변경: pr=38"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T15:57:57+09:00"
+  "updated_at": "2026-11-27T16:07:06+09:00"
 }
