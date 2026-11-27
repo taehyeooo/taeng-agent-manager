@@ -783,6 +783,19 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-26T23:29:23+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "pr-555",
+      "note": "auto_gates — 쉽앤핑 알림 시험(임시) (auto_gates 사용자 설정)",
+      "at": "2026-11-27T13:20:48+09:00",
+      "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "pr-555-alert-test",
+      "note": "사용자 2026-11-27 쉽앤핑 알림 시험 요청('이것도 진행해줘')",
+      "at": "2026-11-27T13:20:48+09:00"
     }
   ],
   "tasks": [
@@ -3895,10 +3908,18 @@
     {
       "at": "2026-11-27T00:46:26+09:00",
       "event": "작업 T50 변경: status=dispatched, pr=552, dispatch=ctx_3652ede7ece5"
+    },
+    {
+      "at": "2026-11-27T13:20:48+09:00",
+      "event": "승인 기록: merge_main (pr-555) — auto_gates"
+    },
+    {
+      "at": "2026-11-27T13:20:48+09:00",
+      "event": "승인 기록: deploy (pr-555-alert-test)"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-27T00:46:26+09:00",
+  "updated_at": "2026-11-27T13:20:48+09:00",
   "requests": [
     {
       "gate": "push",
