@@ -1435,7 +1435,18 @@
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T40",
       "pr": null,
       "dispatch": "ctx_4906095d75c8",
-      "note": "PR #37 올라옴, Codex 검수 위임"
+      "note": "PR #37 올라옴, Codex 검수 위임",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "pass",
+        "by": "claude:manager-recheck",
+        "summary": "codex:review session(ctx_1384dff1e6e8): 기타 묶음을 이름으로 판단(중간), 다이제스트 이스케이프 테스트 부족·CRLF 스냅샷(낮음). CI 6/6 통과",
+        "at": "2026-11-27T14:50:14+09:00"
+      },
+      "files": [
+        "worker/src/notify.rs"
+      ]
     },
     {
       "id": "T41",
@@ -3134,8 +3145,12 @@
     {
       "at": "2026-11-27T14:46:24+09:00",
       "event": "작업 T40 변경: note=PR #37 올라옴, Codex 검수 위임"
+    },
+    {
+      "at": "2026-11-27T14:50:14+09:00",
+      "event": "작업 T40 검증(claude:manager-recheck): tests=pass, review=fail, security=pass"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T14:46:24+09:00"
+  "updated_at": "2026-11-27T14:50:14+09:00"
 }
