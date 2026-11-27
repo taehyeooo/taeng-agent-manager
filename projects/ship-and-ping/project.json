@@ -485,6 +485,13 @@
       "note": "auto_gates; T40 재검수 통과 2026-11-27 (auto_gates 사용자 설정)",
       "at": "2026-11-27T15:25:35+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#36",
+      "note": "auto_gates; T39 3차 검수 통과 2026-11-27 (auto_gates 사용자 설정)",
+      "at": "2026-11-27T15:47:22+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1413,23 +1420,22 @@
       "title": "45개 UI 패턴 점검·적용(소개 웹페이지+앱 화면) — T37 병합 후 시작",
       "agent": "codex",
       "kind": "design",
-      "status": "dispatched",
+      "status": "review",
       "branch": "design/T39-ui-patterns",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T39",
       "pr": "36",
       "dispatch": "ctx_8fd0e39ef5a6",
-      "note": "검수 지적 3건 수정 위임(delegations/T39-fix.md), 시작 상태 start_unknown — Orca 보고 대기",
+      "note": "PR #36 병합(79e3428). 웹 배포 승인 대기(T41과 함께)",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
         "by": "claude:manager-recheck",
-        "summary": "검수는 다른 Codex 세션(codex:review). 중간: Notifications.tsx:133 이메일 저장 성공 뒤 재조회 실패 시 이전 스위치 값으로 되돌아감, :184 슬랙 시험 알림 예약 뒤 재조회 동안 요청 중 표시 남고 조회 실패가 결과를 덮음, DeepPage.tsx:253·284 새 로딩 버튼 지연 응답 테스트 없음",
-        "at": "2026-11-27T11:25:09+09:00"
+        "summary": "codex:review session 3차(ctx_6901b315fd5a) 통과, CI 4/4",
+        "at": "2026-11-27T15:47:22+09:00"
       },
       "files": [
-        "web/src/Notifications.tsx",
-        "web/src/DeepPage.tsx"
+        "web/src/Notifications.tsx"
       ]
     },
     {
@@ -3185,8 +3191,20 @@
     {
       "at": "2026-11-27T15:27:02+09:00",
       "event": "작업 T40 변경: status=review, note=PR #37 병합(ca04280), 운영 DB 마이그레이션 000100·000200 적용. Worker 배포 승인 대기"
+    },
+    {
+      "at": "2026-11-27T15:47:22+09:00",
+      "event": "작업 T39 검증(claude:manager-recheck): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-27T15:47:22+09:00",
+      "event": "승인 기록: merge_main (PR#36) — auto_gates"
+    },
+    {
+      "at": "2026-11-27T15:47:31+09:00",
+      "event": "작업 T39 변경: status=review, note=PR #36 병합(79e3428). 웹 배포 승인 대기(T41과 함께)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T15:27:02+09:00"
+  "updated_at": "2026-11-27T15:47:31+09:00"
 }
