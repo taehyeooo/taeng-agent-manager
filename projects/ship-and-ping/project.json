@@ -539,6 +539,12 @@
       "note": "auto_gates; T42 재검수 통과 2026-11-27 (auto_gates 사용자 설정)",
       "at": "2026-11-27T20:00:20+09:00",
       "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "pages-T42-T43",
+      "note": "사용자 채팅 '승인' 2026-11-27",
+      "at": "2026-11-27T20:03:36+09:00"
     }
   ],
   "tasks": [
@@ -1539,12 +1545,12 @@
       "title": "T42 대시보드 시안 3개(차트 점선 눈금 포함)",
       "agent": "codex",
       "kind": "design",
-      "status": "review",
+      "status": "done",
       "branch": "fix/T42-dashboard-b",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T42",
       "pr": "41",
       "dispatch": "ctx_dcf29b3ce0ec",
-      "note": "PR #41 병합. 웹 배포 승인 대기",
+      "note": "웹 배포 run 45987292499 성공 2026-11-27",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -1564,12 +1570,12 @@
       "title": "T43 소개 페이지 리뉴얼(홈페이지 효과)",
       "agent": "codex",
       "kind": "design",
-      "status": "review",
+      "status": "done",
       "branch": "design/T43-landing",
       "worktree": null,
       "pr": "40",
       "dispatch": "ctx_be250a06921f",
-      "note": "PR #40 병합. 웹 배포 승인 대기(T42와 함께)",
+      "note": "웹 배포 run 45987292499 성공 2026-11-27",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -1582,6 +1588,18 @@
         "web/src/Landing.tsx",
         "web/src/styles/landing.css"
       ]
+    },
+    {
+      "id": "T44",
+      "title": "T44 소개 페이지 회원가입 버튼",
+      "agent": "codex",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": "fix/T44-landing-signup",
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_5379fabfd04c",
+      "note": "자동 배정: design → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -3420,8 +3438,36 @@
     {
       "at": "2026-11-27T20:01:46+09:00",
       "event": "작업 T42 변경: status=review, note=PR #41 병합. 웹 배포 승인 대기"
+    },
+    {
+      "at": "2026-11-27T20:03:36+09:00",
+      "event": "승인 기록: deploy (pages-T42-T43)"
+    },
+    {
+      "at": "2026-11-27T20:03:49+09:00",
+      "event": "작업 추가 T44 (codex, 자동): T44 소개 페이지 회원가입 버튼"
+    },
+    {
+      "at": "2026-11-27T20:05:07+09:00",
+      "event": "자동 승인 실행: merge_main(PR#41)"
+    },
+    {
+      "at": "2026-11-27T20:05:07+09:00",
+      "event": "작업 T42 변경: status=done, note=웹 배포 run 45987292499 성공 2026-11-27"
+    },
+    {
+      "at": "2026-11-27T20:05:07+09:00",
+      "event": "자동 승인 실행: merge_main(PR#40)"
+    },
+    {
+      "at": "2026-11-27T20:05:07+09:00",
+      "event": "작업 T43 변경: status=done, note=웹 배포 run 45987292499 성공 2026-11-27"
+    },
+    {
+      "at": "2026-11-27T20:05:07+09:00",
+      "event": "작업 T44 변경: status=dispatched, branch=fix/T44-landing-signup, dispatch=ctx_5379fabfd04c"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T20:01:46+09:00"
+  "updated_at": "2026-11-27T20:05:07+09:00"
 }
