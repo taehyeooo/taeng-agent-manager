@@ -525,6 +525,13 @@
       "note": "auto_gates; T42 시안 문서, 사용자 B안 선택 2026-11-27 (auto_gates 사용자 설정)",
       "at": "2026-11-27T18:46:38+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#40",
+      "note": "auto_gates; T43 재검수 통과 2026-11-27 (auto_gates 사용자 설정)",
+      "at": "2026-11-27T19:37:37+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1549,19 +1556,19 @@
       "title": "T43 소개 페이지 리뉴얼(홈페이지 효과)",
       "agent": "codex",
       "kind": "design",
-      "status": "dispatched",
+      "status": "review",
       "branch": "design/T43-landing",
       "worktree": null,
       "pr": "40",
       "dispatch": "ctx_be250a06921f",
-      "note": "자동 배정: design → codex (config/agents.json 선호)",
+      "note": "PR #40 병합. 웹 배포 승인 대기(T42와 함께)",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
         "by": "claude:manager-recheck",
-        "summary": "codex:review session(ctx_c2c7035deb70): 다크 대비 3.69:1, 알림 예시 링크 오연결(중간), FAQ 라벨 붙음(낮음)",
-        "at": "2026-11-27T19:22:12+09:00"
+        "summary": "codex:review session 2차(ctx_6fb20cf10046) 통과 지적 0, CI 통과",
+        "at": "2026-11-27T19:37:37+09:00"
       },
       "files": [
         "web/src/Landing.tsx",
@@ -3381,8 +3388,20 @@
     {
       "at": "2026-11-27T19:28:42+09:00",
       "event": "작업 T42 검증(claude:manager-recheck): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-27T19:37:37+09:00",
+      "event": "작업 T43 검증(claude:manager-recheck): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-27T19:37:37+09:00",
+      "event": "승인 기록: merge_main (PR#40) — auto_gates"
+    },
+    {
+      "at": "2026-11-27T19:37:49+09:00",
+      "event": "작업 T43 변경: status=review, note=PR #40 병합. 웹 배포 승인 대기(T42와 함께)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T19:28:42+09:00"
+  "updated_at": "2026-11-27T19:37:49+09:00"
 }
