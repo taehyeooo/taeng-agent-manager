@@ -1628,7 +1628,7 @@
       "status": "dispatched",
       "branch": "fix/T45-duration-accuracy",
       "worktree": null,
-      "pr": null,
+      "pr": "43",
       "dispatch": "ctx_f6c4cd0bcaa1",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
@@ -3521,8 +3521,12 @@
     {
       "at": "2026-11-27T20:28:12+09:00",
       "event": "작업 T45 변경: status=dispatched, branch=fix/T45-duration-accuracy, dispatch=ctx_f6c4cd0bcaa1"
+    },
+    {
+      "at": "2026-11-27T20:53:20+09:00",
+      "event": "작업 T45 변경: pr=43"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T20:28:12+09:00"
+  "updated_at": "2026-11-27T20:53:20+09:00"
 }
