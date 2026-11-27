@@ -532,6 +532,13 @@
       "note": "auto_gates; T43 재검수 통과 2026-11-27 (auto_gates 사용자 설정)",
       "at": "2026-11-27T19:37:37+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#41",
+      "note": "auto_gates; T42 재검수 통과 2026-11-27 (auto_gates 사용자 설정)",
+      "at": "2026-11-27T20:00:20+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1532,22 +1539,23 @@
       "title": "T42 대시보드 시안 3개(차트 점선 눈금 포함)",
       "agent": "codex",
       "kind": "design",
-      "status": "dispatched",
+      "status": "review",
       "branch": "fix/T42-dashboard-b",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T42",
       "pr": "41",
       "dispatch": "ctx_dcf29b3ce0ec",
-      "note": "시안 PR #39 병합, B안 구현 위임",
+      "note": "PR #41 병합. 웹 배포 승인 대기",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
         "by": "claude:manager-recheck",
-        "summary": "codex:review session(ctx_31d0e587ebb7): 하단 고정 복사 영역이 닫기 버튼 가림(높음), 감지 당시 값 오표시(중간), 접근성 이름·점/막대 완성도(낮음)",
-        "at": "2026-11-27T19:28:42+09:00"
+        "summary": "codex:review session 2차(ctx_fb7c22083ad5) 통과 지적 0, CI 통과",
+        "at": "2026-11-27T20:00:20+09:00"
       },
       "files": [
         "web/src/Monitor.tsx",
+        "web/src/Chart.tsx",
         "web/src/styles/dashboard.css"
       ]
     },
@@ -3400,8 +3408,20 @@
     {
       "at": "2026-11-27T19:37:49+09:00",
       "event": "작업 T43 변경: status=review, note=PR #40 병합. 웹 배포 승인 대기(T42와 함께)"
+    },
+    {
+      "at": "2026-11-27T20:00:20+09:00",
+      "event": "작업 T42 검증(claude:manager-recheck): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-27T20:00:20+09:00",
+      "event": "승인 기록: merge_main (PR#41) — auto_gates"
+    },
+    {
+      "at": "2026-11-27T20:01:46+09:00",
+      "event": "작업 T42 변경: status=review, note=PR #41 병합. 웹 배포 승인 대기"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T19:37:49+09:00"
+  "updated_at": "2026-11-27T20:01:46+09:00"
 }
