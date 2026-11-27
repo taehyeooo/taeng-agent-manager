@@ -1528,7 +1528,7 @@
       "status": "dispatched",
       "branch": "fix/T42-dashboard-b",
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T42",
-      "pr": null,
+      "pr": "41",
       "dispatch": "ctx_dcf29b3ce0ec",
       "note": "시안 PR #39 병합, B안 구현 위임"
     },
@@ -3345,8 +3345,12 @@
     {
       "at": "2026-11-27T19:04:25+09:00",
       "event": "작업 T43 변경: pr=40"
+    },
+    {
+      "at": "2026-11-27T19:21:45+09:00",
+      "event": "작업 T42 변경: pr=41"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T19:04:25+09:00"
+  "updated_at": "2026-11-27T19:21:45+09:00"
 }
