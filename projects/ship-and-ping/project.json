@@ -1597,7 +1597,7 @@
       "status": "dispatched",
       "branch": "fix/T44-landing-signup",
       "worktree": null,
-      "pr": null,
+      "pr": "42",
       "dispatch": "ctx_5379fabfd04c",
       "note": "자동 배정: design → codex (config/agents.json 선호)"
     }
@@ -3466,8 +3466,12 @@
     {
       "at": "2026-11-27T20:05:07+09:00",
       "event": "작업 T44 변경: status=dispatched, branch=fix/T44-landing-signup, dispatch=ctx_5379fabfd04c"
+    },
+    {
+      "at": "2026-11-27T20:14:11+09:00",
+      "event": "작업 T44 변경: pr=42"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T20:05:07+09:00"
+  "updated_at": "2026-11-27T20:14:11+09:00"
 }
