@@ -1435,7 +1435,7 @@
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T40",
       "pr": null,
       "dispatch": "ctx_4906095d75c8",
-      "note": "자동 배정: general → codex (config/agents.json 선호)"
+      "note": "PR #37 올라옴, Codex 검수 위임"
     },
     {
       "id": "T41",
@@ -3130,8 +3130,12 @@
     {
       "at": "2026-11-27T14:26:06+09:00",
       "event": "작업 T41 변경: status=dispatched, branch=fix/T41-usage-chart, worktree=C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T41, dispatch=ctx_d136c2233220"
+    },
+    {
+      "at": "2026-11-27T14:46:24+09:00",
+      "event": "작업 T40 변경: note=PR #37 올라옴, Codex 검수 위임"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T14:26:06+09:00"
+  "updated_at": "2026-11-27T14:46:24+09:00"
 }
