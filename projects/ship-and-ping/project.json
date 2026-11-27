@@ -1530,7 +1530,19 @@
       "worktree": "C:/Users/user/orca/workspaces/ship-and-ping-backend/ship-and-ping-T42",
       "pr": "41",
       "dispatch": "ctx_dcf29b3ce0ec",
-      "note": "시안 PR #39 병합, B안 구현 위임"
+      "note": "시안 PR #39 병합, B안 구현 위임",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "pass",
+        "by": "claude:manager-recheck",
+        "summary": "codex:review session(ctx_31d0e587ebb7): 하단 고정 복사 영역이 닫기 버튼 가림(높음), 감지 당시 값 오표시(중간), 접근성 이름·점/막대 완성도(낮음)",
+        "at": "2026-11-27T19:28:42+09:00"
+      },
+      "files": [
+        "web/src/Monitor.tsx",
+        "web/src/styles/dashboard.css"
+      ]
     },
     {
       "id": "T43",
@@ -3365,8 +3377,12 @@
     {
       "at": "2026-11-27T19:22:12+09:00",
       "event": "작업 T43 검증(claude:manager-recheck): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-27T19:28:42+09:00",
+      "event": "작업 T42 검증(claude:manager-recheck): tests=pass, review=fail, security=pass"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T19:22:12+09:00"
+  "updated_at": "2026-11-27T19:28:42+09:00"
 }
