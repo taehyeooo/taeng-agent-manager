@@ -492,6 +492,12 @@
       "note": "auto_gates; T39 3차 검수 통과 2026-11-27 (auto_gates 사용자 설정)",
       "at": "2026-11-27T15:47:22+09:00",
       "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "worker-T40",
+      "note": "사용자 채팅 '새 알림 메일 배포랑 슬랙이랑 같이 해줘' 2026-11-27",
+      "at": "2026-11-27T15:57:57+09:00"
     }
   ],
   "tasks": [
@@ -3208,8 +3214,12 @@
     {
       "at": "2026-11-27T15:57:43+09:00",
       "event": "작업 T41 검증(claude:manager-recheck): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-27T15:57:57+09:00",
+      "event": "승인 기록: deploy (worker-T40)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T15:57:43+09:00"
+  "updated_at": "2026-11-27T15:57:57+09:00"
 }
