@@ -1778,6 +1778,18 @@
       "pr": null,
       "dispatch": null,
       "note": "운영 설정만(코드 없음, PR 없음): 23:00:47 places·trips·bookmarks 느림 기준 1초→5초 되돌림 완료 — 처리 끝"
+    },
+    {
+      "id": "T51",
+      "title": "T51 요청문 복사 위치·버전 표시·버전 규칙 안내",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -3808,8 +3820,12 @@
     {
       "at": "2026-11-27T23:47:48+09:00",
       "event": "작업 T48 변경: status=done, pr=45, note=운영 배포 2026-11-27 (DB 004800, Pages 46018991620)"
+    },
+    {
+      "at": "2026-11-27T23:50:20+09:00",
+      "event": "작업 추가 T51 (codex, 자동): T51 요청문 복사 위치·버전 표시·버전 규칙 안내"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T23:47:48+09:00"
+  "updated_at": "2026-11-27T23:50:20+09:00"
 }
