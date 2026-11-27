@@ -1722,6 +1722,18 @@
       "pr": null,
       "dispatch": "ctx_8c47bbe01077",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T50",
+      "title": "부하 시험 뒤 트루바 places·trips·bookmarks 느림 기준 1초→5초 되돌리기(22:05 변경)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -3692,8 +3704,12 @@
     {
       "at": "2026-11-27T21:51:54+09:00",
       "event": "작업 T49 변경: status=dispatched, branch=feat/T49-pwa-push, dispatch=ctx_8c47bbe01077"
+    },
+    {
+      "at": "2026-11-27T22:05:34+09:00",
+      "event": "작업 추가 T50 (codex, 자동): 부하 시험 뒤 트루바 places·trips·bookmarks 느림 기준 1초→5초 되돌리기(22:05 변경)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T21:51:54+09:00"
+  "updated_at": "2026-11-27T22:05:34+09:00"
 }
