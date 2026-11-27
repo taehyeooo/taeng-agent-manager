@@ -578,6 +578,13 @@
       "ref": "T46-T49-T48",
       "note": "사용자 채팅 '너가 해줘 배포' 2026-11-27: 검수 통과·부하 시험 종료 후 T46→T49→T48 순 배포",
       "at": "2026-11-27T22:54:08+09:00"
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#44",
+      "note": "auto_gates; T46 4차 검수 통과 2026-11-27 (auto_gates 사용자 설정)",
+      "at": "2026-11-27T23:04:22+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1675,19 +1682,19 @@
       "title": "T46 기능별 평소 범위(p95) 느림 기준",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T46-p95-baseline",
       "worktree": null,
       "pr": "44",
       "dispatch": "ctx_e09c2e3e7460",
-      "note": "자동 배정: general → codex (config/agents.json 선호)",
+      "note": "운영 배포 2026-11-27 23:0x (DB 00500, Worker 46012879158, Pages 46013386251). 평소 범위 생성 확인(places p50 85·p95 510ms)",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
         "by": "claude:manager-recheck",
-        "summary": "codex:review session 2차(ctx_0d846903cb3d): 1초 사용자 기준 경계 추정 오차(미탐·오탐), 10분 창 희석. 부하 시험 중 배포 보류",
-        "at": "2026-11-27T22:19:46+09:00"
+        "summary": "codex:review session 4차(ctx_a0a40a4c0a0d) 통과, CI 6/6",
+        "at": "2026-11-27T23:04:14+09:00"
       },
       "files": [
         "supabase/migrations/20261127000500_p95_baseline.sql"
@@ -3750,8 +3757,24 @@
     {
       "at": "2026-11-27T23:00:56+09:00",
       "event": "작업 T50 변경: status=blocked, note=운영 설정만(코드 없음, PR 없음): 23:00:47 places·trips·bookmarks 느림 기준 1초→5초 되돌림 완료 — 처리 끝"
+    },
+    {
+      "at": "2026-11-27T23:04:14+09:00",
+      "event": "작업 T46 검증(claude:manager-recheck): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-27T23:04:22+09:00",
+      "event": "승인 기록: merge_main (PR#44) — auto_gates"
+    },
+    {
+      "at": "2026-11-27T23:10:38+09:00",
+      "event": "자동 승인 실행: merge_main(PR#44)"
+    },
+    {
+      "at": "2026-11-27T23:10:38+09:00",
+      "event": "작업 T46 변경: status=done, pr=44, note=운영 배포 2026-11-27 23:0x (DB 00500, Worker 46012879158, Pages 46013386251). 평소 범위 생성 확인(places p50 85·p95 510ms)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-27T23:00:56+09:00"
+  "updated_at": "2026-11-27T23:10:38+09:00"
 }
