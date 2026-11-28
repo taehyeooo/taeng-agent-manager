@@ -659,6 +659,13 @@
       "note": "auto_gates (auto_gates 사용자 설정)",
       "at": "2026-11-28T22:19:00+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#49",
+      "note": "auto_gates (auto_gates 사용자 설정)",
+      "at": "2026-11-28T22:42:31+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1938,12 +1945,25 @@
       "title": "T55 문제 종류 판단 + 종류별 요청문 + AI가 스스로 확인할 방법",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": null,
       "pr": "49",
       "dispatch": "ctx_75b20f7d3e59",
-      "note": "검수 미통과 → T55-fix 위임"
+      "note": "검수 미통과 → T55-fix 위임",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "Codex 다른 세션 최종 검수 통과(60d6df1, 결함 없음) + main(T56) 병합 b4894ad를 매니저가 확인(silent 조기 반환에 diagnosis 보존, CI 7 통과)",
+        "at": "2026-11-28T22:42:31+09:00"
+      },
+      "files": [
+        "web/src/issue-prompt.ts",
+        "web/src/incident-diagnosis.ts",
+        "supabase/migrations/20261128005500_incident_diagnosis.sql"
+      ]
     },
     {
       "id": "T56",
@@ -4371,8 +4391,24 @@
     {
       "at": "2026-11-28T22:24:35+09:00",
       "event": "작업 T59 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-28T22:42:31+09:00",
+      "event": "작업 T55 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-28T22:42:31+09:00",
+      "event": "승인 기록: merge_main (PR#49) — auto_gates"
+    },
+    {
+      "at": "2026-11-28T22:43:07+09:00",
+      "event": "자동 승인 실행: merge_main(PR#49)"
+    },
+    {
+      "at": "2026-11-28T22:43:07+09:00",
+      "event": "작업 T55 변경: status=done"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-28T22:24:35+09:00"
+  "updated_at": "2026-11-28T22:43:07+09:00"
 }
