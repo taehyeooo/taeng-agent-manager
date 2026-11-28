@@ -2163,6 +2163,18 @@
         "worker/src/telemetry.rs",
         "supabase/migrations/20261129006200_profile_and_silent_evidence.sql"
       ]
+    },
+    {
+      "id": "T63",
+      "title": "T63 끊김 기록 없는 응답 멈춤 감지·resources 부분 거절(300명 시험에서 놓침)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "feat/T63-stall-without-aborts",
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_7cce68605d07",
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -4537,8 +4549,16 @@
     {
       "at": "2026-11-29T02:16:05+09:00",
       "event": "승인 기록: deploy (T53-T62)"
+    },
+    {
+      "at": "2026-11-29T02:43:48+09:00",
+      "event": "작업 추가 T63 (codex, 자동): T63 끊김 기록 없는 응답 멈춤 감지·resources 부분 거절(300명 시험에서 놓침)"
+    },
+    {
+      "at": "2026-11-29T02:44:03+09:00",
+      "event": "작업 T63 변경: status=dispatched, branch=feat/T63-stall-without-aborts, dispatch=ctx_7cce68605d07"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-29T02:16:05+09:00"
+  "updated_at": "2026-11-29T02:44:03+09:00"
 }
