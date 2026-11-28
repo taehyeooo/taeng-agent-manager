@@ -680,6 +680,12 @@
       "note": "auto_gates (auto_gates 사용자 설정)",
       "at": "2026-11-29T00:23:40+09:00",
       "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "T61",
+      "note": "사용자 '승인' 2026-11-29: T61 설치 온보딩 운영 배포(메일 양식 포함)",
+      "at": "2026-11-29T01:30:54+09:00"
     }
   ],
   "tasks": [
@@ -1925,7 +1931,7 @@
       "status": "dispatched",
       "branch": "feat/T53-resolve-volume",
       "worktree": null,
-      "pr": null,
+      "pr": "58",
       "dispatch": "ctx_fc2afdcc6b0e",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
     },
@@ -2124,9 +2130,21 @@
       "status": "dispatched",
       "branch": "fix/T62-followups",
       "worktree": null,
-      "pr": null,
+      "pr": "57",
       "dispatch": "ctx_b5812feb2e94",
-      "note": "자동 배정: general → codex (config/agents.json 선호)"
+      "note": "자동 배정: general → codex (config/agents.json 선호)",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "Codex 다른 세션 검수 통과(49fbb9a, 높음 0). 중간 2(분절 규칙 경계: 숫자 없는 5자 조각 합성 17자 허용, 'AWS EC2 IPv6 IMDSv2' 거부) 후속. T61 배포 뒤 병합·배포 승인 예정",
+        "at": "2026-11-29T01:34:22+09:00"
+      },
+      "files": [
+        "worker/src/telemetry.rs",
+        "supabase/migrations/20261129006200_profile_and_silent_evidence.sql"
+      ]
     }
   ],
   "history": [
@@ -4477,8 +4495,24 @@
     {
       "at": "2026-11-29T01:10:53+09:00",
       "event": "작업 T62 변경: status=dispatched, branch=fix/T62-followups, dispatch=ctx_b5812feb2e94"
+    },
+    {
+      "at": "2026-11-29T01:30:11+09:00",
+      "event": "작업 T62 변경: pr=57"
+    },
+    {
+      "at": "2026-11-29T01:30:54+09:00",
+      "event": "승인 기록: deploy (T61)"
+    },
+    {
+      "at": "2026-11-29T01:34:12+09:00",
+      "event": "작업 T53 변경: pr=58"
+    },
+    {
+      "at": "2026-11-29T01:34:22+09:00",
+      "event": "작업 T62 검증(claude:manager-review): tests=pass, review=pass, security=pass"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-29T01:10:53+09:00"
+  "updated_at": "2026-11-29T01:34:22+09:00"
 }
