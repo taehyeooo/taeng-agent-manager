@@ -1825,7 +1825,7 @@
       "status": "todo",
       "branch": null,
       "worktree": null,
-      "pr": null,
+      "pr": "48",
       "dispatch": null,
       "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
@@ -3894,8 +3894,12 @@
     {
       "at": "2026-11-28T11:28:08+09:00",
       "event": "작업 T51 변경: status=done, pr=47, note=운영 배포 2026-11-28 (DB 005100, Worker 46097792556, Pages 46098132824)"
+    },
+    {
+      "at": "2026-11-28T11:35:05+09:00",
+      "event": "작업 T52 변경: pr=48"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-28T11:28:08+09:00"
+  "updated_at": "2026-11-28T11:35:05+09:00"
 }
