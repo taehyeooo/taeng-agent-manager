@@ -1810,6 +1810,18 @@
         "web/src/issue-prompt.ts",
         "web/src/Monitor.tsx"
       ]
+    },
+    {
+      "id": "T52",
+      "title": "T52 AI 요청문 부하·동시 장애 맥락(Trova 매니저 피드백)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -3860,8 +3872,12 @@
     {
       "at": "2026-11-28T11:04:06+09:00",
       "event": "작업 T51 변경: status=review, note=PR #47 병합. 배포 승인 대기(아침)"
+    },
+    {
+      "at": "2026-11-28T11:06:46+09:00",
+      "event": "작업 추가 T52 (codex, 자동): T52 AI 요청문 부하·동시 장애 맥락(Trova 매니저 피드백)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-28T11:04:06+09:00"
+  "updated_at": "2026-11-28T11:06:46+09:00"
 }
