@@ -1964,6 +1964,18 @@
       "pr": "55",
       "dispatch": "ctx_c4651471bb22",
       "note": "검토 보고서 완료(높음 3), 항목을 T57·T58에 배분"
+    },
+    {
+      "id": "T61",
+      "title": "T61 휴대폰 알림 설치 온보딩(메일·QR·Safari 안내·코드 로그인·푸시 켜기)",
+      "agent": "codex",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": "feat/T61-install-onboarding",
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_f163d5131988",
+      "note": "자동 배정: design → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -4166,8 +4178,16 @@
     {
       "at": "2026-11-28T16:45:42+09:00",
       "event": "작업 T60 변경: pr=55, note=검토 보고서 완료(높음 3), 항목을 T57·T58에 배분"
+    },
+    {
+      "at": "2026-11-28T16:48:17+09:00",
+      "event": "작업 추가 T61 (codex, 자동): T61 휴대폰 알림 설치 온보딩(메일·QR·Safari 안내·코드 로그인·푸시 켜기)"
+    },
+    {
+      "at": "2026-11-28T16:48:39+09:00",
+      "event": "작업 T61 변경: status=dispatched, branch=feat/T61-install-onboarding, dispatch=ctx_f163d5131988"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-28T16:45:42+09:00"
+  "updated_at": "2026-11-28T16:48:39+09:00"
 }
