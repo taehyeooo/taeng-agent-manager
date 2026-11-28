@@ -632,6 +632,13 @@
       "ref": "T52",
       "note": "사용자 채팅 '승인' 2026-11-28",
       "at": "2026-11-28T14:01:13+09:00"
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#52",
+      "note": "auto_gates (auto_gates 사용자 설정)",
+      "at": "2026-11-28T17:53:29+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1922,12 +1929,24 @@
       "title": "T57 요약 카드 미니 그래프 십자선·옅은 기준선",
       "agent": "codex",
       "kind": "design",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T57-spark-crosshair",
       "worktree": null,
       "pr": "52",
       "dispatch": "ctx_5700663fea3f",
-      "note": "구현 완료 2026-11-28, 검수 ctx_b79ffd51b1d6"
+      "note": "구현 완료 2026-11-28, 검수 ctx_b79ffd51b1d6",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "Codex 다른 세션 3차 검수 통과(6aff5a4) 결과를 매니저가 확인: 말풍선 겹침·주간 눈금·200% 넘침 해소, 웹 2997·CI 통과",
+        "at": "2026-11-28T17:53:41+09:00"
+      },
+      "files": [
+        "web/src/Chart.tsx",
+        "web/src/styles/dashboard.css"
+      ]
     },
     {
       "id": "T58",
@@ -4202,8 +4221,24 @@
     {
       "at": "2026-11-28T17:34:33+09:00",
       "event": "작업 T56 변경: note=검수 미통과 → T56-fix 위임"
+    },
+    {
+      "at": "2026-11-28T17:53:29+09:00",
+      "event": "승인 기록: merge_main (PR#52) — auto_gates"
+    },
+    {
+      "at": "2026-11-28T17:53:41+09:00",
+      "event": "작업 T57 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-28T17:53:41+09:00",
+      "event": "자동 승인 실행: merge_main(PR#52)"
+    },
+    {
+      "at": "2026-11-28T17:53:41+09:00",
+      "event": "작업 T57 변경: status=done"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-28T17:34:33+09:00"
+  "updated_at": "2026-11-28T17:53:41+09:00"
 }
