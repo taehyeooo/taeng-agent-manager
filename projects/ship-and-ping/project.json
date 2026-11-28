@@ -1922,11 +1922,11 @@
       "title": "T53 해결 판정에 요청량 비교(부하가 줄어 정상처럼 보임 구분) — Trova 공동 시험에서 발견",
       "agent": "codex",
       "kind": "general",
-      "status": "todo",
-      "branch": null,
+      "status": "dispatched",
+      "branch": "feat/T53-resolve-volume",
       "worktree": null,
       "pr": null,
-      "dispatch": null,
+      "dispatch": "ctx_fc2afdcc6b0e",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
     },
     {
@@ -2115,6 +2115,18 @@
         "supabase/migrations/20261128006100_install_mail.sql",
         "supabase/migrations/20261128006101_mobile_mail.sql"
       ]
+    },
+    {
+      "id": "T62",
+      "title": "T62 검수 후속 묶음(MCP silent 근거·분절 토큰·판정 성능·재발송)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "fix/T62-followups",
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_b5812feb2e94",
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -4453,8 +4465,20 @@
     {
       "at": "2026-11-29T00:44:48+09:00",
       "event": "작업 T59 변경: note=2026-11-29 운영 배포: DB 005400~005905 12개 → Worker run 46160939203 → Pages run 46161314629 성공(T54·T55·T56·T58·T59 포함). 추가 연결 요청문 Trova 매니저에 전달"
+    },
+    {
+      "at": "2026-11-29T01:10:18+09:00",
+      "event": "작업 추가 T62 (codex, 자동): T62 검수 후속 묶음(MCP silent 근거·분절 토큰·판정 성능·재발송)"
+    },
+    {
+      "at": "2026-11-29T01:10:53+09:00",
+      "event": "작업 T53 변경: status=dispatched, branch=feat/T53-resolve-volume, dispatch=ctx_fc2afdcc6b0e"
+    },
+    {
+      "at": "2026-11-29T01:10:53+09:00",
+      "event": "작업 T62 변경: status=dispatched, branch=fix/T62-followups, dispatch=ctx_b5812feb2e94"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-29T00:44:48+09:00"
+  "updated_at": "2026-11-29T01:10:53+09:00"
 }
