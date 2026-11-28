@@ -1853,11 +1853,11 @@
       "title": "T54 연결 요청문 확장: 앱 프로필 + 서버 기록(1분) + 살아 있음 신호 ",
       "agent": "codex",
       "kind": "general",
-      "status": "todo",
+      "status": "dispatched",
       "branch": null,
       "worktree": null,
       "pr": null,
-      "dispatch": null,
+      "dispatch": "ctx_5f4d5863f7d4",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
     },
     {
@@ -1865,11 +1865,11 @@
       "title": "T55 문제 종류 판단 + 종류별 요청문 + AI가 스스로 확인할 방법",
       "agent": "codex",
       "kind": "general",
-      "status": "todo",
+      "status": "dispatched",
       "branch": null,
       "worktree": null,
       "pr": null,
-      "dispatch": null,
+      "dispatch": "ctx_75b20f7d3e59",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
     },
     {
@@ -1877,11 +1877,11 @@
       "title": "T56 쉽앤핑 MCP 서버 (읽기 전용, 사용자 코딩 AI가 직접 조회)",
       "agent": "codex",
       "kind": "general",
-      "status": "todo",
+      "status": "dispatched",
       "branch": null,
       "worktree": null,
       "pr": null,
-      "dispatch": null,
+      "dispatch": "ctx_5143653f68f7",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
@@ -3973,8 +3973,20 @@
     {
       "at": "2026-11-28T12:16:43+09:00",
       "event": "작업 추가 T56 (codex, 자동): T56 쉽앤핑 MCP 서버 (읽기 전용, 사용자 코딩 AI가 직접 조회)"
+    },
+    {
+      "at": "2026-11-28T12:26:48+09:00",
+      "event": "작업 T54 변경: status=dispatched, dispatch=ctx_5f4d5863f7d4"
+    },
+    {
+      "at": "2026-11-28T12:26:48+09:00",
+      "event": "작업 T55 변경: status=dispatched, dispatch=ctx_75b20f7d3e59"
+    },
+    {
+      "at": "2026-11-28T12:26:48+09:00",
+      "event": "작업 T56 변경: status=dispatched, dispatch=ctx_5143653f68f7"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-28T12:16:43+09:00"
+  "updated_at": "2026-11-28T12:26:48+09:00"
 }
