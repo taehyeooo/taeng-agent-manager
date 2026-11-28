@@ -1946,11 +1946,11 @@
       "title": "T59 처리 전 대기 시간 측정·기록 공백 감지(4차: 클라 p50 560ms vs 기록 127ms, 타임아웃 124건 실패 0)",
       "agent": "codex",
       "kind": "general",
-      "status": "todo",
-      "branch": null,
+      "status": "dispatched",
+      "branch": "feat/T59-queue-time",
       "worktree": null,
       "pr": null,
-      "dispatch": null,
+      "dispatch": "ctx_58856eb0ca34",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
     },
     {
@@ -4146,8 +4146,12 @@
     {
       "at": "2026-11-28T16:00:50+09:00",
       "event": "작업 T60 변경: status=dispatched, branch=docs/T60-design-review, dispatch=ctx_c4651471bb22"
+    },
+    {
+      "at": "2026-11-28T16:05:29+09:00",
+      "event": "작업 T59 변경: status=dispatched, branch=feat/T59-queue-time, dispatch=ctx_58856eb0ca34"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-28T16:00:50+09:00"
+  "updated_at": "2026-11-28T16:05:29+09:00"
 }
