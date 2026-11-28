@@ -1940,6 +1940,30 @@
       "pr": null,
       "dispatch": "ctx_c84305f41fc1",
       "note": "자동 배정: design → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T59",
+      "title": "T59 처리 전 대기 시간 측정·기록 공백 감지(4차: 클라 p50 560ms vs 기록 127ms, 타임아웃 124건 실패 0)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T60",
+      "title": "T60 전체 디자인 검토 보고서(impeccable·레퍼런스 비교, 발표 전/후 묶음)",
+      "agent": "codex",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": "docs/T60-design-review",
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_c4651471bb22",
+      "note": "자동 배정: design → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -4110,8 +4134,20 @@
     {
       "at": "2026-11-28T15:57:15+09:00",
       "event": "작업 T58 변경: status=dispatched, branch=fix/T58-toast-login-motion, dispatch=ctx_c84305f41fc1"
+    },
+    {
+      "at": "2026-11-28T15:58:56+09:00",
+      "event": "작업 추가 T59 (codex, 자동): T59 처리 전 대기 시간 측정·기록 공백 감지(4차: 클라 p50 560ms vs 기록 127ms, 타임아웃 124건 실패 0)"
+    },
+    {
+      "at": "2026-11-28T15:59:25+09:00",
+      "event": "작업 추가 T60 (codex, 자동): T60 전체 디자인 검토 보고서(impeccable·레퍼런스 비교, 발표 전/후 묶음)"
+    },
+    {
+      "at": "2026-11-28T16:00:50+09:00",
+      "event": "작업 T60 변경: status=dispatched, branch=docs/T60-design-review, dispatch=ctx_c4651471bb22"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-28T15:57:15+09:00"
+  "updated_at": "2026-11-28T16:00:50+09:00"
 }
