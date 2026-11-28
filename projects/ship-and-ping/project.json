@@ -645,6 +645,13 @@
       "ref": "T54-T55-T56-T58-T59",
       "note": "사용자 '승인' 2026-11-28: 검수 통과분 운영 배포 후 Trova 300명 부하 시험(T61 제외)",
       "at": "2026-11-28T18:25:20+09:00"
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#53",
+      "note": "auto_gates (auto_gates 사용자 설정)",
+      "at": "2026-11-28T18:25:44+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1959,12 +1966,26 @@
       "title": "T58 토스트 안내(로그아웃 등)·로그인 화면 생동감",
       "agent": "codex",
       "kind": "design",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T58-toast-login-motion",
       "worktree": null,
       "pr": "53",
       "dispatch": "ctx_c84305f41fc1",
-      "note": "구현 완료 2026-11-28, 검수 위임"
+      "note": "구현 완료 2026-11-28, 검수 위임",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "Codex 다른 세션 4차 검수 통과(72ac3ce, 높음 0): 토스트·로그인 복귀 1회 소비·승인 완료 화면, 웹 3024·CI 통과. 낮음: QA 승인 시나리오 요청 ID 불일치",
+        "at": "2026-11-28T18:25:44+09:00"
+      },
+      "files": [
+        "web/src/Toast.tsx",
+        "web/src/App.tsx",
+        "web/src/LoginApproval.tsx",
+        "supabase/migrations/20261128005800_login_local_consumption.sql"
+      ]
     },
     {
       "id": "T59",
@@ -4247,8 +4268,24 @@
     {
       "at": "2026-11-28T18:25:20+09:00",
       "event": "승인 기록: deploy (T54-T55-T56-T58-T59)"
+    },
+    {
+      "at": "2026-11-28T18:25:44+09:00",
+      "event": "작업 T58 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-28T18:25:44+09:00",
+      "event": "승인 기록: merge_main (PR#53) — auto_gates"
+    },
+    {
+      "at": "2026-11-28T18:25:52+09:00",
+      "event": "자동 승인 실행: merge_main(PR#53)"
+    },
+    {
+      "at": "2026-11-28T18:25:52+09:00",
+      "event": "작업 T58 변경: status=done"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-28T18:25:20+09:00"
+  "updated_at": "2026-11-28T18:25:52+09:00"
 }
