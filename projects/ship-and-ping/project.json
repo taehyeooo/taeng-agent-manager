@@ -626,6 +626,12 @@
       "note": "auto_gates; T52 4차 검수 통과 2026-11-28 (auto_gates 사용자 설정)",
       "at": "2026-11-28T13:35:59+09:00",
       "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "T52",
+      "note": "사용자 채팅 '승인' 2026-11-28",
+      "at": "2026-11-28T14:01:13+09:00"
     }
   ],
   "tasks": [
@@ -1844,12 +1850,12 @@
       "title": "T52 AI 요청문 부하·동시 장애 맥락(Trova 매니저 피드백)",
       "agent": "codex",
       "kind": "general",
-      "status": "review",
+      "status": "done",
       "branch": null,
       "worktree": null,
       "pr": "48",
       "dispatch": null,
-      "note": "PR #48 병합. 배포 승인 대기",
+      "note": "운영 배포 2026-11-28 (DB 005200·005201, Worker 46110761378, Pages 46111074404)",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -4052,8 +4058,20 @@
     {
       "at": "2026-11-28T13:36:01+09:00",
       "event": "작업 T52 변경: status=review, note=PR #48 병합. 배포 승인 대기"
+    },
+    {
+      "at": "2026-11-28T14:01:13+09:00",
+      "event": "승인 기록: deploy (T52)"
+    },
+    {
+      "at": "2026-11-28T14:13:58+09:00",
+      "event": "자동 승인 실행: merge_main(PR#48)"
+    },
+    {
+      "at": "2026-11-28T14:13:58+09:00",
+      "event": "작업 T52 변경: status=done, pr=48, note=운영 배포 2026-11-28 (DB 005200·005201, Worker 46110761378, Pages 46111074404)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-28T13:36:01+09:00"
+  "updated_at": "2026-11-28T14:13:58+09:00"
 }
