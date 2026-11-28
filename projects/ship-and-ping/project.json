@@ -1828,6 +1828,18 @@
       "pr": "48",
       "dispatch": null,
       "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T53",
+      "title": "T53 해결 판정에 요청량 비교(부하가 줄어 정상처럼 보임 구분) — Trova 공동 시험에서 발견",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -3898,8 +3910,12 @@
     {
       "at": "2026-11-28T11:35:05+09:00",
       "event": "작업 T52 변경: pr=48"
+    },
+    {
+      "at": "2026-11-28T11:52:42+09:00",
+      "event": "작업 추가 T53 (codex, 자동): T53 해결 판정에 요청량 비교(부하가 줄어 정상처럼 보임 구분) — Trova 공동 시험에서 발견"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-28T11:35:05+09:00"
+  "updated_at": "2026-11-28T11:52:42+09:00"
 }
