@@ -605,6 +605,13 @@
       "ref": "T51",
       "note": "사용자 채팅 '배포 승인' 2026-11-28",
       "at": "2026-11-28T11:22:36+09:00"
+    },
+    {
+      "gate": "architecture_policy",
+      "ref": "T54-T56",
+      "note": "사용자 2026-11-28 '셋 다 진행': 앱 프로필·서버 기록·끊김, 문제 종류·종류별 요청문, 읽기 전용 MCP (auto_gates 사용자 설정)",
+      "at": "2026-11-28T12:16:43+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1832,6 +1839,42 @@
     {
       "id": "T53",
       "title": "T53 해결 판정에 요청량 비교(부하가 줄어 정상처럼 보임 구분) — Trova 공동 시험에서 발견",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T54",
+      "title": "T54 연결 요청문 확장: 앱 프로필 + 서버 기록(1분) + 살아 있음 신호 ",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T55",
+      "title": "T55 문제 종류 판단 + 종류별 요청문 + AI가 스스로 확인할 방법",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T56",
+      "title": "T56 쉽앤핑 MCP 서버 (읽기 전용, 사용자 코딩 AI가 직접 조회)",
       "agent": "codex",
       "kind": "general",
       "status": "todo",
@@ -3914,8 +3957,24 @@
     {
       "at": "2026-11-28T11:52:42+09:00",
       "event": "작업 추가 T53 (codex, 자동): T53 해결 판정에 요청량 비교(부하가 줄어 정상처럼 보임 구분) — Trova 공동 시험에서 발견"
+    },
+    {
+      "at": "2026-11-28T12:16:43+09:00",
+      "event": "승인 기록: architecture_policy (T54-T56) — auto_gates"
+    },
+    {
+      "at": "2026-11-28T12:16:43+09:00",
+      "event": "작업 추가 T54 (codex, 자동): T54 연결 요청문 확장: 앱 프로필 + 서버 기록(1분) + 살아 있음 신호 "
+    },
+    {
+      "at": "2026-11-28T12:16:43+09:00",
+      "event": "작업 추가 T55 (codex, 자동): T55 문제 종류 판단 + 종류별 요청문 + AI가 스스로 확인할 방법"
+    },
+    {
+      "at": "2026-11-28T12:16:43+09:00",
+      "event": "작업 추가 T56 (codex, 자동): T56 쉽앤핑 MCP 서버 (읽기 전용, 사용자 코딩 AI가 직접 조회)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-28T11:52:42+09:00"
+  "updated_at": "2026-11-28T12:16:43+09:00"
 }
