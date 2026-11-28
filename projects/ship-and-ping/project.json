@@ -1925,9 +1925,9 @@
       "status": "dispatched",
       "branch": "fix/T57-spark-crosshair",
       "worktree": null,
-      "pr": null,
+      "pr": "52",
       "dispatch": "ctx_5700663fea3f",
-      "note": "자동 배정: design → codex (config/agents.json 선호)"
+      "note": "구현 완료 2026-11-28, 검수 ctx_b79ffd51b1d6"
     },
     {
       "id": "T58",
@@ -4150,8 +4150,12 @@
     {
       "at": "2026-11-28T16:05:29+09:00",
       "event": "작업 T59 변경: status=dispatched, branch=feat/T59-queue-time, dispatch=ctx_58856eb0ca34"
+    },
+    {
+      "at": "2026-11-28T16:10:32+09:00",
+      "event": "작업 T57 변경: pr=52, note=구현 완료 2026-11-28, 검수 ctx_b79ffd51b1d6"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-28T16:05:29+09:00"
+  "updated_at": "2026-11-28T16:10:32+09:00"
 }
