@@ -1916,6 +1916,18 @@
       "pr": "50",
       "dispatch": "ctx_5143653f68f7",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T57",
+      "title": "T57 요약 카드 미니 그래프 십자선·옅은 기준선",
+      "agent": "codex",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": "fix/T57-spark-crosshair",
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_5700663fea3f",
+      "note": "자동 배정: design → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -4070,8 +4082,16 @@
     {
       "at": "2026-11-28T14:13:58+09:00",
       "event": "작업 T52 변경: status=done, pr=48, note=운영 배포 2026-11-28 (DB 005200·005201, Worker 46110761378, Pages 46111074404)"
+    },
+    {
+      "at": "2026-11-28T15:53:15+09:00",
+      "event": "작업 추가 T57 (codex, 자동): T57 요약 카드 미니 그래프 십자선·옅은 기준선"
+    },
+    {
+      "at": "2026-11-28T15:53:32+09:00",
+      "event": "작업 T57 변경: status=dispatched, branch=fix/T57-spark-crosshair, dispatch=ctx_5700663fea3f"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-28T14:13:58+09:00"
+  "updated_at": "2026-11-28T15:53:32+09:00"
 }
