@@ -692,6 +692,20 @@
       "ref": "T53-T62",
       "note": "사용자 2026-11-29 02:2x '밤새 진행해줘 다 승인 해주고': 검수 통과한 T53·T62 운영 배포 포함 야간 진행 승인",
       "at": "2026-11-29T02:16:05+09:00"
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#57",
+      "note": "auto_gates (auto_gates 사용자 설정)",
+      "at": "2026-11-29T02:44:22+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#58",
+      "note": "auto_gates (auto_gates 사용자 설정)",
+      "at": "2026-11-29T02:44:22+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1934,7 +1948,7 @@
       "title": "T53 해결 판정에 요청량 비교(부하가 줄어 정상처럼 보임 구분) — Trova 공동 시험에서 발견",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "feat/T53-resolve-volume",
       "worktree": null,
       "pr": "58",
@@ -2145,7 +2159,7 @@
       "title": "T62 검수 후속 묶음(MCP silent 근거·분절 토큰·판정 성능·재발송)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T62-followups",
       "worktree": null,
       "pr": "57",
@@ -2156,8 +2170,8 @@
         "review": "pass",
         "security": "pass",
         "by": "claude:manager-review",
-        "summary": "Codex 다른 세션 검수 통과(49fbb9a, 높음 0). 중간 2(분절 규칙 경계: 숫자 없는 5자 조각 합성 17자 허용, 'AWS EC2 IPv6 IMDSv2' 거부) 후속. T61 배포 뒤 병합·배포 승인 예정",
-        "at": "2026-11-29T01:34:22+09:00"
+        "summary": "Codex 다른 세션 재검수 통과(00d2c10, 높음 0): Trova 프로필 전체 허용·AWS·17자 분절 거부·400 필드명. 중간: 'Check your cloud logs' 거절 회귀, 낮음: 미등록 키 원문 반사 — 후속",
+        "at": "2026-11-29T02:44:22+09:00"
       },
       "files": [
         "worker/src/telemetry.rs",
@@ -4557,8 +4571,36 @@
     {
       "at": "2026-11-29T02:44:03+09:00",
       "event": "작업 T63 변경: status=dispatched, branch=feat/T63-stall-without-aborts, dispatch=ctx_7cce68605d07"
+    },
+    {
+      "at": "2026-11-29T02:44:22+09:00",
+      "event": "작업 T62 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-29T02:44:22+09:00",
+      "event": "승인 기록: merge_main (PR#57) — auto_gates"
+    },
+    {
+      "at": "2026-11-29T02:44:22+09:00",
+      "event": "승인 기록: merge_main (PR#58) — auto_gates"
+    },
+    {
+      "at": "2026-11-29T10:54:54+09:00",
+      "event": "자동 승인 실행: merge_main(PR#58)"
+    },
+    {
+      "at": "2026-11-29T10:54:54+09:00",
+      "event": "작업 T53 변경: status=done"
+    },
+    {
+      "at": "2026-11-29T10:54:54+09:00",
+      "event": "자동 승인 실행: merge_main(PR#57)"
+    },
+    {
+      "at": "2026-11-29T10:54:54+09:00",
+      "event": "작업 T62 변경: status=done"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-29T02:44:03+09:00"
+  "updated_at": "2026-11-29T10:54:54+09:00"
 }
