@@ -2215,7 +2215,7 @@
       "worktree": null,
       "pr": "59",
       "dispatch": "ctx_7cce68605d07",
-      "note": "자동 배정: general → codex (config/agents.json 선호)",
+      "note": "2026-11-29 운영 배포: DB 006400~006402, Worker·Pages 성공, 순환 판정 확인, 트루바 300명 재시험 요청",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -4753,8 +4753,16 @@
     {
       "at": "2026-11-29T14:23:29+09:00",
       "event": "승인 기록: deploy (T63-T64)"
+    },
+    {
+      "at": "2026-11-29T15:56:34+09:00",
+      "event": "자동 승인 실행: merge_main(PR#59)"
+    },
+    {
+      "at": "2026-11-29T15:56:34+09:00",
+      "event": "작업 T63 변경: note=2026-11-29 운영 배포: DB 006400~006402, Worker·Pages 성공, 순환 판정 확인, 트루바 300명 재시험 요청"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-29T14:23:29+09:00"
+  "updated_at": "2026-11-29T15:56:34+09:00"
 }
