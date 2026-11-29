@@ -2348,7 +2348,19 @@
       "worktree": null,
       "pr": "64",
       "dispatch": "ctx_69a5fe9053b2",
-      "note": "2차 검수 불통과(혼합 관측 높음2) → 2차 수정, T67 먼저 병합 후 통합"
+      "note": "T67 병합 대기 → 통합 후 병합",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "3차 Codex 교차 검수 통과(높음0). 중간1: T67 통합 시 evaluate_app 재정의(000100:344·349)가 T67 과부하 전용 복구·트래픽 감소 예외를 덮음, signals_for 재생성 시 evaluation_signals 뷰 재정의 필요 — T67 병합 후 통합 작업에서 처리. CI 7/7",
+        "at": "2026-11-30T01:33:51+09:00"
+      },
+      "files": [
+        "supabase/migrations/20261130000100_external_probes.sql",
+        "worker/src/external-probe.mjs"
+      ]
     }
   ],
   "history": [
@@ -4975,8 +4987,16 @@
     {
       "at": "2026-11-30T01:16:54+09:00",
       "event": "작업 T67 변경: dispatch=ctx_3e7710ba1cbc, note=2차 검수 불통과(같은 버전 재시작 오경보, 실측 분포) → 3차 수정"
+    },
+    {
+      "at": "2026-11-30T01:33:51+09:00",
+      "event": "작업 T68 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-30T01:33:51+09:00",
+      "event": "작업 T68 변경: note=T67 병합 대기 → 통합 후 병합"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T01:16:54+09:00"
+  "updated_at": "2026-11-30T01:33:51+09:00"
 }
