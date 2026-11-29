@@ -2288,6 +2288,18 @@
         "supabase/migrations/20261129006501_evaluate_failure_streak.sql",
         "supabase/migrations/20261129006502_backfill_failure_results.sql"
       ]
+    },
+    {
+      "id": "T66",
+      "title": "T66 서버 연결 요청문 빈틈(재시도·보관 상한·장기 연결)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "fix/T66-prompt-gaps",
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_344abf5341ab",
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -4818,8 +4830,16 @@
     {
       "at": "2026-11-29T22:50:19+09:00",
       "event": "작업 T65 변경: note=2026-11-29 운영 DB 006501·006502 적용, 판정 cron 정상"
+    },
+    {
+      "at": "2026-11-29T22:55:45+09:00",
+      "event": "작업 추가 T66 (codex, 자동): T66 서버 연결 요청문 빈틈(재시도·보관 상한·장기 연결)"
+    },
+    {
+      "at": "2026-11-29T22:55:45+09:00",
+      "event": "작업 T66 변경: status=dispatched, branch=fix/T66-prompt-gaps, dispatch=ctx_344abf5341ab"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-29T22:50:19+09:00"
+  "updated_at": "2026-11-29T22:55:45+09:00"
 }
