@@ -2298,8 +2298,8 @@
       "branch": "fix/T66-prompt-gaps",
       "worktree": null,
       "pr": "62",
-      "dispatch": "ctx_344abf5341ab",
-      "note": "자동 배정: general → codex (config/agents.json 선호)"
+      "dispatch": "ctx_ffe3d3d7e642",
+      "note": "검수 통과(높음0), 중간2·낮음1 문구 보완 재위임"
     }
   ],
   "history": [
@@ -4842,8 +4842,12 @@
     {
       "at": "2026-11-29T23:10:02+09:00",
       "event": "작업 T66 변경: pr=62"
+    },
+    {
+      "at": "2026-11-29T23:13:05+09:00",
+      "event": "작업 T66 변경: dispatch=ctx_ffe3d3d7e642, note=검수 통과(높음0), 중간2·낮음1 문구 보완 재위임"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-29T23:10:02+09:00"
+  "updated_at": "2026-11-29T23:13:05+09:00"
 }
