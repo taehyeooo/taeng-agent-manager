@@ -2337,6 +2337,18 @@
       "pr": null,
       "dispatch": "ctx_2222c1865bea",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T68",
+      "title": "T68 바깥에서 직접 호출하는 외부 확인(합성 점검)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "feat/T68-external-probe",
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_cfd211990789",
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -4919,8 +4931,16 @@
     {
       "at": "2026-11-29T23:45:17+09:00",
       "event": "작업 T67 변경: status=dispatched, branch=fix/T67-partial-stall-saturation, dispatch=ctx_2222c1865bea"
+    },
+    {
+      "at": "2026-11-29T23:51:16+09:00",
+      "event": "작업 추가 T68 (codex, 자동): T68 바깥에서 직접 호출하는 외부 확인(합성 점검)"
+    },
+    {
+      "at": "2026-11-29T23:51:31+09:00",
+      "event": "작업 T68 변경: status=dispatched, branch=feat/T68-external-probe, dispatch=ctx_cfd211990789"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-29T23:45:17+09:00"
+  "updated_at": "2026-11-29T23:51:31+09:00"
 }
