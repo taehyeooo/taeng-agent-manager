@@ -2325,6 +2325,18 @@
         "web/src/server-prompt.ts",
         "web/src/server.test.tsx"
       ]
+    },
+    {
+      "id": "T67",
+      "title": "T67 300명 2차 미감지 — 부분 멈춤·과부하 판정",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "fix/T67-partial-stall-saturation",
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_2222c1865bea",
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -4899,8 +4911,16 @@
     {
       "at": "2026-11-29T23:22:02+09:00",
       "event": "작업 T66 변경: note=2026-11-29 Pages 배포 성공 run 46272346751"
+    },
+    {
+      "at": "2026-11-29T23:45:03+09:00",
+      "event": "작업 추가 T67 (codex, 자동): T67 300명 2차 미감지 — 부분 멈춤·과부하 판정"
+    },
+    {
+      "at": "2026-11-29T23:45:17+09:00",
+      "event": "작업 T67 변경: status=dispatched, branch=fix/T67-partial-stall-saturation, dispatch=ctx_2222c1865bea"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-29T23:22:02+09:00"
+  "updated_at": "2026-11-29T23:45:17+09:00"
 }
