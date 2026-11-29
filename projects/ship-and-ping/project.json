@@ -2261,8 +2261,8 @@
       "branch": "fix/T63-stall-followups",
       "worktree": null,
       "pr": null,
-      "dispatch": "ctx_0f39ebd7744c",
-      "note": "자동 배정: general → codex (config/agents.json 선호)"
+      "dispatch": "ctx_d65c56a2480b",
+      "note": "윈도우 연결 끊김 → 맥에서 CI 수정 이어받기, PR #61"
     }
   ],
   "history": [
@@ -4761,8 +4761,12 @@
     {
       "at": "2026-11-29T15:56:34+09:00",
       "event": "작업 T63 변경: note=2026-11-29 운영 배포: DB 006400~006402, Worker·Pages 성공, 순환 판정 확인, 트루바 300명 재시험 요청"
+    },
+    {
+      "at": "2026-11-29T21:02:10+09:00",
+      "event": "작업 T65 변경: dispatch=ctx_d65c56a2480b, note=윈도우 연결 끊김 → 맥에서 CI 수정 이어받기, PR #61"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-29T15:56:34+09:00"
+  "updated_at": "2026-11-29T21:02:10+09:00"
 }
