@@ -733,6 +733,13 @@
       "ref": "T63-T64",
       "note": "사용자 채팅 '승인' 2026-11-29 (T63·T64 운영 배포, DB 006400~006402)",
       "at": "2026-11-29T14:23:29+09:00"
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#61",
+      "note": "auto_gates 2026-11-29 (auto_gates 사용자 설정)",
+      "at": "2026-11-29T22:47:47+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2257,12 +2264,24 @@
       "title": "T65 T63 후속 — 5차 검수 중간 3건",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T63-stall-followups",
       "worktree": null,
-      "pr": null,
+      "pr": "61",
       "dispatch": "ctx_d65c56a2480b",
-      "note": "윈도우 연결 끊김 → 맥에서 CI 수정 이어받기, PR #61"
+      "note": "윈도우 연결 끊김 → 맥에서 CI 수정 이어받기, PR #61",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "Codex 교차 검수 통과(높음 0). 중간 2건(인덱스 생성 잠금·백필 전역 스캔)은 운영 attempts 0건이라 영향 없음, 낮음 1건(백필 재호출) 기록. CI 4/4",
+        "at": "2026-11-29T22:47:47+09:00"
+      },
+      "files": [
+        "supabase/migrations/20261129006501_evaluate_failure_streak.sql",
+        "supabase/migrations/20261129006502_backfill_failure_results.sql"
+      ]
     }
   ],
   "history": [
@@ -4765,8 +4784,24 @@
     {
       "at": "2026-11-29T21:02:10+09:00",
       "event": "작업 T65 변경: dispatch=ctx_d65c56a2480b, note=윈도우 연결 끊김 → 맥에서 CI 수정 이어받기, PR #61"
+    },
+    {
+      "at": "2026-11-29T22:47:47+09:00",
+      "event": "작업 T65 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-29T22:47:47+09:00",
+      "event": "승인 기록: merge_main (PR#61) — auto_gates"
+    },
+    {
+      "at": "2026-11-29T22:47:57+09:00",
+      "event": "자동 승인 실행: merge_main(PR#61)"
+    },
+    {
+      "at": "2026-11-29T22:47:57+09:00",
+      "event": "작업 T65 변경: status=done, pr=61"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-29T21:02:10+09:00"
+  "updated_at": "2026-11-29T22:47:57+09:00"
 }
