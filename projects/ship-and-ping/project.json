@@ -2196,6 +2196,18 @@
       "pr": "59",
       "dispatch": "ctx_7cce68605d07",
       "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T64",
+      "title": "T64 최신 iOS 설치 안내(공유가 ••• 안에)",
+      "agent": "codex",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": "fix/T64-ios26-share",
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_388029e595c7",
+      "note": "자동 배정: design → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -4630,8 +4642,16 @@
     {
       "at": "2026-11-29T11:29:28+09:00",
       "event": "작업 T61 변경: note=2026-11-29 운영 배포: DB 0053xx 4개·006200·006300·006301 → Worker 46215599616 → Pages 46215914774 성공(T53·T62 포함). Supabase 메일 양식 반영은 사용자와 함께 남김"
+    },
+    {
+      "at": "2026-11-29T12:20:15+09:00",
+      "event": "작업 추가 T64 (codex, 자동): T64 최신 iOS 설치 안내(공유가 ••• 안에)"
+    },
+    {
+      "at": "2026-11-29T12:20:48+09:00",
+      "event": "작업 T64 변경: status=dispatched, branch=fix/T64-ios26-share, dispatch=ctx_388029e595c7"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-29T11:29:28+09:00"
+  "updated_at": "2026-11-29T12:20:48+09:00"
 }
