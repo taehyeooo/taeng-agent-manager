@@ -720,6 +720,13 @@
       "note": "auto_gates (auto_gates 사용자 설정)",
       "at": "2026-11-29T12:45:05+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#59",
+      "note": "auto_gates / 사용자 '나머지 계속 진행해줘' 2026-11-29 (auto_gates 사용자 설정)",
+      "at": "2026-11-29T14:14:52+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2197,12 +2204,24 @@
       "title": "T63 끊김 기록 없는 응답 멈춤 감지·resources 부분 거절(300명 시험에서 놓침)",
       "agent": "codex",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "feat/T63-stall-without-aborts",
       "worktree": null,
       "pr": "59",
       "dispatch": "ctx_7cce68605d07",
-      "note": "자동 배정: general → codex (config/agents.json 선호)"
+      "note": "자동 배정: general → codex (config/agents.json 선호)",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "5차 Codex 교차 검수 통과(높음 0, 중간 3: 006401 115행 반복 묶음 첫 실패 시각, 106행 INSERT 오류 시 근거 소비, 47행 적용 직전 실패 누락 — 후속 T63-fix5). CI 7개 통과",
+        "at": "2026-11-29T14:14:52+09:00"
+      },
+      "files": [
+        "supabase/migrations/20261129006401_evaluate_stall_recovery.sql",
+        "worker/src/cron.rs"
+      ]
     },
     {
       "id": "T64",
@@ -2226,6 +2245,18 @@
       "files": [
         "web/src/InstallGuide.tsx"
       ]
+    },
+    {
+      "id": "T65",
+      "title": "T65 T63 후속 — 5차 검수 중간 3건",
+      "agent": "codex",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "fix/T63-stall-followups",
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_0f39ebd7744c",
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -4688,8 +4719,32 @@
     {
       "at": "2026-11-29T12:45:10+09:00",
       "event": "작업 T64 변경: status=done"
+    },
+    {
+      "at": "2026-11-29T14:14:52+09:00",
+      "event": "작업 T63 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-29T14:14:52+09:00",
+      "event": "승인 기록: merge_main (PR#59) — auto_gates"
+    },
+    {
+      "at": "2026-11-29T14:14:56+09:00",
+      "event": "자동 승인 실행: merge_main(PR#59)"
+    },
+    {
+      "at": "2026-11-29T14:14:56+09:00",
+      "event": "작업 T63 변경: status=done"
+    },
+    {
+      "at": "2026-11-29T14:16:30+09:00",
+      "event": "작업 추가 T65 (codex, 자동): T65 T63 후속 — 5차 검수 중간 3건"
+    },
+    {
+      "at": "2026-11-29T14:16:30+09:00",
+      "event": "작업 T65 변경: status=dispatched, branch=fix/T63-stall-followups, dispatch=ctx_0f39ebd7744c"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-29T12:45:10+09:00"
+  "updated_at": "2026-11-29T14:16:30+09:00"
 }
