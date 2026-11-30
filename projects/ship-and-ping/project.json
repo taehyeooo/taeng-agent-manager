@@ -2378,12 +2378,13 @@
         "review": "pass",
         "security": "pass",
         "by": "claude:manager-review",
-        "summary": "3차 Codex 교차 검수 통과(높음0). 중간1: T67 통합 시 evaluate_app 재정의(000100:344·349)가 T67 과부하 전용 복구·트래픽 감소 예외를 덮음, signals_for 재생성 시 evaluation_signals 뷰 재정의 필요 — T67 병합 후 통합 작업에서 처리. CI 7/7",
-        "at": "2026-11-30T01:33:51+09:00"
+        "summary": "통합 초안 PR #65(a088c44): 통합은 맥 Claude, 검수는 다른 Codex 세션(ctx_08a371a95d75) 통과 높음0. evaluate_app T67 회복·예외 보존 줄별 확인, 뷰 재연결 정상, CI 6/6. 후속 T69: Monitor.tsx 외부 incident 문구(중간), external_partial_stall 단언(낮음)",
+        "at": "2026-11-30T10:16:01+09:00"
       },
       "files": [
         "supabase/migrations/20261130000100_external_probes.sql",
-        "worker/src/external-probe.mjs"
+        "web/src/Monitor.tsx",
+        "supabase/tests/external_partial_stall.sql"
       ]
     },
     {
@@ -5107,8 +5108,12 @@
     {
       "at": "2026-11-30T10:15:57+09:00",
       "event": "작업 추가 T69 (codex, 자동): 외부 확인 문제 문구·출처 단언 보완(T68 통합 검수 중간·낮음)"
+    },
+    {
+      "at": "2026-11-30T10:16:01+09:00",
+      "event": "작업 T68 검증(claude:manager-review): tests=pass, review=pass, security=pass"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T10:15:57+09:00"
+  "updated_at": "2026-11-30T10:16:01+09:00"
 }
