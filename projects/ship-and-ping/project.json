@@ -765,6 +765,13 @@
       "ref": "T67-T68",
       "note": "사용자 채팅 'T67·T68 배포 승인' 2026-11-30 (검수 통과·병합 후에만, 이상 시 롤백)",
       "at": "2026-11-30T01:40:07+09:00"
+    },
+    {
+      "gate": "push",
+      "ref": "integrate/T68-on-T67",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-30T09:52:50+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2365,7 +2372,7 @@
       "worktree": null,
       "pr": "64",
       "dispatch": "ctx_69a5fe9053b2",
-      "note": "맥 Claude 병렬: 선행 통합 ctx_d96de290fd31(integrate/T68-on-T67 초안 PR), 배포 점검 ctx_d410ad6514eb",
+      "note": "사용자가 ship-and-ping-probe Worker 생성·Secret 2개(SUPABASE_URL, SUPABASE_SECRET_KEY) 입력 완료(2026-11-30 10:0x)",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -5044,8 +5051,20 @@
     {
       "at": "2026-11-30T09:50:32+09:00",
       "event": "작업 T68 변경: note=맥 Claude 병렬: 선행 통합 ctx_d96de290fd31(integrate/T68-on-T67 초안 PR), 배포 점검 ctx_d410ad6514eb"
+    },
+    {
+      "at": "2026-11-30T09:52:40+09:00",
+      "event": "확인 없이 실행: 명령 인수에 변수 값이 들어가 무엇이 실행될지 미리 알 수 없음; 명령: cd /[가림] && git grep -n \"^<<<<<<<\\|^>>>>>>>\\|^=======$\" -- . ; git add -A && git status --short && which gitleaks"
+    },
+    {
+      "at": "2026-11-30T09:52:50+09:00",
+      "event": "자동 승인 실행: push(integrate/T68-on-T67)"
+    },
+    {
+      "at": "2026-11-30T09:58:38+09:00",
+      "event": "작업 T68 변경: note=사용자가 ship-and-ping-probe Worker 생성·Secret 2개(SUPABASE_URL, SUPABASE_SECRET_KEY) 입력 완료(2026-11-30 10:0x)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T09:50:32+09:00"
+  "updated_at": "2026-11-30T09:58:38+09:00"
 }
