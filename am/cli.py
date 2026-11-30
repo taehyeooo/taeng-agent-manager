@@ -177,6 +177,24 @@ def cmd_request(a):
     print(f"승인 요청 기록: {a.gate} — 사용자에게 명령·영향 범위·위험을 보여 주고 답을 받으세요")
 
 
+def cmd_redact(a):
+    """찾은 글자(개인정보)는 출력·이벤트 어디에도 다시 남기지 않는다 — 위치(JSON 경로)와 개수만."""
+    p = _p(a)
+    hits, kept = S.redact(p, a.text, a.mask, dry_run=a.dry_run)
+    if kept:
+        print(f"구조 값 {len(kept)}곳은 가리지 않음(승인·작업 검사에 쓰임): " + ", ".join(kept))
+    if not hits:
+        print("가릴 곳 0곳 — 아무것도 바꾸지 않았습니다")
+        return
+    if a.dry_run:
+        print(f"가릴 곳 {len(hits)}곳 (--dry-run, 저장 안 함):")
+        for h in hits:
+            print(f"  {h}")
+        return
+    S.save(p, a.root)
+    print(f"개인정보 가림: {len(hits)}곳 — projects/{p['slug']}/project.json 저장됨 (커밋하세요)")
+
+
 def cmd_report(a):
     from .report import render
     print(render(_p(a)))
@@ -318,6 +336,11 @@ def build_parser():
     s.add_argument("slug"); s.add_argument("gate", choices=list(S.GATES)); s.add_argument("--ref")
     s.add_argument("--cmd", required=True); s.add_argument("--impact", required=True); s.add_argument("--risk", required=True)
     s.set_defaults(fn=cmd_request)
+
+    s = sub.add_parser("redact", help="상태 파일의 문자열 값에서 개인정보 글자 가리기 (찾은 글자는 출력·기록 안 함)")
+    s.add_argument("slug"); s.add_argument("text", help=f"정확히 일치하는 글자, 대소문자 구분, {S.REDACT_MIN_LEN}자 이상")
+    s.add_argument("--mask", default=S.REDACT_MASK); s.add_argument("--dry-run", action="store_true")
+    s.set_defaults(fn=cmd_redact)
 
     s = sub.add_parser("report", help="결과 보고 (에이전트·변경·검증·미해결·자동 진행·승인 필요)")
     s.add_argument("slug"); s.set_defaults(fn=cmd_report)

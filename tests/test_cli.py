@@ -102,6 +102,100 @@ class CliTest(unittest.TestCase):
         self.assertIn("gh repo clone owner/app1", out)
         self.assertIn("--apply", out)
 
+    # --- am redact: 이미 기록된 개인정보 글자 가리기
+    SECRET = "someone@example.com"
+
+    def _redact_fixture(self):
+        self.am("new", "app1", "--idea", "x")
+        self.am("task", "add", "app1", f"{self.SECRET} 계정 연동", "--agent", "codex")
+        self.am("task", "set", "app1", "T1", "--note", f"연락: {self.SECRET}")
+        self.am("approve", "app1", "credentials", "--ref", f"login:{self.SECRET}", "--note", f"{self.SECRET} 승인")
+        self.am("approve", "app1", "merge_main", "--ref", "PR#3")
+        self.am("request", "app1", "push", "--cmd", f"git push {self.SECRET}", "--impact", "x", "--risk", "y")
+        return S.project_file("app1", self.root)
+
+    def test_redact_masks_titles_events_and_approval_refs(self):
+        f = self._redact_fixture()
+        self.assertIn(self.SECRET, f.read_text(encoding="utf-8"))
+        code, out = self.am("redact", "app1", self.SECRET)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn(self.SECRET, out)
+        text = f.read_text(encoding="utf-8")
+        self.assertNotIn(self.SECRET, text)
+        p = S.load("app1", self.root)
+        self.assertEqual(p["tasks"][0]["title"], "[가림] 계정 연동")
+        self.assertEqual(p["tasks"][0]["note"], "연락: [가림]")
+        cred = next(a for a in p["approvals"] if a["gate"] == "credentials")
+        self.assertEqual((cred["ref"], cred["note"]), ("login:[가림]", "[가림] 승인"))
+        self.assertTrue(any("[가림]" in h["event"] for h in p["history"]))
+        self.assertEqual(p["history"][-1]["event"], "개인정보 가림: 8곳")
+        # 구조 값(slug·gate·작업 id 등)은 그대로, 다른 승인 검사도 그대로
+        self.assertEqual((p["slug"], p["tasks"][0]["id"]), ("app1", "T1"))
+        self.assertEqual(self.am("require", "app1", "merge_main", "--ref", "PR#3")[0], 0)
+        # 가린 ref는 과거 기록일 뿐 — 원래 ref도, 가림 표시도 승인으로 넓어지지 않는다
+        self.assertFalse(S.has_approval(p, "credentials", f"login:{self.SECRET}"))
+        self.assertFalse(S.has_approval(p, "credentials", "login:other@example.com"))
+        self.assertFalse(S.has_approval(p, "credentials"))
+
+    def test_redact_custom_mask(self):
+        self._redact_fixture()
+        self.assertEqual(self.am("redact", "app1", self.SECRET, "--mask", "***")[0], 0)
+        self.assertEqual(S.load("app1", self.root)["tasks"][0]["title"], "*** 계정 연동")
+
+    def test_redact_dry_run_writes_nothing_and_prints_paths_only(self):
+        f = self._redact_fixture()
+        before = f.read_bytes()
+        code, out = self.am("redact", "app1", self.SECRET, "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(f.read_bytes(), before)
+        self.assertNotIn(self.SECRET, out)
+        self.assertNotIn("example", out)
+        self.assertIn("8곳", out)
+        self.assertIn("$.tasks[0].title", out)
+        self.assertIn("$.approvals[0].ref", out)
+
+    def test_redact_rejects_short_needle(self):
+        f = self._redact_fixture()
+        before = f.read_bytes()
+        code, out = self.am("redact", "app1", "abc")
+        self.assertEqual(code, 2)
+        self.assertIn("4자", out)
+        self.assertEqual(f.read_bytes(), before)
+
+    def test_redact_rejects_mask_that_keeps_the_needle(self):
+        f = self._redact_fixture()
+        before = f.read_bytes()
+        code, out = self.am("redact", "app1", self.SECRET, "--mask", f"<{self.SECRET}>")
+        self.assertEqual(code, 2)
+        self.assertNotIn(self.SECRET, out)
+        self.assertEqual(f.read_bytes(), before)
+
+    def test_redact_zero_matches_writes_nothing(self):
+        f = self._redact_fixture()
+        before = f.read_bytes()
+        code, out = self.am("redact", "app1", "nobody@nowhere.test")
+        self.assertEqual(code, 0)
+        self.assertIn("0곳", out)
+        self.assertNotIn("nowhere", out)
+        self.assertEqual(f.read_bytes(), before)
+
+    def test_redact_keeps_structural_values(self):
+        self.am("new", "app1", "--idea", "x")
+        self.am("task", "add", "app1", "codex 작업", "--agent", "codex")
+        code, out = self.am("redact", "app1", "codex")
+        self.assertEqual(code, 0, out)
+        p = S.load("app1", self.root)
+        self.assertEqual(p["tasks"][0]["agent"], "codex")  # 구조 값은 가리지 않는다
+        self.assertEqual(p["tasks"][0]["title"], "[가림] 작업")
+        self.assertIn("구조 값", out)
+
+    def test_redact_cannot_turn_a_ref_into_blanket_branch_approval(self):
+        self.am("new", "app1", "--idea", "x")
+        self.am("approve", "app1", "push", "--ref", "work-someone")
+        code, out = self.am("redact", "app1", "someone", "--mask", "branches")
+        self.assertEqual(code, 2)
+        self.assertFalse(S.has_approval(S.load("app1", self.root), "push", "feat/x"))
+
 
 class HookCommandTest(unittest.TestCase):
     def test_install_updates_in_place(self):
