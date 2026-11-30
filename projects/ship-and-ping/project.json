@@ -7051,8 +7051,48 @@
     {
       "at": "2026-11-30T21:24:52+09:00",
       "event": "승인 기록: deploy (T81-T83-T85)"
+    },
+    {
+      "at": "2026-11-30T21:26:36+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: cd /[가림] && npm test 2>&1 | grep -E \"FAIL|✗|×|AssertionError|expected|Test Files|Tests \" | head -40"
+    },
+    {
+      "at": "2026-11-30T21:26:52+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: npm test -- src/tmp-dump.test.ts 2>&1 | tail -3"
+    },
+    {
+      "at": "2026-11-30T21:28:07+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: npm test -- src/tmp-dump.test.ts 2>&1 | tail -2; cat /[가림].txt"
+    },
+    {
+      "at": "2026-11-30T21:28:43+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: npm test -- src/tmp-dump.test.ts 2>&1 | tail -1; cat /[가림].txt"
+    },
+    {
+      "at": "2026-11-30T21:28:55+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: rm src/tmp-dump.test.ts && npm test 2>&1 | grep -E \"FAIL|×|AssertionError|Snapshot|Test Files|Tests \" | head -30"
+    },
+    {
+      "at": "2026-11-30T21:29:08+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: npm test -- -u 2>&1 | grep -E \"FAIL|×|AssertionError|Snapshots|Test Files|Tests \" | head -20; git status --short"
+    },
+    {
+      "at": "2026-11-30T21:29:27+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: npm test -- src/onboarding.test.tsx -t \"고른 앱 종류\" 2>&1 | grep -E \"×|✓|Error|Tests \" | head"
+    },
+    {
+      "at": "2026-11-30T21:29:46+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest), 자동 허용 목록에 없는 프로그램·스크립트 실행(tsc), 자동 허용 목록에 없는 프로그램·스크립트 실행(eslint); 명령: npm test 2>&1 | grep -E \"×|FAIL|Error|Test Files|Tests \" | head; npm run typecheck 2>&1 | tail -5; npm run lint 2>&1 | t"
+    },
+    {
+      "at": "2026-11-30T21:29:56+09:00",
+      "event": "자동 승인 실행: push(fix/T83-no-baseline-slow)"
+    },
+    {
+      "at": "2026-11-30T21:30:21+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: npm test -- src/tmp-dump.test.ts 2>&1 | grep \"Tests \"; rm src/tmp-dump.test.ts; cat /[가림].txt"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T21:24:52+09:00"
+  "updated_at": "2026-11-30T21:30:21+09:00"
 }
