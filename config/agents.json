@@ -1,7 +1,7 @@
 {
   "_설명": "작업 배정 선호. am task add에서 --agent를 안 주면 여기서 고른다. 사용자 지시(2026-11-09): Codex를 11/30까지 쓰고, 디자인까지 Codex를 더 많이.",
   "prefer": "codex",
-  "prefer_until": "2026-11-30",
+  "prefer_until": "2026-11-29",
   "after": "claude",
   "codex_model": "gpt-6.2-astra",
   "codex_effort": "high",
@@ -15,5 +15,6 @@
   "claude_only": {
     "review": "reviewflow 4관점 리뷰는 Claude 플러그인 — Codex 작업의 교차 검증을 Claude가 맡는다",
     "design-polish": "디자인 도구가 어느 기기·에이전트에 있는지는 docs/design-guide.md 5장 표를 따른다"
-  }
+  },
+  "_prefer_until_설명": "사용자 지시 2026-11-30 오후 '코덱스 끝나서 이제부터 클로드 어푸스 5.5중간으로만 작업해줘' — Codex 사용량 소진으로 사용 기간을 하루 앞당겨 끝냄. 새 작업·검수는 Claude Opus 5.5 중간(같은 모델이면 다른 세션 dispatch로 검증 기록)."
 }
