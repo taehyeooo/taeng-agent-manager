@@ -2807,6 +2807,18 @@
         "web/src/MonitorToolbar.tsx",
         "web/src/styles/dashboard.css"
       ]
+    },
+    {
+      "id": "T80",
+      "title": "발표 준비 — 슬라이드·대본(완료 초안)·시연 영상",
+      "agent": "claude",
+      "kind": "docs",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": ""
     }
   ],
   "history": [
@@ -6269,8 +6281,12 @@
     {
       "at": "2026-11-30T15:15:02+09:00",
       "event": "작업 T78 변경: status=done, pr=74, note=병합. 운영 미배포(DB 010500 + pages)"
+    },
+    {
+      "at": "2026-11-30T15:19:40+09:00",
+      "event": "작업 추가 T80 (claude): 발표 준비 — 슬라이드·대본(완료 초안)·시연 영상"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T15:15:02+09:00"
+  "updated_at": "2026-11-30T15:19:40+09:00"
 }
