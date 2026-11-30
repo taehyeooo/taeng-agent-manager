@@ -2669,12 +2669,23 @@
       "title": "대시보드·전체 화면 개편 — bix5 9번(Financial) 기준, 여러 페이지로 나누기: 시안 3개",
       "agent": "claude",
       "kind": "design",
-      "status": "dispatched",
+      "status": "done",
       "branch": "design/T75-redesign-mockups",
       "worktree": null,
-      "pr": "71",
+      "pr": "73",
       "dispatch": "ctx_682121e8c1e9",
-      "note": "시안 A 완성(초안 PR #71, 매니저가 브라우저로 렌더 확인). 사용자 선택 A → T76 적용. 시안 PR은 T76과 함께 정리"
+      "note": "시안 A 완성(초안 PR #71, 매니저가 브라우저로 렌더 확인). 사용자 선택 A → T76 적용. 시안 PR은 T76과 함께 정리",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_02fc1424b710",
+        "summary": "시안은 T76으로 적용·검수됨(Opus 다른 세션). 시안 PR #71 닫음",
+        "at": "2026-11-30T14:15:12+09:00"
+      },
+      "files": [
+        "docs/design/T75/index.html"
+      ]
     },
     {
       "id": "T76",
@@ -6064,8 +6075,20 @@
     {
       "at": "2026-11-30T14:15:06+09:00",
       "event": "작업 T76 변경: status=done, pr=73, note=병합. 매니저 재캡처(8f5ee35)로 200%·복사 독·실패율·자세히 확인. 운영 미배포(pages)"
+    },
+    {
+      "at": "2026-11-30T14:15:12+09:00",
+      "event": "작업 T75 검증(claude:ctx_02fc1424b710): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-30T14:15:12+09:00",
+      "event": "자동 승인 실행: merge_main(PR#73)"
+    },
+    {
+      "at": "2026-11-30T14:15:12+09:00",
+      "event": "작업 T75 변경: status=done, pr=73"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T14:15:06+09:00"
+  "updated_at": "2026-11-30T14:15:12+09:00"
 }
