@@ -882,6 +882,13 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-30T12:51:04+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#72",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-30T14:04:23+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2685,12 +2692,26 @@
       "title": "요청문 앱 분당 요청 수가 실측보다 낮게 나옴(413.97 vs 약 6,500) — 집계 원천 확인",
       "agent": "claude",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T77-incident-rpm",
       "worktree": null,
       "pr": "72",
       "dispatch": "ctx_6b4eee40792b",
-      "note": "PR #72 CI 6 통과. 운영 stats_5m 10:55 분당 6,757(실측 6,650) 확인 → Opus 교차 검수"
+      "note": "병합. 운영 미배포(DB 010200·010400 + pages). T74의 010200은 T74 배포 때 누락 — 다음 배포에 순서대로",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_930e2ff59e04",
+        "summary": "PR #72 Opus 다른 세션 검수 통과 높음0, CI 6/6. 조회 시각 무관 고정, 같은 구간·단위 확인. 후속(T78): 중간 작은 앱에서 1분 건수로 trafficSurge 오판(incident-diagnosis.ts:28-32, 010400:35-41), 낮음 12분 뒤 값 변경·rpm_floor·테스트 보강. 운영 적용 순서 000200→010200→010400",
+        "at": "2026-11-30T14:04:19+09:00"
+      },
+      "files": [
+        "supabase/migrations/20261130010400_incident_rpm_peak.sql",
+        "web/src/issue-prompt.ts",
+        "web/src/incident-diagnosis.ts",
+        "web/src/monitor-data.ts"
+      ]
     },
     {
       "id": "T78",
@@ -5949,8 +5970,20 @@
     {
       "at": "2026-11-30T14:02:31+09:00",
       "event": "작업 T76 검증(claude:ctx_02fc1424b710): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-30T14:04:19+09:00",
+      "event": "작업 T77 검증(claude:ctx_930e2ff59e04): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-30T14:04:23+09:00",
+      "event": "자동 승인 실행: merge_main(PR#72)"
+    },
+    {
+      "at": "2026-11-30T14:04:23+09:00",
+      "event": "작업 T77 변경: status=done, pr=72, note=병합. 운영 미배포(DB 010200·010400 + pages). T74의 010200은 T74 배포 때 누락 — 다음 배포에 순서대로"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T14:02:31+09:00"
+  "updated_at": "2026-11-30T14:04:23+09:00"
 }
