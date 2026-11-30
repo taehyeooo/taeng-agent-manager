@@ -909,6 +909,20 @@
       "ref": "T70-T76-T77",
       "note": "사용자 채팅 승인 2026-11-30: DB 000200·010200·010400 + worker + pages(새 디자인)",
       "at": "2026-11-30T14:16:35+09:00"
+    },
+    {
+      "gate": "push",
+      "ref": "fix/T79-josa-toolbar",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-30T15:02:01+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#74",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-30T15:15:02+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2749,12 +2763,12 @@
       "title": "요청문 보강(Trova AI 시험 피드백): 분 단위 시계열 요약·요청 출처 집중도·aborted 구분·CPU 값 일치·요청 제한/429 수",
       "agent": "claude",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T78-prompt-evidence",
       "worktree": null,
       "pr": "74",
       "dispatch": "ctx_c5c3c5382c82",
-      "note": "PR #74 CI 통과 → Opus 다른 세션 검수 ctx_bb15c8774700",
+      "note": "병합. 운영 미배포(DB 010500 + pages)",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -6211,8 +6225,52 @@
     {
       "at": "2026-11-30T14:54:45+09:00",
       "event": "작업 T79 검증(claude:ctx_00762f791cae): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-30T14:55:49+09:00",
+      "event": "자동 승인 실행: push(fix/T78-prompt-evidence)"
+    },
+    {
+      "at": "2026-11-30T14:55:50+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(cargo); 명령: cd worker; sed -n 1,12p src/notify.rs; sed -n 395,410p src/notify.rs; sed -n 220,226p src/notify/push.rs; grep -n \"paylo"
+    },
+    {
+      "at": "2026-11-30T14:56:07+09:00",
+      "event": "확인 없이 실행: 현재 작업 트리 밖 또는 불명확한 폴더 변경; 명령: cd worker; grep -rn \"느려졌어요\\|을 입력해\\|login_code_mail\" src | grep -v \"^src/notify/push.rs:12\"; grep -n \"clippy\\|cargo\" ../."
+    },
+    {
+      "at": "2026-11-30T14:56:45+09:00",
+      "event": "확인 없이 실행: 현재 작업 트리 밖 또는 불명확한 폴더 변경; 명령: cd worker && grep -n \"edition\" Cargo.toml && ls rustfmt.toml .rustfmt.toml 2>/dev/null; grep -rn \"fn letter_final\\|Final"
+    },
+    {
+      "at": "2026-11-30T15:01:37+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(od); 명령: tail -c 300 \"docs/위임로그/김태형.md\" | od -c | tail -3"
+    },
+    {
+      "at": "2026-11-30T15:02:01+09:00",
+      "event": "자동 승인 실행: push(fix/T79-josa-toolbar)"
+    },
+    {
+      "at": "2026-11-30T15:05:09+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(od); 명령: tail -c 200 \"docs/위임로그/김태형.md\" | od -c | tail -3"
+    },
+    {
+      "at": "2026-11-30T15:05:22+09:00",
+      "event": "자동 승인 실행: push(fix/T78-prompt-evidence)"
+    },
+    {
+      "at": "2026-11-30T15:12:22+09:00",
+      "event": "자동 승인 실행: push(fix/T79-josa-toolbar)"
+    },
+    {
+      "at": "2026-11-30T15:15:02+09:00",
+      "event": "자동 승인 실행: merge_main(PR#74)"
+    },
+    {
+      "at": "2026-11-30T15:15:02+09:00",
+      "event": "작업 T78 변경: status=done, pr=74, note=병합. 운영 미배포(DB 010500 + pages)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T14:54:45+09:00"
+  "updated_at": "2026-11-30T15:15:02+09:00"
 }
