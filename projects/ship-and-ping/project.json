@@ -2755,6 +2755,18 @@
       "pr": null,
       "dispatch": "ctx_c5c3c5382c82",
       "note": ""
+    },
+    {
+      "id": "T79",
+      "title": "화면 조사(이/가 등) 받침에 맞추기 + 기간·새로고침·자동 갱신 영역 디자인 교체",
+      "agent": "claude",
+      "kind": "design",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": ""
     }
   ],
   "history": [
@@ -6125,8 +6137,20 @@
     {
       "at": "2026-11-30T14:22:33+09:00",
       "event": "작업 T77 변경: note=운영 배포 2026-11-30 14:2x: DB 000200·010200·010400, worker e90173b(run 46358637077), pages e90173b(run 46359024969). 수집·판정 정상, 새 디자인 운영 확인"
+    },
+    {
+      "at": "2026-11-30T14:25:47+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: grep -rn \"서버 CPU 최대\\|감지 시 CPU\\|한두 출처\\|관련 없을 가능성\" web/src scripts | grep -v \"__snapshots__/issue-prompt\" | head; cd web &"
+    },
+    {
+      "at": "2026-11-30T14:26:19+09:00",
+      "event": "자동 승인 실행: push(fix/T78-prompt-evidence)"
+    },
+    {
+      "at": "2026-11-30T14:35:33+09:00",
+      "event": "작업 추가 T79 (claude): 화면 조사(이/가 등) 받침에 맞추기 + 기간·새로고침·자동 갱신 영역 디자인 교체"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T14:22:33+09:00"
+  "updated_at": "2026-11-30T14:35:33+09:00"
 }
