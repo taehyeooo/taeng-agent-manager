@@ -2855,10 +2855,10 @@
       "kind": "docs",
       "status": "dispatched",
       "branch": "docs/T80-demo-video",
-      "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T80-v3",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T80-voice",
       "pr": "76",
-      "dispatch": "ctx_471e689dfafc",
-      "note": "3판 완료 31e007a(PR #76, 75.3초, 실제 알림·앱 화면·인준 내레이션·BGM, 08 A안). 병합 전 사람 청취 확인 필요"
+      "dispatch": "ctx_dd9c2e49a496",
+      "note": "사용자: 합쳐줘 + 나레이션 더 또렷하게 → 소리 보정 후 병합"
     },
     {
       "id": "T81",
@@ -6602,8 +6602,12 @@
     {
       "at": "2026-11-30T18:06:48+09:00",
       "event": "작업 T80 변경: status=dispatched, note=3판 완료 31e007a(PR #76, 75.3초, 실제 알림·앱 화면·인준 내레이션·BGM, 08 A안). 병합 전 사람 청취 확인 필요"
+    },
+    {
+      "at": "2026-11-30T18:07:50+09:00",
+      "event": "작업 T80 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T80-voice, dispatch=ctx_dd9c2e49a496, note=사용자: 합쳐줘 + 나레이션 더 또렷하게 → 소리 보정 후 병합"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T18:06:48+09:00"
+  "updated_at": "2026-11-30T18:07:50+09:00"
 }
