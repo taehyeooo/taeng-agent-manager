@@ -861,6 +861,13 @@
       "note": "사용자 채팅 승인(T72-T74 배포) (auto_gates 사용자 설정)",
       "at": "2026-11-30T12:32:03+09:00",
       "auto": true
+    },
+    {
+      "gate": "push",
+      "ref": "fix/T77-incident-rpm",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-30T12:41:03+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2560,7 +2567,7 @@
       "worktree": null,
       "pr": "69",
       "dispatch": "ctx_1d323801ded6",
-      "note": "운영 DB 000300 적용 2026-11-30 12:3x. 트루바 트래픽 0이라 해결 확인은 Trova 호출 대기",
+      "note": "운영 확인: Trova 평소 호출(12:35:33~12:40:38, 기능당 분당 약 3건) 뒤 과부하 3건 12:36:05 resolved(63de9fb), 해결 알림 메일·푸시 6건 성공",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -2651,11 +2658,11 @@
       "title": "요청문 앱 분당 요청 수가 실측보다 낮게 나옴(413.97 vs 약 6,500) — 집계 원천 확인",
       "agent": "claude",
       "kind": "general",
-      "status": "todo",
-      "branch": null,
+      "status": "dispatched",
+      "branch": "fix/T77-incident-rpm",
       "worktree": null,
       "pr": null,
-      "dispatch": null,
+      "dispatch": "ctx_6b4eee40792b",
       "note": ""
     }
   ],
@@ -5763,8 +5770,48 @@
     {
       "at": "2026-11-30T12:35:14+09:00",
       "event": "작업 T72 변경: note=운영 DB 000300 적용 2026-11-30 12:3x. 트루바 트래픽 0이라 해결 확인은 Trova 호출 대기"
+    },
+    {
+      "at": "2026-11-30T12:35:28+09:00",
+      "event": "작업 T77 변경: status=dispatched, branch=fix/T77-incident-rpm, dispatch=ctx_6b4eee40792b"
+    },
+    {
+      "at": "2026-11-30T12:39:02+09:00",
+      "event": "자동 승인 실행: push(feat/T70-process-identity)"
+    },
+    {
+      "at": "2026-11-30T12:39:43+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: cd web && npm ci --no-audit --no-fund 2>&1 | tail -3"
+    },
+    {
+      "at": "2026-11-30T12:39:52+09:00",
+      "event": "자동 승인 실행: push(feat/T70-process-identity)"
+    },
+    {
+      "at": "2026-11-30T12:40:58+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: npm --prefix web test -- --run src/incident-rpm.test.ts"
+    },
+    {
+      "at": "2026-11-30T12:41:03+09:00",
+      "event": "자동 승인 실행: push(fix/T77-incident-rpm)"
+    },
+    {
+      "at": "2026-11-30T12:42:03+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: npm --prefix web test 2>&1 | tail -40"
+    },
+    {
+      "at": "2026-11-30T12:42:11+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: npm --prefix web run lint 2>&1 | tail -8; npm --prefix web run typecheck 2>&1 | tail -8"
+    },
+    {
+      "at": "2026-11-30T12:43:14+09:00",
+      "event": "자동 승인 실행: merge_main(PR#69)"
+    },
+    {
+      "at": "2026-11-30T12:43:14+09:00",
+      "event": "작업 T72 변경: note=운영 확인: Trova 평소 호출(12:35:33~12:40:38, 기능당 분당 약 3건) 뒤 과부하 3건 12:36:05 resolved(63de9fb), 해결 알림 메일·푸시 6건 성공"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T12:35:14+09:00"
+  "updated_at": "2026-11-30T12:43:14+09:00"
 }
