@@ -3026,7 +3026,7 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-python-sample/python-sample-T86",
       "pr": null,
       "dispatch": "ctx_0c423b329b3c",
-      "note": "Opus 5.5 중간, 로컬 레포. T85 배포 후 새 연결 요청문으로 연결"
+      "note": "시험 완료: UA 403·resources 400 발견, 감지 3분, AI 3초, 해결 40초"
     },
     {
       "id": "T87",
@@ -3038,7 +3038,31 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-browser-sample/browser-sample-T87",
       "pr": null,
       "dispatch": "ctx_9e11f0bd7395",
-      "note": "Opus 5.5 중간, 로컬 레포. T85 배포 후 새 연결 요청문으로 연결"
+      "note": "시험 완료: 연결 성공, 404 미감지(T88)"
+    },
+    {
+      "id": "T88",
+      "title": "브라우저 앱: 자기 출처 데이터 404를 실패로 감지(4xx 중 장애인 경우 구분)",
+      "agent": "claude",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": ""
+    },
+    {
+      "id": "T89",
+      "title": "문제 요청문 문구: 실패만 있으면 '느려지거나' 빼기, 테스트 도구 없으면 회귀 테스트 문구 조정",
+      "agent": "claude",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": ""
     }
   ],
   "history": [
@@ -7161,8 +7185,36 @@
     {
       "at": "2026-11-30T21:42:42+09:00",
       "event": "작업 T81 변경: note=운영 배포 완료 pages run 46421054665 (4cfd76a) 2026-11-30"
+    },
+    {
+      "at": "2026-11-30T21:43:51+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(tsc); 명령: npm test 2>&1 | grep -E \"×|Test Files|Tests \" && npm run typecheck 2>&1 | tail -1 && npm run lint 2>&1 | tail -1"
+    },
+    {
+      "at": "2026-11-30T21:43:59+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(tsc); 명령: npm run typecheck 2>&1 | tail -2; npm run lint 2>&1 | tail -2"
+    },
+    {
+      "at": "2026-11-30T21:44:06+09:00",
+      "event": "자동 승인 실행: push(feat/T85-connect-prompt-by-stack)"
+    },
+    {
+      "at": "2026-11-30T21:54:23+09:00",
+      "event": "작업 추가 T88 (claude): 브라우저 앱: 자기 출처 데이터 404를 실패로 감지(4xx 중 장애인 경우 구분)"
+    },
+    {
+      "at": "2026-11-30T21:54:23+09:00",
+      "event": "작업 추가 T89 (claude): 문제 요청문 문구: 실패만 있으면 '느려지거나' 빼기, 테스트 도구 없으면 회귀 테스트 문구 조정"
+    },
+    {
+      "at": "2026-11-30T21:54:23+09:00",
+      "event": "작업 T86 변경: note=시험 완료: UA 403·resources 400 발견, 감지 3분, AI 3초, 해결 40초"
+    },
+    {
+      "at": "2026-11-30T21:54:23+09:00",
+      "event": "작업 T87 변경: note=시험 완료: 연결 성공, 404 미감지(T88)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T21:42:42+09:00"
+  "updated_at": "2026-11-30T21:54:23+09:00"
 }
