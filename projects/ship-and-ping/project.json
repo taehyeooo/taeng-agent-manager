@@ -3082,12 +3082,13 @@
         "tests": "pass",
         "review": "fail",
         "security": "pass",
-        "by": "claude:ctx_1cb1f4937323",
-        "summary": "PR #81 검수: 401 표본 1건이 상세 없는 404 급증을 0으로 만듦(중간), 해결 판정 제외 불일치·제목 문구(낮음), main 충돌 → fix1",
-        "at": "2026-11-30T22:43:47+09:00"
+        "by": "claude:ctx_b02b28e585c0",
+        "summary": "PR #81 재검수: 표본 비율 추정 편향으로 상세 없는 404 급증을 다시 지우거나 401 폭주를 거짓 경보(중간) → fix2 정확 집계(worker가 401·403·429 따로 셈)",
+        "at": "2026-11-30T23:00:07+09:00"
       },
       "files": [
-        "supabase/migrations/20261130011000_client_error_surge.sql"
+        "supabase/migrations/20261130011000_client_error_surge.sql",
+        "worker/src/ingest.rs"
       ]
     },
     {
@@ -7359,8 +7360,12 @@
     {
       "at": "2026-11-30T22:53:57+09:00",
       "event": "작업 추가 T90 (claude): 연결 화면 다듬기: 앱 종류 선택을 먼저 보이게, 배포 후 옛 화면 캐시 갱신, .env 읽기 안내, 기능 이름 GET / 누락 확인"
+    },
+    {
+      "at": "2026-11-30T23:00:07+09:00",
+      "event": "작업 T88 검증(claude:ctx_b02b28e585c0): tests=pass, review=fail, security=pass"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T22:53:57+09:00"
+  "updated_at": "2026-11-30T23:00:07+09:00"
 }
