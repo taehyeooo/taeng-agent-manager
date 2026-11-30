@@ -331,6 +331,56 @@ def verify_task(p, task_id, by, tests, review, security, summary="", files=None,
     return t
 
 
+REDACT_MIN_LEN = 4
+REDACT_MASK = "[가림]"
+# 승인 검사·단계·작업 흐름이 그대로 읽는 구조 값 — 가리면 파일 위치나 검사가 깨지므로 건드리지 않는다
+_REDACT_KEEP = {(): {"slug", "phase"}, ("approvals",): {"gate", "auto"}, ("requests",): {"gate"},
+                ("tasks",): {"id", "agent", "kind", "status"}, ("tasks", "verification"): set(VERIFY_KEYS) | {"by"}}
+
+
+def _json_path(path):
+    return "$" + "".join(f"[{k}]" if isinstance(k, int) else f".{k}" for k in path)
+
+
+def _redact_walk(node, path, needle, mask, hits, kept):
+    """Replace needle inside string values (never keys) in place; collect the JSON paths changed or kept."""
+    items = enumerate(node) if isinstance(node, list) else node.items() if isinstance(node, dict) else ()
+    for k, v in list(items):
+        sub = (*path, k)
+        if isinstance(v, str):
+            if needle not in v:
+                continue
+            shape = tuple(x for x in path if isinstance(x, str))  # 목록 번호를 뺀 자리: tasks[0].id → ("tasks",)
+            if isinstance(node, dict) and k in _REDACT_KEEP.get(shape, ()):
+                kept.append(_json_path(sub))
+            else:
+                hits.append(_json_path(sub))
+                node[k] = v.replace(needle, mask)
+        elif isinstance(v, (list, dict)):
+            _redact_walk(v, sub, needle, mask, hits, kept)
+
+
+def redact(p, needle, mask=REDACT_MASK, dry_run=False):
+    """Mask every exact (case-sensitive) occurrence of needle in p's string values.
+    → (changed JSON paths, kept structural paths). Never records the needle itself; adds one event when it writes."""
+    if len(needle) < REDACT_MIN_LEN:
+        raise StateError(f"찾을 글자는 {REDACT_MIN_LEN}자 이상이어야 합니다 (실수로 넓게 가리는 것 방지)")
+    if needle in mask:
+        raise StateError("가림 표시(--mask)에 찾을 글자가 들어 있습니다 — 다른 표시를 쓰세요")
+    work = json.loads(json.dumps(p))
+    hits, kept = [], []
+    _redact_walk(work, (), needle, mask, hits, kept)
+    # 가린 ref는 과거 기록일 뿐 — 가린 결과가 모든 작업 브랜치 승인(work-branches)처럼 넓어지면 안 된다
+    for old, new in zip(p.get("approvals", []), work.get("approvals", [])):
+        if new.get("ref") != old.get("ref") and new.get("ref") == WORK_BRANCHES:
+            raise StateError("가린 결과가 다른 승인 범위(work-branches)와 같아집니다 — 다른 가림 표시를 쓰세요")
+    if hits and not dry_run:
+        p.clear()
+        p.update(work)
+        event(p, f"개인정보 가림: {len(hits)}곳")
+    return hits, kept
+
+
 TASK_KINDS = ["general", "design", "test", "docs"]
 
 
