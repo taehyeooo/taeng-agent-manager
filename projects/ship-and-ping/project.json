@@ -875,6 +875,13 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-30T12:46:33+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#68",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-30T12:51:04+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2519,12 +2526,12 @@
       "title": "서버 표본에 프로세스 식별값 추가 — 재시작 판정 정확도(T67 5차 검수 중간)",
       "agent": "claude",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "feat/T70-process-identity",
       "worktree": null,
       "pr": "68",
       "dispatch": "ctx_8752142348a3",
-      "note": "PR #68 d07daef 전 검사 통과 → Codex 검수. 별도: evaluate_app_load 21기능 초기 판정 0.9~7.5초 흔들림(8초 기한) 후속 후보",
+      "note": "병합. 운영 미배포(DB 000200 + worker + pages)",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -5881,8 +5888,16 @@
     {
       "at": "2026-11-30T12:49:14+09:00",
       "event": "작업 추가 T78 (claude): 요청문 보강(Trova AI 시험 피드백): 분 단위 시계열 요약·요청 출처 집중도·aborted 구분·CPU 값 일치·요청 제한/429 수"
+    },
+    {
+      "at": "2026-11-30T12:51:04+09:00",
+      "event": "자동 승인 실행: merge_main(PR#68)"
+    },
+    {
+      "at": "2026-11-30T12:51:04+09:00",
+      "event": "작업 T70 변경: status=done, pr=68, note=병합. 운영 미배포(DB 000200 + worker + pages)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T12:49:14+09:00"
+  "updated_at": "2026-11-30T12:51:04+09:00"
 }
