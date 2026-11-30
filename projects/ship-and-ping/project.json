@@ -848,6 +848,19 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-30T12:31:38+09:00",
       "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "T72-T74",
+      "note": "사용자 채팅 승인 2026-11-30: T72 DB 000300 + T74 대시보드",
+      "at": "2026-11-30T12:32:03+09:00"
+    },
+    {
+      "gate": "db_change",
+      "ref": "supabase-tzkngvpsygkiegvcagsj-20261130000300",
+      "note": "사용자 채팅 승인(T72-T74 배포) (auto_gates 사용자 설정)",
+      "at": "2026-11-30T12:32:03+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2632,6 +2645,18 @@
       "pr": null,
       "dispatch": "ctx_b83c6edf6561",
       "note": "사용자 추가: '말투는 통일 안해도돼 ux ui적으로 잘 봐줘 스킬들 쓰면서' → 말투 통일 제외, 스킬 사용(ui-ux-pro-max·frontend-design·impeccable·break-ui·mobile-native)"
+    },
+    {
+      "id": "T77",
+      "title": "요청문 앱 분당 요청 수가 실측보다 낮게 나옴(413.97 vs 약 6,500) — 집계 원천 확인",
+      "agent": "claude",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": ""
     }
   ],
   "history": [
@@ -5710,8 +5735,20 @@
     {
       "at": "2026-11-30T12:31:43+09:00",
       "event": "작업 T69 변경: status=done, pr=70"
+    },
+    {
+      "at": "2026-11-30T12:32:03+09:00",
+      "event": "승인 기록: deploy (T72-T74)"
+    },
+    {
+      "at": "2026-11-30T12:32:03+09:00",
+      "event": "승인 기록: db_change (supabase-tzkngvpsygkiegvcagsj-20261130000300) — auto_gates"
+    },
+    {
+      "at": "2026-11-30T12:34:33+09:00",
+      "event": "작업 추가 T77 (claude): 요청문 앱 분당 요청 수가 실측보다 낮게 나옴(413.97 vs 약 6,500) — 집계 원천 확인"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T12:31:43+09:00"
+  "updated_at": "2026-11-30T12:34:33+09:00"
 }
