@@ -2752,20 +2752,20 @@
       "status": "dispatched",
       "branch": "fix/T78-prompt-evidence",
       "worktree": null,
-      "pr": null,
+      "pr": "74",
       "dispatch": "ctx_c5c3c5382c82",
-      "note": ""
+      "note": "PR #74 CI 통과 → Opus 다른 세션 검수 ctx_bb15c8774700"
     },
     {
       "id": "T79",
       "title": "화면 조사(이/가 등) 받침에 맞추기 + 기간·새로고침·자동 갱신 영역 디자인 교체",
       "agent": "claude",
       "kind": "design",
-      "status": "todo",
-      "branch": null,
+      "status": "dispatched",
+      "branch": "fix/T79-josa-toolbar",
       "worktree": null,
       "pr": null,
-      "dispatch": null,
+      "dispatch": "ctx_af2c85142ddc",
       "note": ""
     }
   ],
@@ -6149,8 +6149,16 @@
     {
       "at": "2026-11-30T14:35:33+09:00",
       "event": "작업 추가 T79 (claude): 화면 조사(이/가 등) 받침에 맞추기 + 기간·새로고침·자동 갱신 영역 디자인 교체"
+    },
+    {
+      "at": "2026-11-30T14:35:51+09:00",
+      "event": "작업 T79 변경: status=dispatched, branch=fix/T79-josa-toolbar, dispatch=ctx_af2c85142ddc"
+    },
+    {
+      "at": "2026-11-30T14:38:39+09:00",
+      "event": "작업 T78 변경: pr=74, note=PR #74 CI 통과 → Opus 다른 세션 검수 ctx_bb15c8774700"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T14:35:33+09:00"
+  "updated_at": "2026-11-30T14:38:39+09:00"
 }
