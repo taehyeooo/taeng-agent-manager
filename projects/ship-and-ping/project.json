@@ -889,6 +889,20 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-30T14:04:23+09:00",
       "auto": true
+    },
+    {
+      "gate": "push",
+      "ref": "fix/T78-prompt-evidence",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-30T14:12:37+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#73",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-30T14:15:06+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2667,12 +2681,12 @@
       "title": "시안 A 실제 적용 — 왼쪽 메뉴·여러 페이지·글 정렬과 디자인 통일",
       "agent": "claude",
       "kind": "design",
-      "status": "dispatched",
+      "status": "done",
       "branch": "feat/T76-redesign-a",
       "worktree": null,
       "pr": "73",
       "dispatch": "ctx_b83c6edf6561",
-      "note": "8981802: 390 넘침 수정, 매니저 캡처 54장 통과 → Opus 5.5 중간 교차 검수",
+      "note": "병합. 매니저 재캡처(8f5ee35)로 200%·복사 독·실패율·자세히 확인. 운영 미배포(pages)",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -5998,8 +6012,60 @@
     {
       "at": "2026-11-30T14:04:55+09:00",
       "event": "작업 T78 변경: status=dispatched, branch=fix/T78-prompt-evidence, dispatch=ctx_c5c3c5382c82"
+    },
+    {
+      "at": "2026-11-30T14:05:00+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(eslint), 자동 허용 목록에 없는 프로그램·스크립트 실행(tsc), 자동 허용 목록에 없는 프로그램·스크립트 실행(vite); 명령: npm run lint 2>&1 | tail -8; npm run build 2>&1 | tail -6"
+    },
+    {
+      "at": "2026-11-30T14:05:47+09:00",
+      "event": "자동 승인 실행: push(feat/T76-redesign-a)"
+    },
+    {
+      "at": "2026-11-30T14:10:23+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: cd /[가림] && npm ci --silent 2>&1 | tail -5"
+    },
+    {
+      "at": "2026-11-30T14:10:32+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: npm test -- src/prompt-evidence.test.ts"
+    },
+    {
+      "at": "2026-11-30T14:11:26+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: npm test -- src/prompt-evidence.test.ts src/issue-prompt.test.ts src/incident-rpm.test.ts src/incident-diagnosis.test.ts"
+    },
+    {
+      "at": "2026-11-30T14:11:34+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: npm test -- src/prompt-evidence.test.ts src/issue-prompt.test.ts src/incident-rpm.test.ts src/incident-diagnosis.test.ts"
+    },
+    {
+      "at": "2026-11-30T14:11:51+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: npm test -- src/issue-prompt.test.ts -u 2>&1 | tail -6; npm test 2>&1 | tail -8"
+    },
+    {
+      "at": "2026-11-30T14:12:00+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(eslint), 자동 허용 목록에 없는 프로그램·스크립트 실행(tsc), 자동 허용 목록에 없는 프로그램·스크립트 실행(vite); 명령: grep -n \"\\\"lint\\|\\\"build\\|\\\"typecheck\" package.json; npm run lint 2>&1 | tail -8; npm run build 2>&1 | tail -6"
+    },
+    {
+      "at": "2026-11-30T14:12:33+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: npm test --prefix web 2>&1 | grep -E 'Test Files|Tests|FAIL|×' | head; npm run lint --prefix web 2>&1 | tail -3; npm run"
+    },
+    {
+      "at": "2026-11-30T14:12:37+09:00",
+      "event": "자동 승인 실행: push(fix/T78-prompt-evidence)"
+    },
+    {
+      "at": "2026-11-30T14:12:41+09:00",
+      "event": "자동 승인 실행: push(feat/T76-redesign-a)"
+    },
+    {
+      "at": "2026-11-30T14:15:06+09:00",
+      "event": "자동 승인 실행: merge_main(PR#73)"
+    },
+    {
+      "at": "2026-11-30T14:15:06+09:00",
+      "event": "작업 T76 변경: status=done, pr=73, note=병합. 매니저 재캡처(8f5ee35)로 200%·복사 독·실패율·자세히 확인. 운영 미배포(pages)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T14:04:55+09:00"
+  "updated_at": "2026-11-30T14:15:06+09:00"
 }
