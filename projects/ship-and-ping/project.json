@@ -2385,6 +2385,18 @@
         "supabase/migrations/20261130000100_external_probes.sql",
         "worker/src/external-probe.mjs"
       ]
+    },
+    {
+      "id": "T69",
+      "title": "외부 확인 문제 문구·출처 단언 보완(T68 통합 검수 중간·낮음)",
+      "agent": "codex",
+      "kind": "general",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: general → codex (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -5091,8 +5103,12 @@
     {
       "at": "2026-11-30T10:14:41+09:00",
       "event": "작업 T68 변경: note=선행 통합 완료: 초안 PR #65(a088c44, T67 f78f22f 포함) CI 전부 통과 → Codex 통합 검수 위임"
+    },
+    {
+      "at": "2026-11-30T10:15:57+09:00",
+      "event": "작업 추가 T69 (codex, 자동): 외부 확인 문제 문구·출처 단언 보완(T68 통합 검수 중간·낮음)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T10:14:41+09:00"
+  "updated_at": "2026-11-30T10:15:57+09:00"
 }
