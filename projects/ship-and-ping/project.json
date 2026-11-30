@@ -997,6 +997,20 @@
       "ref": "T81-T83-T85",
       "note": "사용자 '1,2번하고 Python, 브라우저만 쓰는 앱 만들어서 시험 해줘' 2026-11-30 (1번=T83·T85 검수 후 T81과 함께 배포)",
       "at": "2026-11-30T21:24:52+09:00"
+    },
+    {
+      "gate": "push",
+      "ref": "feat/T85-connect-prompt-by-stack",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-30T21:31:09+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#78",
+      "note": "재검수3 통과, 사용자 '1,2번하고…' 2026-11-30 (auto_gates 사용자 설정)",
+      "at": "2026-11-30T21:40:05+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2916,7 +2930,7 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T81",
       "pr": "79",
       "dispatch": "ctx_dd10ff3976f9",
-      "note": "병합 8e7a434. 운영 배포(pages)는 T83과 함께 승인 후. 후속(낮음): 바쁜 code 판단 확신 낮추기, build-N형 버전 배포 표시",
+      "note": "운영 배포 완료 pages run 46421054665 (4cfd76a) 2026-11-30",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -2960,19 +2974,19 @@
       "title": "평소 속도 기록 없는 기능도 느려짐 감지(새 앱 첫날 빈틈, 임시 기준·절대 2초)",
       "agent": "claude",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T83-no-baseline-slow",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T83",
       "pr": "78",
       "dispatch": "ctx_d0b384a48b65",
-      "note": "구현 완료 PR #78(CI 통과): provisional(이전 성공 20건+)·no_baseline(중앙값 2초+) 규칙, 재열림 방지, ADR. 검수 대기",
+      "note": "병합 4cfd76a, 운영 DB 적용(no_baseline_slow) 2026-11-30, 적용 후 판정 신호 48개 오경보 0",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
-        "by": "claude:ctx_7cec7b4ca31c",
-        "summary": "PR #78 재검수: 지적 5/6 해결, 새 중간 1(quiet 닫힘 뒤 재열림 → 드물게 쓰는 느린 기능 반복 알림) → fix2",
-        "at": "2026-11-30T21:13:18+09:00"
+        "by": "claude:ctx_395f92f5e314",
+        "summary": "PR #78 재검수3 통과: quiet·dismissed 재열림 같은 버전·7일 한정, 2초 경계 테스트, db·ci·T10 pass. 남은 위험(같은 버전 2초~상한 악화, 20건 미만 드문 기능)은 ADR에 기록",
+        "at": "2026-11-30T21:38:42+09:00"
       },
       "files": [
         "supabase/migrations/20261130010800_no_baseline_slow.sql"
@@ -7091,8 +7105,64 @@
     {
       "at": "2026-11-30T21:30:21+09:00",
       "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: npm test -- src/tmp-dump.test.ts 2>&1 | grep \"Tests \"; rm src/tmp-dump.test.ts; cat /[가림].txt"
+    },
+    {
+      "at": "2026-11-30T21:30:46+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(tsc), 자동 허용 목록에 없는 프로그램·스크립트 실행(vite); 명령: cd /[가림] && npm run build 2>&1 | tail -4"
+    },
+    {
+      "at": "2026-11-30T21:30:53+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(od); 명령: cd /[가림] && tail -c 200 docs/위임로그/김태형.md | od -c | tail -3"
+    },
+    {
+      "at": "2026-11-30T21:31:09+09:00",
+      "event": "자동 승인 실행: push(feat/T85-connect-prompt-by-stack)"
+    },
+    {
+      "at": "2026-11-30T21:32:33+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: cd /[가림] && npm test 2>&1 | grep -E \"×|FAIL|Error|Snapshots|Test Files|Tests \" | head -20"
+    },
+    {
+      "at": "2026-11-30T21:32:48+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(tsc), 자동 허용 목록에 없는 프로그램·스크립트 실행(eslint), 자동 허용 목록에 없는 프로그램·스크립트 실행(vite); 명령: git diff --stat 7d1aeab 8e7a434 -- web/src/domain.ts web/src/server-prompt.ts web/src/Connect.tsx; cd web && npm run typ"
+    },
+    {
+      "at": "2026-11-30T21:33:00+09:00",
+      "event": "자동 승인 실행: push(feat/T85-connect-prompt-by-stack)"
+    },
+    {
+      "at": "2026-11-30T21:33:18+09:00",
+      "event": "자동 승인 실행: push(feat/T85-connect-prompt-by-stack)"
+    },
+    {
+      "at": "2026-11-30T21:33:18+09:00",
+      "event": "자동 승인 실행: destructive_delete"
+    },
+    {
+      "at": "2026-11-30T21:38:42+09:00",
+      "event": "작업 T83 검증(claude:ctx_395f92f5e314): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-30T21:40:05+09:00",
+      "event": "승인 기록: merge_main (PR#78) — auto_gates"
+    },
+    {
+      "at": "2026-11-30T21:41:29+09:00",
+      "event": "자동 승인 실행: merge_main(PR#78)"
+    },
+    {
+      "at": "2026-11-30T21:41:29+09:00",
+      "event": "작업 T83 변경: status=done, pr=78, note=병합 4cfd76a, 운영 DB 적용(no_baseline_slow) 2026-11-30, 적용 후 판정 신호 48개 오경보 0"
+    },
+    {
+      "at": "2026-11-30T21:42:42+09:00",
+      "event": "자동 승인 실행: merge_main(PR#79)"
+    },
+    {
+      "at": "2026-11-30T21:42:42+09:00",
+      "event": "작업 T81 변경: note=운영 배포 완료 pages run 46421054665 (4cfd76a) 2026-11-30"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T21:30:21+09:00"
+  "updated_at": "2026-11-30T21:42:42+09:00"
 }
