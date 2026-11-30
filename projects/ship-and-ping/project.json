@@ -2777,9 +2777,9 @@
       "status": "dispatched",
       "branch": "fix/T79-josa-toolbar",
       "worktree": null,
-      "pr": null,
+      "pr": "75",
       "dispatch": "ctx_af2c85142ddc",
-      "note": ""
+      "note": "PR #75 CI 통과 → Opus 검수 ctx_00762f791cae"
     }
   ],
   "history": [
@@ -6178,8 +6178,20 @@
     {
       "at": "2026-11-30T14:41:55+09:00",
       "event": "작업 T78 검증(claude:ctx_bb15c8774700): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-30T14:47:09+09:00",
+      "event": "자동 승인 실행: push(fix/T78-prompt-evidence)"
+    },
+    {
+      "at": "2026-11-30T14:47:33+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(tsc); 명령: cd /[가림] && npm run lint 2>&1 | tail -5 && npm run typecheck 2>&1 | tail -5 && npm test 2>&1 | grep -E \"×|Test Files|Tes"
+    },
+    {
+      "at": "2026-11-30T14:50:49+09:00",
+      "event": "작업 T79 변경: pr=75, note=PR #75 CI 통과 → Opus 검수 ctx_00762f791cae"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T14:41:55+09:00"
+  "updated_at": "2026-11-30T14:50:49+09:00"
 }
