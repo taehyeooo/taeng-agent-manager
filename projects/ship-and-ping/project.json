@@ -2379,7 +2379,7 @@
       "worktree": null,
       "pr": "64",
       "dispatch": "ctx_69a5fe9053b2",
-      "note": "선행 통합 완료: 초안 PR #65(a088c44, T67 f78f22f 포함) CI 전부 통과 → Codex 통합 검수 위임",
+      "note": "운영: DB 000100 적용, pages 4be76e3 성공(run 46336280006). probe 배포 실패(run 46336269964): SUPABASE_URL secret 미설정 → 사용자 재입력 요청",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -5155,8 +5155,12 @@
     {
       "at": "2026-11-30T10:27:08+09:00",
       "event": "작업 T67 변경: note=운영 배포 완료 2026-11-30 10:27: DB 006503 적용, worker 727e7f3(run 46334526299). 수집 정상 확인. pages는 T68과 함께"
+    },
+    {
+      "at": "2026-11-30T10:42:11+09:00",
+      "event": "작업 T68 변경: note=운영: DB 000100 적용, pages 4be76e3 성공(run 46336280006). probe 배포 실패(run 46336269964): SUPABASE_URL secret 미설정 → 사용자 재입력 요청"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T10:27:08+09:00"
+  "updated_at": "2026-11-30T10:42:11+09:00"
 }
