@@ -2754,7 +2754,20 @@
       "worktree": null,
       "pr": "74",
       "dispatch": "ctx_c5c3c5382c82",
-      "note": "PR #74 CI 통과 → Opus 다른 세션 검수 ctx_bb15c8774700"
+      "note": "PR #74 CI 통과 → Opus 다른 세션 검수 ctx_bb15c8774700",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_bb15c8774700",
+        "summary": "PR #74 Opus 다른 세션 검수 통과 높음0. 병합 전 수정: 중간 rpm_snapshot이 evaluate_silence 맨 앞이라 오류 시 끊김 판정·flow 삭제도 멈춤 + 2.5분 창 재시도 없음. 낮음4",
+        "at": "2026-11-30T14:41:55+09:00"
+      },
+      "files": [
+        "supabase/migrations/20261130010500_incident_prompt_evidence.sql",
+        "web/src/issue-prompt.ts",
+        "web/src/incident-diagnosis.ts"
+      ]
     },
     {
       "id": "T79",
@@ -6157,8 +6170,16 @@
     {
       "at": "2026-11-30T14:38:39+09:00",
       "event": "작업 T78 변경: pr=74, note=PR #74 CI 통과 → Opus 다른 세션 검수 ctx_bb15c8774700"
+    },
+    {
+      "at": "2026-11-30T14:40:44+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vite); 명령: npm run dev -- --port 5199 --strictPort"
+    },
+    {
+      "at": "2026-11-30T14:41:55+09:00",
+      "event": "작업 T78 검증(claude:ctx_bb15c8774700): tests=pass, review=pass, security=pass"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T14:38:39+09:00"
+  "updated_at": "2026-11-30T14:41:55+09:00"
 }
