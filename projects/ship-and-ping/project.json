@@ -2663,9 +2663,9 @@
       "status": "dispatched",
       "branch": "feat/T76-redesign-a",
       "worktree": null,
-      "pr": null,
+      "pr": "73",
       "dispatch": "ctx_b83c6edf6561",
-      "note": "사용자 추가: '말투는 통일 안해도돼 ux ui적으로 잘 봐줘 스킬들 쓰면서' → 말투 통일 제외, 스킬 사용(ui-ux-pro-max·frontend-design·impeccable·break-ui·mobile-native)"
+      "note": "8981802: 390 넘침 수정, 매니저 캡처 54장 통과 → Opus 5.5 중간 교차 검수"
     },
     {
       "id": "T77",
@@ -5896,8 +5896,40 @@
     {
       "at": "2026-11-30T12:51:04+09:00",
       "event": "작업 T70 변경: status=done, pr=68, note=병합. 운영 미배포(DB 000200 + worker + pages)"
+    },
+    {
+      "at": "2026-11-30T12:51:45+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: npm test 2>&1 | grep -E \"×|FAIL|AssertionError|Error:|Expected|Received|Unable|Tests |Test Files\" | head -30"
+    },
+    {
+      "at": "2026-11-30T12:52:04+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: npm test 2>&1 | grep -E \"×|FAIL|AssertionError|Error:|Tests |Test Files\" | head"
+    },
+    {
+      "at": "2026-11-30T12:52:09+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(eslint); 명령: npm run lint 2>&1 | tail -8"
+    },
+    {
+      "at": "2026-11-30T12:52:10+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(tsc), 자동 허용 목록에 없는 프로그램·스크립트 실행(vite); 명령: npm run build 2>&1 | grep -E \"error|built in\" | head"
+    },
+    {
+      "at": "2026-11-30T12:52:22+09:00",
+      "event": "자동 승인 실행: push(fix/T77-incident-rpm)"
+    },
+    {
+      "at": "2026-11-30T12:52:22+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: git add -A && git commit -q -m \"chore: T77 main 병합(위임 로그 충돌 해소) Co-Authored-By: [가림]\" && ls supabase/migrations | tail -"
+    },
+    {
+      "at": "2026-11-30T12:52:28+09:00",
+      "event": "자동 승인 실행: push(feat/T76-redesign-a)"
+    },
+    {
+      "at": "2026-11-30T13:04:23+09:00",
+      "event": "작업 T76 변경: pr=73, note=8981802: 390 넘침 수정, 매니저 캡처 54장 통과 → Opus 5.5 중간 교차 검수"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T12:51:04+09:00"
+  "updated_at": "2026-11-30T13:04:23+09:00"
 }
