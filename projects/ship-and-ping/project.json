@@ -2865,12 +2865,12 @@
       "title": "S1 피드백 반영 — 오류 클래스·traceId, 실패 사건 숫자 일치, 코드 오류엔 서버 직접 확인 지시 빼기, 해결 확인 안내",
       "agent": "claude",
       "kind": "general",
-      "status": "todo",
-      "branch": null,
-      "worktree": null,
+      "status": "dispatched",
+      "branch": "fix/T81-prompt-feedback",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T81",
       "pr": null,
-      "dispatch": null,
-      "note": ""
+      "dispatch": "ctx_ab789fe5c65b",
+      "note": "Fable 5.2, S1·S2 AI 피드백 6가지(웹 요청문·진단만)"
     },
     {
       "id": "T82",
@@ -2896,6 +2896,18 @@
         "web/index.html",
         "web/public/sw.js"
       ]
+    },
+    {
+      "id": "T83",
+      "title": "평소 속도 기록 없는 기능도 느려짐 감지(새 앱 첫날 빈틈, 임시 기준·절대 2초)",
+      "agent": "claude",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "fix/T83-no-baseline-slow",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T83",
+      "pr": null,
+      "dispatch": "ctx_d0b384a48b65",
+      "note": "Fable 5.2, 기준선 없는 기능 임시 기준·절대 2초(DB 판정만)"
     }
   ],
   "history": [
@@ -6606,8 +6618,32 @@
     {
       "at": "2026-11-30T18:07:50+09:00",
       "event": "작업 T80 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T80-voice, dispatch=ctx_dd9c2e49a496, note=사용자: 합쳐줘 + 나레이션 더 또렷하게 → 소리 보정 후 병합"
+    },
+    {
+      "at": "2026-11-30T18:08:29+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -filters 2>/dev/null | grep -E \" (highpass|equalizer|acompressor|sidechaincompress|loudnorm|volumede"
+    },
+    {
+      "at": "2026-11-30T18:08:45+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(say), 자동 허용 목록에 없는 프로그램·스크립트 실행(ffprobe); 명령: say -v Yuna -o \"/[가림].aiff\" \"새벽에 내 앱이 멈췄다면, 언제 알 수 있을까요? 사용자가 갑자기 몰려 앱이 느려지자, 쉽앤핑이 이 분 만에 알아챘습니다. 그리고 이 초 뒤, 휴대폰에 알림이 옵니"
+    },
+    {
+      "at": "2026-11-30T18:10:34+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -nostats -i \"/[가림].mp3\" -filter_complex \"[0:a]aresample=48000,atrim=0:75.33,afade=t=in:d=1,afade=t=o"
+    },
+    {
+      "at": "2026-11-30T18:11:21+09:00",
+      "event": "작업 추가 T83 (claude): 평소 속도 기록 없는 기능도 느려짐 감지(새 앱 첫날 빈틈, 임시 기준·절대 2초)"
+    },
+    {
+      "at": "2026-11-30T18:12:45+09:00",
+      "event": "작업 T81 변경: status=dispatched, agent=claude, branch=fix/T81-prompt-feedback, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T81, dispatch=ctx_ab789fe5c65b, note=Fable 5.2, S1·S2 AI 피드백 6가지(웹 요청문·진단만)"
+    },
+    {
+      "at": "2026-11-30T18:12:45+09:00",
+      "event": "작업 T83 변경: status=dispatched, branch=fix/T83-no-baseline-slow, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T83, dispatch=ctx_d0b384a48b65, note=Fable 5.2, 기준선 없는 기능 임시 기준·절대 2초(DB 판정만)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T18:07:50+09:00"
+  "updated_at": "2026-11-30T18:12:45+09:00"
 }
