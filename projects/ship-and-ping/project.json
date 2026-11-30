@@ -2858,7 +2858,7 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T80-v3",
       "pr": "76",
       "dispatch": "ctx_471e689dfafc",
-      "note": "3판: 실제 휴대폰 알림(S2)·시뮬레이터 앱 화면·인준 내레이션·Technology Upbeat 배경음악, Fable"
+      "note": "3판 완료 31e007a(PR #76, 75.3초, 실제 알림·앱 화면·인준 내레이션·BGM, 08 A안). 병합 전 사람 청취 확인 필요"
     },
     {
       "id": "T81",
@@ -6518,8 +6518,92 @@
     {
       "at": "2026-11-30T17:43:44+09:00",
       "event": "작업 T80 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T80-v3, dispatch=ctx_471e689dfafc, note=3판: 실제 휴대폰 알림(S2)·시뮬레이터 앱 화면·인준 내레이션·Technology Upbeat 배경음악, Fable"
+    },
+    {
+      "at": "2026-11-30T17:43:49+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg), 명령 인수에 변수 값이 들어가 무엇이 실행될지 미리 알 수 없음, 자동 허용 목록에 없는 프로그램·스크립트 실행(ffprobe); 명령: which ffmpeg ffprobe; ffmpeg -version | head -1; for f in /[가림].mov /[가림].mp4 /[가림].mp4 /[가림].mp3; do echo \"== $f\"; ffpr"
+    },
+    {
+      "at": "2026-11-30T17:44:00+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffprobe); 명령: git fetch origin docs/T80-demo-video 2>&1 | tail -2; git merge --ff-only origin/docs/T80-demo-video 2>&1 | tail -3; git "
+    },
+    {
+      "at": "2026-11-30T17:44:05+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: tail -12 docs/위임로그/김태형.md; ffmpeg -hide_banner -filters 2>/dev/null | grep -E \"drawtext|sidechaincompress|loudnorm|freez"
+    },
+    {
+      "at": "2026-11-30T17:44:57+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -loglevel error -y -i /[가림].mp4 -vf \"fps=2,scale=240:-2,tile=10x1\" -frames:v 1 /[가림].png"
+    },
+    {
+      "at": "2026-11-30T17:44:58+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -y -i /[가림].mp4 -vf \"fps=30,scale=402:-2,freezedetect=n=0.002:d=0.7\" -an -f null - 2>&1 | grep -E \"f"
+    },
+    {
+      "at": "2026-11-30T17:45:06+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -loglevel error -y -i /[가림].mp4 -vf \"fps=2,scale=240:-2,tile=10x1\" -frames:v 1 /[가림].png"
+    },
+    {
+      "at": "2026-11-30T17:45:11+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -loglevel error -y -i /[가림].mp4 -vf \"select='eq(n,0)+gte(t,2.2)*lt(t,5.2)+gte(t,71)*lt(t,73)+gte(t,8"
+    },
+    {
+      "at": "2026-11-30T17:45:40+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -loglevel error -y -i /[가림].mov -vf \"fps=2,scale=236:-2,tile=11x2\" -frames:v 1 /[가림].png"
+    },
+    {
+      "at": "2026-11-30T17:45:41+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -loglevel error -y -ss 70.5 -i /[가림].mp4 -vf \"fps=2,scale=240:-2,tile=11x3\" -frames:v 1 /[가림].png"
+    },
+    {
+      "at": "2026-11-30T17:47:15+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffprobe); 명령: ffprobe -v error -select_streams v:0 -show_entries stream=pix_fmt,color_space,color_transfer,color_primaries,avg_frame_r"
+    },
+    {
+      "at": "2026-11-30T17:47:33+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -loglevel error -y -f lavfi -i \"color=black:s=398x862,format=gray,geq=lum='255*clip(46.5-hypot(max(a"
+    },
+    {
+      "at": "2026-11-30T17:47:45+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -loglevel error -y -i /[가림].mp4 -vf \"fps=4,crop=430:890:1384:16,scale=215:-2,tile=12x3\" -frames:v 1 "
+    },
+    {
+      "at": "2026-11-30T17:48:00+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -loglevel error -y -f lavfi -i \"color=0xEFEBF6:s=1920x1080:r=30\" -ss 2.0 -t 2.75 -i /[가림].mp4 -ss 70"
+    },
+    {
+      "at": "2026-11-30T17:48:07+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -loglevel error -y -i /[가림].mp4 -vf \"fps=4,crop=430:890:1384:16,scale=215:-2,tile=12x3\" -frames:v 1 "
+    },
+    {
+      "at": "2026-11-30T17:48:19+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -loglevel error -y -i /[가림].mov -vf \"fps=2,scale=236:-2,tile=10x3\" -frames:v 1 /[가림].png"
+    },
+    {
+      "at": "2026-11-30T17:49:07+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -nostats -i /[가림].mp3 -t 80 -af ebur128 -f null - 2>&1 | tail -12"
+    },
+    {
+      "at": "2026-11-30T17:57:09+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffprobe), 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffprobe -v error -show_entries format=duration,size:stream=codec_type,codec_name,width,height,sample_rate,channels -of c"
+    },
+    {
+      "at": "2026-11-30T18:05:37+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffprobe), 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffprobe -v error -show_entries format=duration,size:stream=codec_type,codec_name -of compact [가림].mp4; ffmpeg -hide_bann"
+    },
+    {
+      "at": "2026-11-30T18:05:54+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(od); 명령: tail -c 300 docs/위임로그/김태형.md | od -c | tail -3"
+    },
+    {
+      "at": "2026-11-30T18:06:21+09:00",
+      "event": "자동 승인 실행: push(docs/T80-demo-video)"
+    },
+    {
+      "at": "2026-11-30T18:06:48+09:00",
+      "event": "작업 T80 변경: status=dispatched, note=3판 완료 31e007a(PR #76, 75.3초, 실제 알림·앱 화면·인준 내레이션·BGM, 08 A안). 병합 전 사람 청취 확인 필요"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T17:43:44+09:00"
+  "updated_at": "2026-11-30T18:06:48+09:00"
 }
