@@ -834,6 +834,13 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-30T12:11:44+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#69",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-30T12:31:07+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2516,22 +2523,23 @@
       "title": "과부하 문제가 평소 적은 트래픽에서도 해결로 닫히게(분당 30건 미만 회복 규칙)",
       "agent": "claude",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/T72-saturation-recovery",
       "worktree": null,
       "pr": "69",
       "dispatch": "ctx_1d323801ded6",
-      "note": "1차 수정 a4bff77 → Codex 2차 검수",
+      "note": "main 병합 3cf74df. 운영 미배포(000300, DB만)",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
         "by": "codex:review",
-        "summary": "2차 검수 불통과: 높음 구형(분 정보 없는) 성공이 섞이면 HTTP 500 한 건으로 거짓 해결(000300:31)",
-        "at": "2026-11-30T12:12:42+09:00"
+        "summary": "3차 검수(2cc8f0a) 통과: 구형+500 반례 하한 0, Trova 조건 해결, 30건 규칙 보존. 낮음: 테스트 21줄 픽스처 불일치. examples 실패는 main 문구 탓(T70에서 수정)",
+        "at": "2026-11-30T12:31:00+09:00"
       },
       "files": [
-        "supabase/migrations/20261130000300_saturation_low_traffic_recovery.sql"
+        "supabase/migrations/20261130000300_saturation_low_traffic_recovery.sql",
+        "supabase/tests/saturation_low_traffic_recovery.sql"
       ]
     },
     {
@@ -5647,8 +5655,24 @@
     {
       "at": "2026-11-30T12:29:24+09:00",
       "event": "자동 승인 실행: push(feat/T70-process-identity)"
+    },
+    {
+      "at": "2026-11-30T12:30:18+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(tsc); 명령: npm run typecheck"
+    },
+    {
+      "at": "2026-11-30T12:31:00+09:00",
+      "event": "작업 T72 검증(codex:review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-30T12:31:07+09:00",
+      "event": "자동 승인 실행: merge_main(PR#69)"
+    },
+    {
+      "at": "2026-11-30T12:31:07+09:00",
+      "event": "작업 T72 변경: status=done, pr=69, note=main 병합 3cf74df. 운영 미배포(000300, DB만)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T12:29:24+09:00"
+  "updated_at": "2026-11-30T12:31:07+09:00"
 }
