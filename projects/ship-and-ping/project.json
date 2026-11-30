@@ -2578,9 +2578,21 @@
       "status": "dispatched",
       "branch": "design/T75-redesign-mockups",
       "worktree": null,
-      "pr": null,
+      "pr": "71",
       "dispatch": "ctx_682121e8c1e9",
-      "note": "사용자 선택: 시안 A(2026-11-30, 'a로 해줘'). 레퍼런스 Envato Materialy 느낌. A로 나머지 화면 완성 중"
+      "note": "시안 A 완성(초안 PR #71, 매니저가 브라우저로 렌더 확인). 사용자 선택 A → T76 적용. 시안 PR은 T76과 함께 정리"
+    },
+    {
+      "id": "T76",
+      "title": "시안 A 실제 적용 — 왼쪽 메뉴·여러 페이지·글 정렬과 디자인 통일",
+      "agent": "claude",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": "feat/T76-redesign-a",
+      "worktree": null,
+      "pr": null,
+      "dispatch": "ctx_b83c6edf6561",
+      "note": "사용자: '적용해주는데 글이 있는 곳에 줄정렬이랑 글이랑 디자인들이 통일감 잇게 해줘'"
     }
   ],
   "history": [
@@ -5563,8 +5575,24 @@
     {
       "at": "2026-11-30T12:12:42+09:00",
       "event": "작업 T72 검증(codex:review): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-11-30T12:13:56+09:00",
+      "event": "자동 승인 실행: push(fix/T72-saturation-recovery)"
+    },
+    {
+      "at": "2026-11-30T12:15:34+09:00",
+      "event": "작업 추가 T76 (claude): 시안 A 실제 적용 — 왼쪽 메뉴·여러 페이지·글 정렬과 디자인 통일"
+    },
+    {
+      "at": "2026-11-30T12:16:04+09:00",
+      "event": "작업 T75 변경: pr=71, note=시안 A 완성(초안 PR #71, 매니저가 브라우저로 렌더 확인). 사용자 선택 A → T76 적용. 시안 PR은 T76과 함께 정리"
+    },
+    {
+      "at": "2026-11-30T12:16:07+09:00",
+      "event": "작업 T76 변경: status=dispatched, branch=feat/T76-redesign-a, dispatch=ctx_b83c6edf6561, note=사용자: '적용해주는데 글이 있는 곳에 줄정렬이랑 글이랑 디자인들이 통일감 잇게 해줘'"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T12:12:42+09:00"
+  "updated_at": "2026-11-30T12:16:07+09:00"
 }
