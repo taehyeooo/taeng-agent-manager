@@ -2592,7 +2592,7 @@
       "worktree": null,
       "pr": null,
       "dispatch": "ctx_b83c6edf6561",
-      "note": "사용자: '적용해주는데 글이 있는 곳에 줄정렬이랑 글이랑 디자인들이 통일감 잇게 해줘'"
+      "note": "사용자 추가: '말투는 통일 안해도돼 ux ui적으로 잘 봐줘 스킬들 쓰면서' → 말투 통일 제외, 스킬 사용(ui-ux-pro-max·frontend-design·impeccable·break-ui·mobile-native)"
     }
   ],
   "history": [
@@ -5591,8 +5591,16 @@
     {
       "at": "2026-11-30T12:16:07+09:00",
       "event": "작업 T76 변경: status=dispatched, branch=feat/T76-redesign-a, dispatch=ctx_b83c6edf6561, note=사용자: '적용해주는데 글이 있는 곳에 줄정렬이랑 글이랑 디자인들이 통일감 잇게 해줘'"
+    },
+    {
+      "at": "2026-11-30T12:16:50+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: cd web && ls node_modules 2>/dev/null | wc -l; (npm ci 2>&1 | tail -3)"
+    },
+    {
+      "at": "2026-11-30T12:16:56+09:00",
+      "event": "작업 T76 변경: note=사용자 추가: '말투는 통일 안해도돼 ux ui적으로 잘 봐줘 스킬들 쓰면서' → 말투 통일 제외, 스킬 사용(ui-ux-pro-max·frontend-design·impeccable·break-ui·mobile-native)"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T12:16:07+09:00"
+  "updated_at": "2026-11-30T12:16:56+09:00"
 }
