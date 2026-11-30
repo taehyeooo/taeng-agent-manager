@@ -1623,7 +1623,7 @@ class TrustLayerStateTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = self.tmp.name
         self.p = S.new_project("app", "app", "x", self.root)
-        S.add_task(self.p, "API", "codex")
+        S.add_task(self.p, "API", "codex", root=self.root)  # 레포의 config/agents.json 기한에 따라 결과가 바뀌지 않게
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -2877,6 +2877,16 @@ class AutoGatesTest(GuardTest):
         self.assertFalse(any(f["kind"] == "forbidden" for f in G.classify_command("cat config/guard.json", str(root), str(root))))
         self.assertFalse(any(f["kind"] == "forbidden" for f in G.classify_command("rm -rf src", str(root), str(root))))
 
+    def test_am_redact_runs_like_other_am_commands(self):
+        mgr = S.ROOT  # 상태 파일은 am으로만 고친다 — redact도 이 매니저 레포의 am이면 묻지 않는다
+        for agent in ("claude", "codex"):
+            for cmd in ("python -m am redact app someone@example.com", "python -m am redact app someone@example.com --dry-run",
+                        'python3 -m am redact app "someone@example.com" --mask "[가림]"'):
+                self.assertEqual(self.bash(cmd, cwd=mgr, agent=agent)[0], "allow", (agent, cmd))
+            self.assertNotEqual(self.bash("python -m am redact app someone@example.com", agent=agent)[0], "allow")  # 작업 폴더의 am
+        # 상태 파일 직접 편집 금지는 그대로
+        self.assertNotEqual(self.tool("Edit", Path(self.root) / "projects" / "app" / "project.json", cwd=self.root)[0], "allow")
+
     def test_am_approve_for_listed_gate_needs_no_prompt(self):
         self.config({"auto_gates": self.ALL_BUT_DEPLOY})
         mgr = S.ROOT  # python -m am은 이 매니저 레포의 am일 때만 (작업 폴더의 가짜 am 패키지는 안 됨)
@@ -2978,7 +2988,7 @@ class AutoGatesTest(GuardTest):
 
     def test_task_done_and_phases_use_auto_merge_and_spec(self):
         p = self.project()
-        S.add_task(p, "API", "codex")
+        S.add_task(p, "API", "codex", root=self.root)
         S.verify_task(p, "T1", "claude:reviewflow", "pass", "pass", "pass", root=self.root)
         S.update_task(p, "T1", root=self.root, status="review", pr="7")
         with self.assertRaises(S.StateError):
