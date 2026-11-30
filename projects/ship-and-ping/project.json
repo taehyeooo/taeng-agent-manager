@@ -827,6 +827,13 @@
       "ref": "pages-T71",
       "note": "사용자 채팅 승인 2026-11-30: T71 과부하 요청문 대시보드 배포",
       "at": "2026-11-30T11:44:17+09:00"
+    },
+    {
+      "gate": "push",
+      "ref": "design/T75-redesign-mockups",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-30T12:11:44+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2508,8 +2515,8 @@
         "review": "fail",
         "security": "pass",
         "by": "codex:review",
-        "summary": "PR #69 검수 불통과: 높음 5xx·중단 요청을 성공으로 셈(000300:39-40) → 성공 0건에도 해결. CI pass",
-        "at": "2026-11-30T11:54:22+09:00"
+        "summary": "2차 검수 불통과: 높음 구형(분 정보 없는) 성공이 섞이면 HTTP 500 한 건으로 거짓 해결(000300:31)",
+        "at": "2026-11-30T12:12:42+09:00"
       },
       "files": [
         "supabase/migrations/20261130000300_saturation_low_traffic_recovery.sql"
@@ -5548,8 +5555,16 @@
     {
       "at": "2026-11-30T12:11:34+09:00",
       "event": "작업 T72 변경: note=1차 수정 a4bff77 → Codex 2차 검수"
+    },
+    {
+      "at": "2026-11-30T12:11:44+09:00",
+      "event": "자동 승인 실행: push(design/T75-redesign-mockups)"
+    },
+    {
+      "at": "2026-11-30T12:12:42+09:00",
+      "event": "작업 T72 검증(codex:review): tests=pass, review=fail, security=pass"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T12:11:34+09:00"
+  "updated_at": "2026-11-30T12:12:42+09:00"
 }
