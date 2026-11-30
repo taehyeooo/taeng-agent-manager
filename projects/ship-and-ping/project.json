@@ -378,7 +378,7 @@
     },
     {
       "gate": "destructive_delete",
-      "ref": "supabase-auth-user-dony527-test",
+      "ref": "supabase-auth-user-[가림]-test",
       "note": "auto_gates — 오늘 만든 테스트 계정(앱 0개) 삭제, 사용자가 처음부터 가입해 보려고 2026-11-26 (auto_gates 사용자 설정)",
       "at": "2026-11-26T19:16:43+09:00",
       "auto": true
@@ -1606,7 +1606,7 @@
     },
     {
       "id": "T23",
-      "title": "나중: 도메인 구입·Resend 도메인 인증·발신 주소 변경(지금은 테스트 발신 onboarding@resend.dev, 수신 dony527@naver.com만)",
+      "title": "나중: 도메인 구입·Resend 도메인 인증·발신 주소 변경(지금은 테스트 발신 onboarding@resend.dev, 수신 [가림]@naver.com만)",
       "agent": "codex",
       "kind": "general",
       "status": "todo",
@@ -4118,7 +4118,7 @@
     },
     {
       "at": "2026-11-26T10:43:58+09:00",
-      "event": "작업 추가 T23 (codex, 자동): 나중: 도메인 구입·Resend 도메인 인증·발신 주소 변경(지금은 테스트 발신 onboarding@resend.dev, 수신 dony527@naver.com만)"
+      "event": "작업 추가 T23 (codex, 자동): 나중: 도메인 구입·Resend 도메인 인증·발신 주소 변경(지금은 테스트 발신 onboarding@resend.dev, 수신 [가림]@naver.com만)"
     },
     {
       "at": "2026-11-26T10:47:49+09:00",
@@ -4570,7 +4570,7 @@
     },
     {
       "at": "2026-11-26T19:16:43+09:00",
-      "event": "승인 기록: destructive_delete (supabase-auth-user-dony527-test) — auto_gates"
+      "event": "승인 기록: destructive_delete (supabase-auth-user-[가림]-test) — auto_gates"
     },
     {
       "at": "2026-11-26T19:39:30+09:00",
@@ -7467,8 +7467,12 @@
     {
       "at": "2026-12-01T00:49:34+09:00",
       "event": "작업 T88 변경: status=done, pr=81, note=병합 5fca0fd, worker·DB·pages 배포 12/01, 브라우저 시험 앱 404 급증 00:35 감지 → 00:42 해결 확인"
+    },
+    {
+      "at": "2026-12-01T01:04:45+09:00",
+      "event": "개인정보 가림: 4곳"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-12-01T00:49:34+09:00"
+  "updated_at": "2026-12-01T01:04:45+09:00"
 }
