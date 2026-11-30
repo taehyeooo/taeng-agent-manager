@@ -930,6 +930,12 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-30T15:26:19+09:00",
       "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "T78-T79",
+      "note": "사용자 채팅 승인 2026-11-30: DB 010500 + worker + pages",
+      "at": "2026-11-30T15:37:43+09:00"
     }
   ],
   "tasks": [
@@ -2775,7 +2781,7 @@
       "worktree": null,
       "pr": "74",
       "dispatch": "ctx_c5c3c5382c82",
-      "note": "병합. 운영 미배포(DB 010500 + pages)",
+      "note": "운영 배포 2026-11-30: DB 010500(T78), worker 7d1aeab(run 46367950676), pages 7d1aeab(run 46368318580). evaluate_silence 정상",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -2800,7 +2806,7 @@
       "worktree": null,
       "pr": "75",
       "dispatch": "ctx_af2c85142ddc",
-      "note": "병합. 매니저 캡처로 조사·도구 줄(PC·휴대폰·다크) 확인. 운영 미배포(worker 알림 조사 + pages)",
+      "note": "운영 배포 2026-11-30: DB 010500(T78), worker 7d1aeab(run 46367950676), pages 7d1aeab(run 46368318580). evaluate_silence 정상",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -6316,8 +6322,28 @@
     {
       "at": "2026-11-30T15:37:23+09:00",
       "event": "작업 T79 변경: status=done, pr=75"
+    },
+    {
+      "at": "2026-11-30T15:37:43+09:00",
+      "event": "승인 기록: deploy (T78-T79)"
+    },
+    {
+      "at": "2026-11-30T15:45:09+09:00",
+      "event": "자동 승인 실행: merge_main(PR#74)"
+    },
+    {
+      "at": "2026-11-30T15:45:09+09:00",
+      "event": "작업 T78 변경: note=운영 배포 2026-11-30: DB 010500(T78), worker 7d1aeab(run 46367950676), pages 7d1aeab(run 46368318580). evaluate_silence 정상"
+    },
+    {
+      "at": "2026-11-30T15:45:09+09:00",
+      "event": "자동 승인 실행: merge_main(PR#75)"
+    },
+    {
+      "at": "2026-11-30T15:45:09+09:00",
+      "event": "작업 T79 변경: note=운영 배포 2026-11-30: DB 010500(T78), worker 7d1aeab(run 46367950676), pages 7d1aeab(run 46368318580). evaluate_silence 정상"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T15:37:23+09:00"
+  "updated_at": "2026-11-30T15:45:09+09:00"
 }
