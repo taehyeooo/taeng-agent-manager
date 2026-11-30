@@ -943,6 +943,13 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-30T16:23:34+09:00",
       "auto": true
+    },
+    {
+      "gate": "push",
+      "ref": "design/T82-wordmark-icon",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-30T16:46:33+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2860,9 +2867,9 @@
       "status": "dispatched",
       "branch": "design/T82-wordmark-icon",
       "worktree": null,
-      "pr": null,
+      "pr": "77",
       "dispatch": "ctx_4c200c180859",
-      "note": ""
+      "note": "PR #77 CI 통과 → Fable 검수 ctx_8738d5dded87"
     }
   ],
   "history": [
@@ -6433,8 +6440,32 @@
     {
       "at": "2026-11-30T16:44:01+09:00",
       "event": "작업 T82 변경: status=dispatched, branch=design/T82-wordmark-icon, dispatch=ctx_4c200c180859"
+    },
+    {
+      "at": "2026-11-30T16:44:10+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(sips); 명령: sips -g pixelWidth -g pixelHeight [가림].png web/public/*.png; cat web/package.json; cat web/index.html; grep -rn \"sheep-1"
+    },
+    {
+      "at": "2026-11-30T16:44:26+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(sips), 자동 허용 목록에 없는 프로그램·스크립트 실행(xxd); 명령: grep -n \"sheep-\\|apple-touch\\|favicon\" web/sw.test.ts web/src/InstallGuide.tsx web/public/sw.js README.md web/README.md;"
+    },
+    {
+      "at": "2026-11-30T16:45:02+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(sips); 명령: sips -c 458 458 --cropOffset 54 27 [가림].png --out /[가림].png && sips -p [가림] 512 --padColor 22143B /[가림].png --out web/pu"
+    },
+    {
+      "at": "2026-11-30T16:45:51+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(xxd), 허용 목록 밖 테스트·빌드 실행; 명령: sed -n 846,849p docs/위임로그/김태형.md | cut -c1-200; tail -c 200 docs/위임로그/김태형.md | xxd | tail -2; cd web && npm ci --no-audi"
+    },
+    {
+      "at": "2026-11-30T16:46:33+09:00",
+      "event": "자동 승인 실행: push(design/T82-wordmark-icon)"
+    },
+    {
+      "at": "2026-11-30T16:48:40+09:00",
+      "event": "작업 T82 변경: pr=77, note=PR #77 CI 통과 → Fable 검수 ctx_8738d5dded87"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T16:44:01+09:00"
+  "updated_at": "2026-11-30T16:48:40+09:00"
 }
