@@ -1,3 +1,0 @@
-# T79 main 병합 충돌 해소 (같은 브랜치 fix/T79-josa-toolbar, PR #75, 머지 금지)
-
-너는 작업 에이전트(Claude Code)다. PR #75가 main(045901d, T78 병합)과 충돌한다. `origin/main`을 일반 병합하고 충돌을 푼다. 셸 변수·명령 치환·인터프리터 실행 대신 경로를 그대로 쓰고 Read·Write·Edit 도구를 사용하세요(sed -i·heredoc 금지, 커밋 메시지는 Write로 파일에 쓰고 `git commit -F <파일>`). 규칙: T78의 요청문·진단·데이터 로직(issue-prompt.ts·incident-diagnosis.ts·monitor-data.ts·마이그레이션)은 main 내용을 유지하고, T79의 조사 함수·도구 줄·알림 조사(josa.ts·MonitorToolbar·dashboard.css·worker/src/notify)는 PR 내용을 유지한다. 같은 줄을 둘 다 바꿨으면 두 변경을 모두 살린다(예: main 문구에 조사 함수 적용). 위임 로그 충돌은 양쪽 유지. 웹 테스트·린트·빌드 통과 → 일반 push → `gh pr checks 75` 전부 통과 → worker_done(충돌 파일과 처리 방법).
