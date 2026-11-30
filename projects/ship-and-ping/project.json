@@ -2428,7 +2428,20 @@
       "worktree": null,
       "pr": "66",
       "dispatch": "ctx_41ba15c11be2",
-      "note": "PR #66(60f927d) CI 통과 → 맥 Claude 교차 검수"
+      "note": "PR #66(60f927d) CI 통과 → 맥 Claude 교차 검수",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "pass",
+        "by": "claude:reviewflow",
+        "summary": "PR #66 검수 불통과: 높음 과부하 우선 판정이 kind 무관·peaks 사용(incident-diagnosis.ts:30-38) → failure 사건도 과부하로 바뀜. 중간 3(DB 반례, 요청량 급증 제목, 배포없음 onset 기준·commitRange 범위). 장소 요청문 자체는 좋음. CI pass",
+        "at": "2026-11-30T11:26:08+09:00"
+      },
+      "files": [
+        "web/src/incident-diagnosis.ts",
+        "web/src/issue-prompt.ts",
+        "web/src/Monitor.tsx"
+      ]
     }
   ],
   "history": [
@@ -5187,8 +5200,12 @@
     {
       "at": "2026-11-30T11:23:38+09:00",
       "event": "작업 T68 변경: note=probe 재배포 성공(run 46340275890, 02:21Z). 매분 호출은 로그 지연으로 아직 미확인 → 다음 확인 때 edge_logs claim_external_probes 확인"
+    },
+    {
+      "at": "2026-11-30T11:26:08+09:00",
+      "event": "작업 T71 검증(claude:reviewflow): tests=pass, review=fail, security=pass"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T11:23:38+09:00"
+  "updated_at": "2026-11-30T11:26:08+09:00"
 }
