@@ -963,6 +963,27 @@
       "ref": "pages-T82",
       "note": "사용자 채팅 승인 2026-11-30 '아이콘 바뀐거 배포해'",
       "at": "2026-11-30T16:52:48+09:00"
+    },
+    {
+      "gate": "push",
+      "ref": "fix/T83-no-baseline-slow",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-30T18:18:49+09:00",
+      "auto": true
+    },
+    {
+      "gate": "push",
+      "ref": "fix/T81-prompt-feedback",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-11-30T18:18:51+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#76",
+      "note": "사용자 '합쳐주고 나레이션 조금더 또렷하게 해줘' 2026-11-30 (auto_gates 사용자 설정)",
+      "at": "2026-11-30T18:25:00+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2853,12 +2874,24 @@
       "title": "발표 준비 — 슬라이드·대본(완료 초안)·시연 영상",
       "agent": "claude",
       "kind": "docs",
-      "status": "dispatched",
+      "status": "done",
       "branch": "docs/T80-demo-video",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T80-voice",
       "pr": "76",
       "dispatch": "ctx_dd9c2e49a496",
-      "note": "사용자: 합쳐줘 + 나레이션 더 또렷하게 → 소리 보정 후 병합"
+      "note": "병합 49014fe(squash). 영상 3판 75.3초+내레이션 보정",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_316a99e70312",
+        "summary": "PR #76: 산출물·qa 스크립트·기록만 변경(web/src·worker·supabase 0), web 테스트 3,234건·tsc·eslint 통과, CI docs/secrets/web pass, innerHTML 보안 검사 대응(DOMParser), 영상 75.3초 매니저 프레임 확인",
+        "at": "2026-11-30T18:25:00+09:00"
+      },
+      "files": [
+        "docs/presentation/demo/shipandping-demo.mp4",
+        "web/qa/t80-demo-video.mjs"
+      ]
     },
     {
       "id": "T81",
@@ -6642,8 +6675,100 @@
     {
       "at": "2026-11-30T18:12:45+09:00",
       "event": "작업 T83 변경: status=dispatched, branch=fix/T83-no-baseline-slow, worktree=/Users/gimtaehyeong/orca/workspaces/ship-and-ping-backend/ship-and-ping-T83, dispatch=ctx_d0b384a48b65, note=Fable 5.2, 기준선 없는 기능 임시 기준·절대 2초(DB 판정만)"
+    },
+    {
+      "at": "2026-11-30T18:13:45+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: grep -rn \"'server_errors'\\|server_errors\" supabase/migrations/*.sql | tail -6; cd web && npm ci 2>&1 | tail -3"
+    },
+    {
+      "at": "2026-11-30T18:14:26+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffprobe), 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: git status --short; ls -la [가림].mp4; ffprobe -v error -show_entries format=duration -of csv=p=0 [가림].mp4; ffmpeg -hide_b"
+    },
+    {
+      "at": "2026-11-30T18:14:29+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(ffmpeg); 명령: ffmpeg -hide_banner -nostats -i [가림].mp4 -af \"aselect='between(t,0.3,3.84)+between(t,6.3,11.28)+between(t,14.3,20.63)+be"
+    },
+    {
+      "at": "2026-11-30T18:14:40+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: npm --prefix web test -- src/trova-prompts.test.ts"
+    },
+    {
+      "at": "2026-11-30T18:15:54+09:00",
+      "event": "자동 승인 실행: push(docs/T80-demo-video)"
+    },
+    {
+      "at": "2026-11-30T18:16:37+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: npm --prefix web test -- --reporter=dot"
+    },
+    {
+      "at": "2026-11-30T18:16:45+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: npm --prefix web test -- -u --silent --reporter=dot 2>&1 | tail -40"
+    },
+    {
+      "at": "2026-11-30T18:16:53+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: git diff web/src/__snapshots__; cat [가림].test.ts.snap; npm --prefix web run typecheck 2>&1 | tail -15; npm --prefix web "
+    },
+    {
+      "at": "2026-11-30T18:17:16+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: npm --prefix web test -- -u --silent --reporter=dot 2>&1 | tail -9; npm --prefix web run typecheck 2>&1 | tail -5; npm -"
+    },
+    {
+      "at": "2026-11-30T18:18:01+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행; 명령: npm --prefix web test -- --silent --reporter=dot 2>&1 | tail -9; npm --prefix web run typecheck 2>&1 | tail -5; npm --pr"
+    },
+    {
+      "at": "2026-11-30T18:18:30+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(xxd); 명령: tail -c 3 docs/위임로그/김태형.md | xxd | tail -1"
+    },
+    {
+      "at": "2026-11-30T18:18:49+09:00",
+      "event": "자동 승인 실행: push(fix/T83-no-baseline-slow)"
+    },
+    {
+      "at": "2026-11-30T18:18:51+09:00",
+      "event": "자동 승인 실행: push(fix/T81-prompt-feedback)"
+    },
+    {
+      "at": "2026-11-30T18:19:04+09:00",
+      "event": "자동 승인 실행: push(fix/T81-prompt-feedback)"
+    },
+    {
+      "at": "2026-11-30T18:22:06+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(tsc), 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: cd /[가림] && npm ci 2>&1 | tail -3 && npm run typecheck 2>&1 | tail -5 && npm test 2>&1 | tail -8"
+    },
+    {
+      "at": "2026-11-30T18:22:16+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest); 명령: npm test 2>&1 | grep -n -E 'FAIL|AssertionError|Error:|✗|×' | head -20"
+    },
+    {
+      "at": "2026-11-30T18:22:45+09:00",
+      "event": "자동 승인 실행: push(fix/T83-no-baseline-slow)"
+    },
+    {
+      "at": "2026-11-30T18:23:04+09:00",
+      "event": "확인 없이 실행: 허용 목록 밖 테스트·빌드 실행, 자동 허용 목록에 없는 프로그램·스크립트 실행(vitest), 자동 허용 목록에 없는 프로그램·스크립트 실행(tsc), 자동 허용 목록에 없는 프로그램·스크립트 실행(eslint); 명령: npm test 2>&1 | grep -E 'Test Files|Tests ' ; npm run typecheck 2>&1 | tail -2; npm run lint 2>&1 | tail -3"
+    },
+    {
+      "at": "2026-11-30T18:23:16+09:00",
+      "event": "자동 승인 실행: push(docs/T80-demo-video)"
+    },
+    {
+      "at": "2026-11-30T18:25:00+09:00",
+      "event": "작업 T80 검증(claude:ctx_316a99e70312): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-30T18:25:00+09:00",
+      "event": "승인 기록: merge_main (PR#76) — auto_gates"
+    },
+    {
+      "at": "2026-11-30T18:25:52+09:00",
+      "event": "자동 승인 실행: merge_main(PR#76)"
+    },
+    {
+      "at": "2026-11-30T18:25:52+09:00",
+      "event": "작업 T80 변경: status=done, pr=76, note=병합 49014fe(squash). 영상 3판 75.3초+내레이션 보정"
     }
   ],
   "created_at": "2026-11-24T17:59:57+09:00",
-  "updated_at": "2026-11-30T18:12:45+09:00"
+  "updated_at": "2026-11-30T18:25:52+09:00"
 }
