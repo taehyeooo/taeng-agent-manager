@@ -1874,6 +1874,18 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-app/trova-app-T51",
       "pr": null,
       "dispatch": "ctx_bfb3e818b02e",
+      "note": "사용자 선택: 시안 B(요약 아래 사진 줄) 2026-12-01 \"B로 해줘\""
+    },
+    {
+      "id": "T52",
+      "title": "장소 상세 사진 줄 적용(시안 B): 세부 상태·크게 보기·원본 글",
+      "agent": "claude",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": "C:/Users/user/orca/workspaces/trova-app/trova-app-T52",
+      "pr": null,
+      "dispatch": "ctx_1a2b218b020c",
       "note": "자동 배정: design → claude (config/agents.json 선호)"
     }
   ],
@@ -3785,8 +3797,20 @@
     {
       "at": "2026-12-01T15:57:25+09:00",
       "event": "작업 T51 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-app/trova-app-T51, dispatch=ctx_bfb3e818b02e"
+    },
+    {
+      "at": "2026-12-01T16:28:50+09:00",
+      "event": "작업 T51 변경: note=사용자 선택: 시안 B(요약 아래 사진 줄) 2026-12-01 \"B로 해줘\""
+    },
+    {
+      "at": "2026-12-01T16:28:50+09:00",
+      "event": "작업 추가 T52 (claude, 자동): 장소 상세 사진 줄 적용(시안 B): 세부 상태·크게 보기·원본 글"
+    },
+    {
+      "at": "2026-12-01T16:31:15+09:00",
+      "event": "작업 T52 변경: status=dispatched, worktree=C:/Users/user/orca/workspaces/trova-app/trova-app-T52, dispatch=ctx_1a2b218b020c"
     }
   ],
   "created_at": "2026-11-18T10:29:41+09:00",
-  "updated_at": "2026-12-01T15:57:25+09:00"
+  "updated_at": "2026-12-01T16:31:15+09:00"
 }
