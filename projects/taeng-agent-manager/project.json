@@ -220,6 +220,20 @@
       "note": "auto_gates 사용자 설정 — 스레드 글 규칙 문서 (auto_gates 사용자 설정)",
       "at": "2026-11-25T18:07:08+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#36",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-01T23:46:50+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "36",
+      "note": "사용자 \"승인\" 2026-12-01 — 가드 개선 PR #36 (auto_gates 사용자 설정)",
+      "at": "2026-12-01T23:47:04+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -621,12 +635,25 @@
       "title": "가드: Orca 작업 폴더를 원래 레포로 인식·--tests 부분 테스트·로컬 파일 크롬 캡처 허용·사람 확인은 매니저 질문으로",
       "agent": "claude",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/taeng-agent-manager-T18",
-      "pr": null,
-      "dispatch": "ctx_d59f4f9c316f",
-      "note": "자동 배정: general → claude (config/agents.json 선호)"
+      "pr": "36",
+      "dispatch": "ctx_3f2918cb0f4e",
+      "note": "자동 배정: general → claude (config/agents.json 선호)",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_a8e4e7006bc8",
+        "summary": "PR36 재검수: 지난 5건 해결, 471 통과·CI 통과. 낮음1(맥·리눅스에서 윈도우 크롬 경로를 realpath 검사 없이 허용) — 머지 전 한 줄 수정 위임 ctx_3f2918cb0f4e, nit 3",
+        "at": "2026-12-01T22:52:25+09:00"
+      },
+      "files": [
+        "am/guard.py",
+        "AGENTS.md",
+        "tests/test_guard.py"
+      ]
     }
   ],
   "history": [
@@ -2453,10 +2480,66 @@
     {
       "at": "2026-12-01T21:54:04+09:00",
       "event": "승인된 작업 실행: push(taehyeooo/taeng-agent-manager-T18)"
+    },
+    {
+      "at": "2026-12-01T22:04:23+09:00",
+      "event": "작업 T18 변경: pr=36"
+    },
+    {
+      "at": "2026-12-01T22:18:07+09:00",
+      "event": "작업 T18 변경: dispatch=ctx_d59f4f9c316f"
+    },
+    {
+      "at": "2026-12-01T22:18:07+09:00",
+      "event": "작업 T18 검증(claude:ctx_00fba5575d49): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-12-01T22:18:15+09:00",
+      "event": "작업 T18 변경: dispatch=ctx_7febba1b6e3a"
+    },
+    {
+      "at": "2026-12-01T22:26:42+09:00",
+      "event": "승인된 작업 실행: push(taehyeooo/taeng-agent-manager-T18)"
+    },
+    {
+      "at": "2026-12-01T22:38:45+09:00",
+      "event": "승인된 작업 실행: push(taehyeooo/taeng-agent-manager-T18)"
+    },
+    {
+      "at": "2026-12-01T22:52:25+09:00",
+      "event": "작업 T18 변경: dispatch=ctx_7febba1b6e3a"
+    },
+    {
+      "at": "2026-12-01T22:52:25+09:00",
+      "event": "작업 T18 검증(claude:ctx_a8e4e7006bc8): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-01T22:52:25+09:00",
+      "event": "작업 T18 변경: dispatch=ctx_3f2918cb0f4e"
+    },
+    {
+      "at": "2026-12-01T22:55:57+09:00",
+      "event": "승인된 작업 실행: push(taehyeooo/taeng-agent-manager-T18)"
+    },
+    {
+      "at": "2026-12-01T23:46:50+09:00",
+      "event": "자동 승인 실행: merge_main(PR#36)"
+    },
+    {
+      "at": "2026-12-01T23:47:04+09:00",
+      "event": "승인 기록: merge_main (36) — auto_gates"
+    },
+    {
+      "at": "2026-12-01T23:47:04+09:00",
+      "event": "자동 승인 실행: merge_main(PR#36)"
+    },
+    {
+      "at": "2026-12-01T23:47:04+09:00",
+      "event": "작업 T18 변경: status=done"
     }
   ],
   "created_at": "2026-11-09T22:55:19+09:00",
-  "updated_at": "2026-12-01T21:54:04+09:00",
+  "updated_at": "2026-12-01T23:47:04+09:00",
   "requests": [
     {
       "gate": "push",
