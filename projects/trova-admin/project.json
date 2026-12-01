@@ -1,0 +1,18 @@
+{
+  "slug": "trova-admin",
+  "name": "Trova 관리자",
+  "idea": "트루바 로컬 전용 관리자 페이지: PostHog 지표(재방문율·체류 시간·기능별 사용량·퍼널)와 서버 관리자 통계를 한 화면에. 배포 없음, 키는 로컬 .env",
+  "phase": "planning",
+  "repo": null,
+  "test_cmd": null,
+  "approvals": [],
+  "tasks": [],
+  "history": [
+    {
+      "at": "2026-12-01T19:45:17+09:00",
+      "event": "프로젝트 생성 (planning)"
+    }
+  ],
+  "created_at": "2026-12-01T19:45:17+09:00",
+  "updated_at": "2026-12-01T19:45:17+09:00"
+}
