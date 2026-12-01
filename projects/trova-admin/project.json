@@ -38,7 +38,7 @@
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-admin/trova-admin-T1",
       "pr": null,
-      "dispatch": "ctx_4c4d79ea1a37",
+      "dispatch": "ctx_ff82c093c4d3",
       "note": "자동 배정: design → claude (config/agents.json 선호)"
     }
   ],
@@ -90,8 +90,12 @@
     {
       "at": "2026-12-01T19:53:17+09:00",
       "event": "작업 T1 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-admin/trova-admin-T1, dispatch=ctx_4c4d79ea1a37"
+    },
+    {
+      "at": "2026-12-01T21:42:37+09:00",
+      "event": "작업 T1 변경: dispatch=ctx_ff82c093c4d3"
     }
   ],
   "created_at": "2026-12-01T19:45:17+09:00",
-  "updated_at": "2026-12-01T19:53:17+09:00"
+  "updated_at": "2026-12-01T21:42:37+09:00"
 }

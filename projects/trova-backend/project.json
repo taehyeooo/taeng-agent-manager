@@ -1919,7 +1919,7 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T51-judge",
       "pr": "583",
       "dispatch": "ctx_175dda0df0cf",
-      "note": "운영 배포 위임 ctx_384644eba051 (deploy ref 583 사용자 승인)",
+      "note": "운영 배포 재시도 ctx_440adf313125(첫 시도는 확인 창에서 멈춰 꺼짐, 배포 안 됨)",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -4212,10 +4212,22 @@
     {
       "at": "2026-12-01T21:25:00+09:00",
       "event": "작업 T52 변경: status=review, note=검수 통과. 머지·배포는 v2 앱(PR #298) 스토어 빌드 직전 — main에 먼저 합치면 다른 배포에 섞여 나갈 수 있어 PR 열어 둠"
+    },
+    {
+      "at": "2026-12-01T21:42:33+09:00",
+      "event": "승인 요청: deploy (193.123.161.217)"
+    },
+    {
+      "at": "2026-12-01T21:42:37+09:00",
+      "event": "자동 승인 실행: merge_main(PR#583)"
+    },
+    {
+      "at": "2026-12-01T21:42:37+09:00",
+      "event": "작업 T51 변경: note=운영 배포 재시도 ctx_440adf313125(첫 시도는 확인 창에서 멈춰 꺼짐, 배포 안 됨)"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-01T21:25:00+09:00",
+  "updated_at": "2026-12-01T21:42:37+09:00",
   "requests": [
     {
       "gate": "push",
@@ -4328,6 +4340,14 @@
       "impact": "서비스가 실제로 바뀐다",
       "risk": "실제 사용자에게 바로 영향이 가고, 비용이 생길 수 있다",
       "at": "2026-12-01T20:10:21+09:00"
+    },
+    {
+      "gate": "deploy",
+      "ref": "193.123.161.217",
+      "cmd": "ssh -i ~/.ssh/oracle_buildlog_vm ubuntu@193.123.161.217 \"systemctl cat trova-backend | grep -iE 'EnvironmentFile|ExecStart'\"",
+      "impact": "서비스가 실제로 바뀐다",
+      "risk": "실제 사용자에게 바로 영향이 가고, 비용이 생길 수 있다",
+      "at": "2026-12-01T21:42:33+09:00"
     }
   ]
 }
