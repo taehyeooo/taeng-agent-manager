@@ -1887,6 +1887,18 @@
       "pr": "297",
       "dispatch": "ctx_1a2b218b020c",
       "note": "배포: expo-image(네이티브) 포함 — 다음 스토어 빌드에 같이 싣기(사용자 2026-12-01 \"다음 스토어 빌드에 같이 실어줘\"). OTA 단독 배포 금지"
+    },
+    {
+      "id": "T53",
+      "title": "PR297 교차 검수",
+      "agent": "claude",
+      "kind": "test",
+      "status": "todo",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": "자동 배정: test → claude (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -3813,8 +3825,16 @@
     {
       "at": "2026-12-01T17:59:32+09:00",
       "event": "작업 T52 변경: pr=297, note=배포: expo-image(네이티브) 포함 — 다음 스토어 빌드에 같이 싣기(사용자 2026-12-01 \"다음 스토어 빌드에 같이 실어줘\"). OTA 단독 배포 금지"
+    },
+    {
+      "at": "2026-12-01T18:41:05+09:00",
+      "event": "작업 추가 T53 (claude, 자동): PR297 교차 검수"
+    },
+    {
+      "at": "2026-12-01T18:41:05+09:00",
+      "event": "작업 T52 변경: status=dispatched"
     }
   ],
   "created_at": "2026-11-18T10:29:41+09:00",
-  "updated_at": "2026-12-01T17:59:32+09:00"
+  "updated_at": "2026-12-01T18:41:05+09:00"
 }
