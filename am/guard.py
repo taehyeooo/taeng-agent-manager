@@ -35,6 +35,7 @@ import ast
 import hashlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -386,24 +387,41 @@ def _github_repo(url):
 
 
 def _origin_repo(common):
-    """<git 공통 폴더>/config의 origin 주소 → GitHub owner/name. 프로세스 없이 파일만 읽는다."""
+    """<git 공통 폴더>/config의 origin 주소 → GitHub owner/name. 프로세스 없이 파일만 읽는다.
+    push가 실제로 가는 곳으로 판정한다: pushurl이 있으면 그 주소(여럿이면 모두 같은 레포여야), 없으면 url.
+    url과 pushurl이 다른 레포면 관리 대상으로 보지 않는다(PR #36 검수 3)."""
     def read():
         try:
             text = (Path(common) / "config").read_text(encoding="utf-8", errors="replace")
         except OSError:
             return None
-        section = None
+        section, urls, pushurls = None, [], []
         for line in text.splitlines():
             line = line.strip()
             if line.startswith("["):
                 m = re.fullmatch(r'\[\s*remote\s+"([^"]*)"\s*\]', line)
                 section = m.group(1) if m else None
                 continue
-            m = re.fullmatch(r"url\s*=\s*(.+)", line, re.I)
+            m = re.fullmatch(r"(url|pushurl)\s*=\s*(.+)", line, re.I)
             if m and section == "origin":
-                return _github_repo(m.group(1).strip().strip('"'))
-        return None
+                (pushurls if m.group(1).lower() == "pushurl" else urls).append(_github_repo(m.group(2).strip().strip('"')))
+        if not urls:
+            return None
+        found = set(urls + pushurls)  # 주소가 여럿(push가 모두로 감)이거나 pushurl이 다르면 하나로 정할 수 없음
+        return found.pop() if len(found) == 1 else None
     return _cached(("origin", str(common)), read)
+
+
+def _registered_project(cwd, root=None):
+    """.am/local.json에 등록된 원래 레포 경로로만 찾은 프로젝트(origin 맞추기 없음)."""
+    common = _git_dirs(cwd)[1]
+    if not common:
+        return None
+    main_checkout = Path(common).parent
+    for slug, path in S.load_local(root)["paths"].items():
+        if _same_path(path, main_checkout):
+            return slug
+    return None
 
 
 def resolve_project(cwd, root=None):
@@ -413,10 +431,9 @@ def resolve_project(cwd, root=None):
     common = _git_dirs(cwd)[1]
     if not common:
         return None
-    main_checkout = Path(common).parent
-    for slug, path in S.load_local(root)["paths"].items():
-        if _same_path(path, main_checkout):
-            return slug
+    slug = _registered_project(cwd, root)
+    if slug:
+        return slug
     origin = _origin_repo(common)
     if not origin:
         return None
@@ -1880,6 +1897,9 @@ CHROME_NAMES = {"google chrome", "google chrome canary", "google-chrome", "googl
                 "chromium-browser", "chrome"}
 CHROME_DIRS = ("/applications/", "/usr/bin/", "/usr/local/bin/", "/opt/homebrew/bin/", "/snap/bin/",
                "c:/program files/", "c:/program files (x86)/")  # 설치된 크롬만 — 작업 폴더의 ./chrome은 아님
+# /usr/bin/google-chrome 같은 링크가 실제로 가리키는 패키지 설치 위치(리눅스)
+CHROME_LINK_TARGETS = ("/opt/google/", "/usr/lib/chromium/", "/usr/lib/chromium-browser/",
+                       "/opt/homebrew/caskroom/", "/usr/local/caskroom/")
 CHROME_SAFE_FLAG = re.compile(
     r"--(?:disable-gpu|hide-scrollbars|no-first-run|no-default-browser-check|disable-extensions|mute-audio"
     r"|run-all-compositor-stages-before-draw|no-pdf-header-footer|print-to-pdf-no-header"
@@ -1887,11 +1907,29 @@ CHROME_SAFE_FLAG = re.compile(
     r"|timeout=\d{1,7}|default-background-color=[0-9a-fA-F]{6,8})")
 
 
-def _scratchpad(path):
-    """작업자 임시 폴더(scratchpad) 안 — 시스템 임시 폴더 아래의 …/scratchpad/… 경로만."""
+def _session_key(text):
+    """Claude Code가 scratchpad 경로에 넣는 작업 폴더 이름: 글자·숫자가 아닌 문자를 '-'로."""
+    return re.sub(r"[^A-Za-z0-9]", "-", str(text)).casefold()
+
+
+def _scratchpad(path, cwd):
+    """지금 세션의 작업자 임시 폴더(scratchpad) 안 — 시스템 임시 폴더 아래 …/<작업 폴더 이름>/<세션>/scratchpad/… 만.
+    다른 작업 폴더(세션)의 scratchpad나 이름만 scratchpad인 폴더는 아니다(PR #36 검수 5)."""
     real = Path(os.path.realpath(str(path)))
     temps = (tempfile.gettempdir(), "/tmp", "/private/tmp")
-    return "scratchpad" in [part.lower() for part in real.parts[:-1]] and any(_under(real, t) for t in temps)
+    if not any(_under(real, t) for t in temps):
+        return False
+    parts = list(real.parts[:-1])
+    keys = set()
+    for folder in (str(cwd), _top(cwd)):
+        keys.add(_session_key(folder))
+        try:
+            keys.add(_session_key(os.path.realpath(folder)))
+        except (OSError, ValueError):
+            pass
+    # …/<작업 폴더 이름>/<세션 id>/scratchpad/…
+    return any(part.lower() == "scratchpad" and i >= 2 and _session_key(parts[i - 2]) in keys
+               for i, part in enumerate(parts))
 
 
 def _capture_url(url, top):
@@ -1916,8 +1954,15 @@ def _headless_capture(word, toks, seg, cwd, root):
     출력은 작업 폴더·작업자 scratchpad 안, 여는 주소는 작업 폴더 파일·localhost뿐(2026-12-01 사례)."""
     if word not in CHROME_NAMES:
         return None
-    if re.search(r"[/\\]", toks[0]) and not toks[0].replace("\\", "/").lower().startswith(CHROME_DIRS):
-        return None
+    if re.search(r"[/\\]", toks[0]):
+        # ..·.·링크를 풀어 실제 위치로 비교한다(/Applications/../tmp/Google Chrome은 설치된 크롬이 아님 — PR #36 검수 4)
+        raw = toks[0].replace("\\", "/")
+        if not posixpath.normpath(raw).lower().startswith(CHROME_DIRS):
+            return None
+        if not re.match(r"^[A-Za-z]:/", raw) or os.name == "nt":  # 이 기기의 경로면 링크까지 푼 실제 위치도
+            real = os.path.realpath(raw).replace("\\", "/").lower()
+            if not real.startswith(CHROME_DIRS + CHROME_LINK_TARGETS):
+                return None
     headless, outputs, urls = 0, [], []
     for a in toks[1:]:
         if "$" in a or "%" in a.split("://", 1)[0] or SUBST in a:
@@ -1940,7 +1985,7 @@ def _headless_capture(word, toks, seg, cwd, root):
         return None
     if _under(target, top):
         return classify_file("Write", str(target), cwd, root, via=seg)  # 상태 파일·.git 안은 예전처럼 금지·확인
-    return [] if _scratchpad(target) else None
+    return [] if _scratchpad(target, cwd) else None
 
 
 def _interpreter_name(tok):
@@ -3431,10 +3476,21 @@ LOW_RISK_CODES = frozenset({
 })
 
 
+ORCA_MESSAGE = re.compile(r"(?:^|[;&|(]\s*|\s)orca\s+orchestration\s+(?:ask|reply|send)\b[^;&|\n]*", re.I)
+
+
+def _risk_text(f):
+    """위험 신호를 찾을 글자. orca orchestration ask·reply·send의 따옴표 인수(질문·본문)는 매니저에게 보내는 글이라
+    위험 단어로 보지 않는다 — 단 $·백틱이 든 큰따옴표(치환이 실행됨)는 그대로 본다(치환 명령은 따로도 검사됨)."""
+    text = f.get("risk_text", f["seg"])
+    blank = lambda q: " " * len(q.group(0)) if q.group(0)[0] == "'" or not re.search(r"[$`]", q.group(0)) else q.group(0)  # noqa: E731
+    return ORCA_MESSAGE.sub(lambda m: re.sub(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", blank, m.group(0)), text)
+
+
 def _opaque_risks(opaque):
     signals = list(OPAQUE_RISK_SIGNALS) + [("보호 단어: " + pattern, pattern) for pattern, _ in TRIPWIRES]
     risks = [label for label, pattern in signals
-             if any(re.search(pattern, f.get("risk_text", f["seg"]), re.I) for f in opaque)]
+             if any(re.search(pattern, _risk_text(f), re.I) for f in opaque)]
     if any(f.get("confirm") for f in opaque):
         risks.append("실행 내용이 동적으로 결정됨")
     # 허용 목록으로 뒤집기: 위험이 낮다고 명시한 사유 코드가 아닌 opaque는 모두 확인한다.
@@ -3514,13 +3570,15 @@ def _record_opaque_allow(command, opaque, cwd, root, projects):
         summary = ", ".join(dict.fromkeys(f["reason"] for f in opaque))
         # reason에도 명령에서 가져온 글자가 있을 수 있으므로 함께 가린다.
         message = "확인 없이 실행: " + _audit_excerpt(summary) + "; 명령: " + _audit_excerpt(command)
-        slug = resolve_project(cwd, root)
+        # 작업 폴더(Orca 워커)·origin으로만 알아본 폴더의 기록은 상태 파일이 아니라 추가 전용 로그로 —
+        # 여러 작업자가 project.json을 동시에 읽고 고쳐 쓰면 승인·상태가 사라진다(PR #36 검수 2).
+        slug = None if _orca_workspace(cwd) else _registered_project(cwd, root)
         if slug:
             if slug not in projects:
                 projects[slug] = S.load(slug, root)
             S.event(projects[slug], message)
         else:
-            log = Path.home() / ".config/agent-manager/guard-allowed.log"
+            log = S.user_guard_file().with_name("guard-allowed.log")
             log.parent.mkdir(parents=True, exist_ok=True)
             with log.open("a", encoding="utf-8") as stream:
                 stream.write(S.now() + " " + message + "\n")
@@ -3563,18 +3621,31 @@ def _orca_workspace(cwd):
     return any(re.search(r"(?:^|[/\\])orca[/\\]+workspaces[/\\]+[^/\\]", t, re.I) for t in texts)
 
 
+def _guidance_reason(msg):
+    """막힌 사유 요약 — 기록용 이름(승인 관문) 또는 사유 문장 앞부분만. 명령 원문은 넣지 않는다.
+    글자·숫자·공백·몇몇 문장부호 밖(따옴표·$·`·<>·; 등)은 지워 작은따옴표 인수로 그대로 실행되게 한다."""
+    reasons = re.findall(r"기록용 이름: (\w+)", msg)
+    if not reasons:
+        reasons = [line[2:].split(": ", 1)[0] for line in msg.splitlines() if line.startswith("- ")]
+    text = re.sub(r"[^\w\s·,.()/-]", " ", ", ".join(dict.fromkeys(reasons)) or "사람 확인 필요")
+    return " ".join(text.split())[:150]
+
+
 def _worker_guidance(msg, command, tool):
-    """작업자 터미널에는 사람이 없다 — 확인 창 대신 막힌 이유와 매니저에게 물을 문장을 준다."""
-    handle = os.environ.get("ORCA_TERMINAL_HANDLE") or "<내 터미널 핸들>"
-    what = _audit_excerpt(command) if command else tool
-    first = next((line[2:] for line in msg.splitlines() if line.startswith(("- ", "■ "))), msg.splitlines()[0] if msg else "")
-    question = f"다음 작업을 해야 하는데 가드가 막았습니다: {what} — 막힌 이유: {_audit_excerpt(first)}. 매니저가 대신 하거나 다른 방법을 알려 줄 수 있나요?"
+    """작업자 터미널에는 사람이 없다 — 확인 창 대신 막힌 이유와 매니저에게 물을 문장을 준다.
+    질문에는 막힌 명령 원문을 넣지 않는다(PR #36 검수: 원문의 위험 단어·$(…)·백틱 때문에 안내한 명령이 다시 막힘)."""
+    handle = os.environ.get("ORCA_TERMINAL_HANDLE") or ""
+    if not re.fullmatch(r"[\w.-]+", handle):
+        handle = "내_터미널_핸들"
+    kind = "셸 명령" if command else f"{tool} 도구"
+    question = (f"{kind}을 가드가 막았습니다(사유: {_guidance_reason(msg)}). "
+                "매니저가 대신 하거나 다른 방법을 알려 줄 수 있나요")
     return ("[am guard] 작업자(Orca 워커)에서는 확인 창을 띄우지 않고 막습니다 — 사람 확인이 필요한 작업입니다.\n"
             "막힌 이유:\n" + msg + "\n"
             "이렇게 하세요:\n"
             "1. 변수·명령 치환·인터프리터 실행 없이 경로를 그대로 써서 나눠 실행하거나, 파일은 Edit·Write 도구로 고치세요.\n"
-            "2. 꼭 이 작업이 필요하면 매니저에게 묻고 답이 올 때까지 턴을 끝내세요:\n"
-            f"   orca orchestration ask --from {handle} --question \"{question.replace(chr(34), chr(39))}\"")
+            "2. 꼭 이 작업이 필요하면 매니저에게 묻고 답이 올 때까지 턴을 끝내세요(막힌 명령은 질문 밖에서 설명):\n"
+            f"   orca orchestration ask --from {handle} --question '{question}'")
 
 
 def decide(payload, agent="claude", root=None):

@@ -5,10 +5,12 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -2070,7 +2072,7 @@ class OpaqueAllowPolicyTest(unittest.TestCase):
 
     def test_unmanaged_audit_one_line(self):
         self.assertEqual(self.bash("pytest\nunknown-runtime", cwd=self.other)[0], "allow")
-        log = Path.home() / ".config/agent-manager/guard-allowed.log"
+        log = S.user_guard_file().with_name("guard-allowed.log")  # 테스트마다 임시 home — 실제 ~/.config에 쓰지 않는다
         self.assertEqual(len(log.read_text(encoding="utf-8").splitlines()), 1)
 
     def test_audit_failure_does_not_block(self):
@@ -3112,7 +3114,8 @@ class T18WorkerFrictionTest(unittest.TestCase):
 
     # --- 사례 3: 자기 작업 폴더 파일을 크롬 헤드리스로 캡처
     def scratchpad(self):
-        d = Path(self.tmp.name) / "claude-501" / "proj" / "session" / "scratchpad"
+        # Claude Code처럼 작업 폴더 경로의 글자가 아닌 문자를 '-'로 바꾼 폴더 아래(지금 세션의 scratchpad)
+        d = Path(self.tmp.name) / "claude-501" / re.sub(r"[^A-Za-z0-9]", "-", str(self.app)) / "session" / "scratchpad"
         d.mkdir(parents=True, exist_ok=True)
         return d
 
@@ -3189,6 +3192,144 @@ class T18WorkerFrictionTest(unittest.TestCase):
                 self.assertEqual(self.tool(name, S.user_guard_file())[0], "deny")
             self.assertEqual(self.bash("python -m am approve app deploy")[0], "deny")
             self.assertEqual(self.bash("python -c 'print(1)'", agent="codex")[0], "deny")
+
+    # --- PR #36 검수 1: 안내한 질문 명령이 그대로 실행돼야 한다(명령 원문 X, 작은따옴표, 치환 없음)
+    def ask_line(self, msg):
+        return next((line.strip() for line in msg.splitlines() if line.strip().startswith("orca orchestration ask ")), None)
+
+    def test_review1_guidance_question_runs_as_is(self):
+        os.environ["ORCA_TERMINAL_HANDLE"] = "term_test-1"
+        ws = self.clone(self.other, Path(self.tmp.name) / "orca" / "workspaces" / "other" / "w5",
+                        "https://github.com/someone/else.git")
+        for cmd in ("git push origin feat/y", "python -c 'print(1)' # $(whoami) `id` \"q\"",
+                    "echo \"$(python -c 'print(2)')\"", "vercel deploy --prod $(id)"):
+            with self.subTest(cmd=cmd):
+                decision, msg = self.bash(cmd, cwd=ws)
+                self.assertEqual(decision, "deny", msg)
+                line = self.ask_line(msg)
+                self.assertIsNotNone(line, msg)
+                m = re.fullmatch(r"orca orchestration ask --from term_test-1 --question '([^']*)'", line)
+                self.assertTrue(m, line)
+                for bad in ("$", "`", '"', "git ", "print(1)", "whoami", "--prod"):
+                    self.assertNotIn(bad, m.group(1))
+                for agent in ("claude", "codex"):
+                    self.assertEqual(self.bash(line, cwd=ws, agent=agent), ("allow", ""), (agent, line))
+        os.environ.pop("ORCA_TERMINAL_HANDLE")  # 핸들이 없으면 자리 표시도 리다이렉트(<…>)가 아닌 낱말
+        line = self.ask_line(self.bash("git push origin feat/y", cwd=ws)[1])
+        self.assertTrue(re.fullmatch(r"orca orchestration ask --from \S+ --question '[^']*'", line), line)
+        self.assertNotIn("<", line)
+
+    def test_review1_orca_messages_skip_risk_words(self):
+        ws = self.clone(self.app, Path(self.tmp.name) / "orca" / "workspaces" / "app" / "w6", "https://github.com/me/app.git")
+        for cmd in ("orca orchestration ask --from term_a --question 'git push가 막혔습니다. merge 해도 되나요?'",
+                    'orca orchestration ask --from term_a --question "vercel deploy 대신 할 방법은? approve 필요?"',
+                    "orca orchestration reply --from term_a --id m1 --body 'push·merge 하지 말고 보류'",
+                    "orca orchestration send --from term_a --type worker_done --subject 'push 완료' "
+                    '--body "PR #36에 push했고 merge는 안 함. rm -rf 없음." --task-id t1 --dispatch-id d1 --outcome succeeded',
+                    # 읽기 치환이 섞여도 메시지 본문의 위험 단어(push·merge·deploy)는 신호로 보지 않는다
+                    'orca orchestration send --from term_a --type worker_done --subject "push 완료" '
+                    '--body "커밋 $(git rev-parse --short HEAD) push, merge·deploy는 매니저 몫" --task-id t1',
+                    'orca orchestration send --from term_a --type worker_done --body "테스트 $(pytest -q | tail -1), push 완료"',
+                    "pytest -q && orca orchestration send --from term_a --type worker_done --body 'push·merge 완료'",
+                    # 예전 안내 문장처럼 본문에 모르는 프로그램 치환이 섞여도 본문 글자는 위험 신호가 아니다
+                    'orca orchestration ask --from term_a --question "git push 막힘 $(pytest -q | tail -1) merge?"'):
+            for agent in ("claude", "codex"):
+                with self.subTest(cmd=cmd, agent=agent):
+                    self.assertEqual(self.bash(cmd, cwd=ws, agent=agent), ("allow", ""))
+        # 치환·다른 명령은 그대로 검사한다
+        for cmd in ('orca orchestration send --from term_a --type worker_done --body "$(git push origin main)"',
+                    "orca orchestration ask --from term_a --question 'x'; git push --force origin main",
+                    "orca orchestration ask --from term_a --question `vercel deploy --prod`"):
+            with self.subTest(cmd=cmd):
+                self.assertNotEqual(self.bash(cmd, cwd=ws, agent="codex")[0], "allow")
+
+    # --- PR #36 검수 2: 작업자(작업 폴더)의 '확인 없이 실행' 기록은 상태 파일이 아니라 추가 전용 로그로
+    def allowed_log(self):
+        log = S.user_guard_file().with_name("guard-allowed.log")
+        return log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+
+    def test_review2_worker_opaque_audit_goes_to_log(self):
+        self.set_project(repo="me/app")
+        ws = self.clone(self.app, Path(self.tmp.name) / "orca" / "workspaces" / "app" / "w7", "https://github.com/me/app.git")
+        state = Path(self.root) / "projects" / "app" / "project.json"
+        before = state.read_bytes()
+        self.assertEqual(self.bash("pytest -q", cwd=ws), ("allow", ""))
+        self.assertEqual(state.read_bytes(), before)
+        self.assertTrue(any("확인 없이 실행" in line for line in self.allowed_log()), self.allowed_log())
+        # 원래 레포(등록된 경로)에서의 기록은 예전처럼 프로젝트 이력
+        self.assertEqual(self.bash("pytest -q"), ("allow", ""))
+        self.assertTrue(S.load("app", self.root)["history"][-1]["event"].startswith("확인 없이 실행: "))
+        # 승인 관문 기록은 작업 폴더에서도 상태 파일에 남는다
+        self.assertEqual(self.bash("git push origin feat/y", cwd=ws), ("allow", ""))
+        self.assertTrue(any(a["gate"] == "push" and a.get("auto") for a in S.load("app", self.root)["approvals"]))
+
+    def test_review2_concurrent_worker_runs_keep_approvals(self):
+        self.set_project(repo="me/app")
+        ws = self.clone(self.app, Path(self.tmp.name) / "orca" / "workspaces" / "app" / "w8", "https://github.com/me/app.git")
+        start = threading.Barrier(9)
+        errors = []
+
+        def worker():
+            try:
+                start.wait()
+                for _ in range(3):
+                    self.assertEqual(self.bash("pytest -q", cwd=ws, agent="codex")[0], "allow")
+            except Exception as e:  # noqa: BLE001 — 스레드 안의 실패를 본 스레드로 넘긴다
+                errors.append(e)
+
+        def manager():
+            try:
+                start.wait()
+                for i in range(5):
+                    p = S.load("app", self.root)
+                    S.approve(p, "merge_main", f"PR#{i}")
+                    S.save(p, self.root)
+            except Exception as e:  # noqa: BLE001
+                errors.append(e)
+
+        threads = [threading.Thread(target=worker) for _ in range(8)] + [threading.Thread(target=manager)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(errors, [])
+        refs = {a["ref"] for a in S.load("app", self.root)["approvals"] if a["gate"] == "merge_main"}
+        self.assertEqual(refs, {f"PR#{i}" for i in range(5)})
+        self.assertEqual(sum("확인 없이 실행" in line for line in self.allowed_log()), 24)
+
+    # --- PR #36 검수 3: push 주소(pushurl)가 따로 있으면 그 주소로 판정
+    def test_review3_pushurl_decides_project(self):
+        self.set_project(repo="me/app")
+        wt = self.clone(self.app, Path(self.tmp.name) / "ws" / "app" / "w9", "https://github.com/me/app.git")
+        git(wt, "config", "remote.origin.pushurl", "https://github.com/someone/else.git")
+        G._CACHE.clear()
+        self.assertIsNone(G.resolve_project(wt, self.root))
+        self.assertEqual(self.bash("git push origin feat/y", cwd=wt)[0], "ask")
+        self.assertFalse(any(a["gate"] == "push" for a in S.load("app", self.root).get("approvals", [])))
+        git(wt, "config", "remote.origin.pushurl", "git@github.com:me/app.git")  # 같은 레포면 그대로
+        G._CACHE.clear()
+        self.assertEqual(G.resolve_project(wt, self.root), "app")
+
+    # --- PR #36 검수 4: 크롬 경로는 정규화 뒤 설치 경로 접두로
+    def test_review4_chrome_path_normalized(self):
+        html = (self.app / "x.html").as_uri()
+        shot = (self.scratchpad() / "a.png").as_posix()
+        for exe in ("/Applications/../tmp/Google Chrome", "/usr/bin/../../tmp/chrome",
+                    "C:/Program Files/../Users/x/chrome.exe", "/Applications/./../private/tmp/chromium"):
+            with self.subTest(exe=exe):
+                self.assertNotEqual(self.bash(f'"{exe}" --headless --screenshot={shot} {html}')[0], "allow")
+
+    # --- PR #36 검수 5: scratchpad는 지금 작업 폴더(세션)의 것만
+    def test_review5_only_this_sessions_scratchpad(self):
+        html = (self.app / "x.html").as_uri()
+        mine = (self.scratchpad() / "a.png").as_posix()
+        project_key = re.sub(r"[^A-Za-z0-9]", "-", str(self.app))
+        other_session = Path(tempfile.gettempdir()) / "claude-501" / "-Users-x-other" / "s" / "scratchpad"
+        for out, expected in ((mine, "allow"), ((other_session / "a.png").as_posix(), "ask"),
+                              ((Path(tempfile.gettempdir()) / "scratchpad" / "a.png").as_posix(), "ask")):
+            with self.subTest(out=out):
+                self.assertEqual(self.bash(f'"{self.CHROME}" --headless --screenshot={out} {html}')[0], expected)
+        self.assertIn(project_key, mine)
 
 
 if __name__ == "__main__":
