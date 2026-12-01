@@ -35,10 +35,13 @@ import ast
 import hashlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.parse
 from pathlib import Path
 
 if __package__ in (None, ""):  # run as a script from a hook
@@ -370,16 +373,76 @@ def _top(cwd):
     return _repo_top(cwd) or str(cwd)
 
 
-def resolve_project(cwd, root=None):
-    """cwd (any worktree) → slug, via the main checkout path registered in .am/local.json."""
+def _same_path(a, b):
+    """macOS·Windows 기본 파일 시스템은 대소문자를 구분하지 않는다(Windows는 normcase가 이미 소문자로 맞춤)."""
+    x, y = _norm(a), _norm(b)
+    return x == y or sys.platform == "darwin" and x.casefold() == y.casefold()
+
+
+def _github_repo(url):
+    """GitHub 원격 주소 → owner/name(소문자). github.com이 아닌 주소(비슷한 이름 포함)는 None."""
+    m = re.fullmatch(r"(?:(?:https?|ssh|git)://(?:[^@/\s]+@)?|[^@/\s:]+@)github\.com(?::\d+)?[:/]+([\w.-]+)/([\w.-]+?)(?:\.git)?/*",
+                     url.strip(), re.I)
+    return f"{m.group(1)}/{m.group(2)}".lower() if m else None
+
+
+def _origin_repo(common):
+    """<git 공통 폴더>/config의 origin 주소 → GitHub owner/name. 프로세스 없이 파일만 읽는다.
+    push가 실제로 가는 곳으로 판정한다: pushurl이 있으면 그 주소(여럿이면 모두 같은 레포여야), 없으면 url.
+    url과 pushurl이 다른 레포면 관리 대상으로 보지 않는다(PR #36 검수 3)."""
+    def read():
+        try:
+            text = (Path(common) / "config").read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return None
+        section, urls, pushurls = None, [], []
+        for line in text.splitlines():
+            line = line.strip()
+            if line.startswith("["):
+                m = re.fullmatch(r'\[\s*remote\s+"([^"]*)"\s*\]', line)
+                section = m.group(1) if m else None
+                continue
+            m = re.fullmatch(r"(url|pushurl)\s*=\s*(.+)", line, re.I)
+            if m and section == "origin":
+                (pushurls if m.group(1).lower() == "pushurl" else urls).append(_github_repo(m.group(2).strip().strip('"')))
+        if not urls:
+            return None
+        found = set(urls + pushurls)  # 주소가 여럿(push가 모두로 감)이거나 pushurl이 다르면 하나로 정할 수 없음
+        return found.pop() if len(found) == 1 else None
+    return _cached(("origin", str(common)), read)
+
+
+def _registered_project(cwd, root=None):
+    """.am/local.json에 등록된 원래 레포 경로로만 찾은 프로젝트(origin 맞추기 없음)."""
     common = _git_dirs(cwd)[1]
     if not common:
         return None
     main_checkout = Path(common).parent
     for slug, path in S.load_local(root)["paths"].items():
-        if _norm(path) == _norm(main_checkout):
+        if _same_path(path, main_checkout):
             return slug
     return None
+
+
+def resolve_project(cwd, root=None):
+    """cwd (any worktree) → slug, via the main checkout path registered in .am/local.json.
+    Orca 작업 폴더처럼 원래 레포가 이 기기에 등록돼 있지 않으면 origin 주소(GitHub owner/name)를
+    projects/*/project.json의 repo와 맞춘다(2026-12-01 사례: 작업 폴더의 push가 '관리 대상이 아닌 저장소'로 멈춤)."""
+    common = _git_dirs(cwd)[1]
+    if not common:
+        return None
+    slug = _registered_project(cwd, root)
+    if slug:
+        return slug
+    origin = _origin_repo(common)
+    if not origin:
+        return None
+    def by_origin():
+        for q in S.all_projects(root):
+            if (q.get("repo") or "").lower() == origin:
+                return q["slug"]
+        return None
+    return _cached(("origin-slug", origin, str(root)), by_origin)
 
 
 def _seen(tag, seg):
@@ -440,9 +503,15 @@ def extract_substitutions(cmd):
     return "".join(out), inner, False
 
 
+def _parameter_braces(cmd):
+    return {i for match in re.finditer(r"\$\{[A-Za-z_]\w*\}", cmd)
+            for i in (match.start() + 1, match.end() - 1)}
+
+
 def split_commands(cmd):
     """Split on ; | & { } ( ) and newlines that are outside quotes. `&` inside a redirection (2>&1, &>file, >&2) is not a separator."""
     out, cur, q = [], [], None
+    braces = _parameter_braces(cmd)
     for i, ch in enumerate(cmd):
         if q:
             cur.append(ch)
@@ -453,7 +522,7 @@ def split_commands(cmd):
             cur.append(ch)
         elif ch == "&" and ((i > 0 and cmd[i - 1] in "<>") or (i + 1 < len(cmd) and cmd[i + 1] == ">")):
             cur.append(ch)
-        elif cmd[i:i + 2] == "{}" or ch == "}" and i > 0 and cmd[i - 1] == "{":  # find -exec … {} placeholder
+        elif i in braces or cmd[i:i + 2] == "{}" or ch == "}" and i > 0 and cmd[i - 1] == "{":
             cur.append(ch)
         elif ch in ";|&\n{}()":
             out.append("".join(cur))
@@ -467,6 +536,7 @@ def split_commands(cmd):
 def piped_segments(cmd):
     """split_commands와 같은 구분 → 각 조각이 파이프(| 또는 |&, ||는 제외)로 표준 입력을 받는지."""
     flags, cur, seps, q = [], [], "", None
+    braces = _parameter_braces(cmd)
     for i, ch in enumerate(cmd):
         if q:
             cur.append(ch)
@@ -477,7 +547,7 @@ def piped_segments(cmd):
             cur.append(ch)
         elif ch == "&" and ((i > 0 and cmd[i - 1] in "<>") or (i + 1 < len(cmd) and cmd[i + 1] == ">")):
             cur.append(ch)
-        elif cmd[i:i + 2] == "{}" or ch == "}" and i > 0 and cmd[i - 1] == "{":
+        elif i in braces or cmd[i:i + 2] == "{}" or ch == "}" and i > 0 and cmd[i - 1] == "{":
             cur.append(ch)
         elif ch in ";|&\n{}()":
             if "".join(cur).strip():
@@ -786,7 +856,7 @@ def _build_allowed(toks, cwd):
         while i < len(args):
             a = args[i]
             if a in ("--rerun", "--rerun-tasks", "--no-daemon", "--console=plain", "--console=rich", "--console=auto",
-                     "--stacktrace", "--info", "--quiet", "-q", "--offline") or a.startswith("--warning-mode="):
+                     "--stacktrace", "--info", "-i", "--quiet", "-q", "--offline") or a.startswith("--warning-mode="):
                 pass
             elif a == "--tests" and i + 1 < len(args) and args[i + 1] and not args[i + 1].startswith("-"):
                 i += 1
@@ -828,6 +898,38 @@ def _build_allowed(toks, cwd):
     if word in POSIX_SHELLS:
         return bool(args and _clean_script(args[0], cwd, ".sh"))
     return False
+
+
+TEST_FILTER = re.compile(r"[\w.*-]+")  # --tests 뒤 테스트 이름 패턴(com.x.YTest, *Foo*)
+
+
+def _registered_test(toks, cwd, root):
+    """프로젝트에 등록된 test_cmd(예: ./gradlew test) 뒤에 --tests <패턴>·-i/--info·--no-daemon만 붙은 gradlew 실행
+    → 등록된 명령 토큰, 아니면 None. 같은 명령으로 보므로 테스트 이름 속 단어(push·merge…)를 위험 신호로 읽지 않는다."""
+    if not toks or _word(toks[0]) != "gradlew":
+        return None
+    top = _repo_top(cwd)
+    slug = resolve_project(cwd, root)
+    if not top or not slug or not _under(_abs(toks[0], cwd), top):
+        return None
+    try:
+        cmd = _cached(("project", slug, str(root)), lambda: S.load(slug, root)).get("test_cmd")
+    except Exception:  # 읽지 못하면 등록 명령이 없는 것과 같다(예전 판정)
+        return None
+    if not isinstance(cmd, str) or re.search(r"[;&|<>`$()\n\r]", cmd):
+        return None
+    base = tokens(cmd)
+    if not base or _word(base[0]) != "gradlew" or toks[1:len(base)] != base[1:]:
+        return None
+    rest, i = toks[len(base):], 0
+    while i < len(rest):
+        if rest[i] in ("-i", "--info", "--no-daemon"):
+            i += 1
+        elif rest[i] == "--tests" and i + 1 < len(rest) and TEST_FILTER.fullmatch(rest[i + 1]) and not rest[i + 1].startswith("-"):
+            i += 2
+        else:
+            return None
+    return [toks[0], *base[1:]]
 
 
 def _unittest_args(args, cwd):
@@ -1702,6 +1804,48 @@ def _plugin_script(path):
 # writes reports/usage locally; it neither posts comments nor runs repository code.
 REVIEWFLOW_COLLECT_SHA256 = "94d19778aacd8fddf391e3b612ead5b4ca633dcecac54bc94424e2630e836c1e"
 
+DESIGN_SEARCH_DIR = Path(".claude/plugins/cache/ui-ux-pro-max-skill/ui-ux-pro-max/2.15.0/.claude/skills/ui-ux-pro-max/scripts")
+DESIGN_SEARCH_HASHES = {
+    "search.py": "6b52ebb01480058cab145d3c2cb57880a529e522c0781cf8cd873fa55c9b9f1d",
+    "core.py": "caf92bdcf2579c9a7d6af4f53c54ee9d3c8f05472cfab77aaec38bef120ec63e",
+    "design_system.py": "043ed3f404214869ffbf4c8d529afc6c6ceddb211fa4726d67d7a03edf7265db",
+    "reasoning_contract.py": "b8bac1af82aa280d3e06f00aabaeac4337e632996b07fed874e2b6ee6e9c5913",
+    "preview.py": "2900f6b4307439c20083aa6a630332f9e8ac6fd95901bd703f75fa9a75b84fbb",
+}
+
+
+def _design_search(command):
+    """One direct command, literal argv only. argparse accepts abbreviated write options."""
+    if "search.py" not in command or not re.fullmatch(
+            r"""python3?(?:[ \t]+(?:[\w./:-]+|"[\w ./~:-]+"|'[\w ./~:-]+'))+""", command):
+        return False
+    _, script, *args = tokens(command)
+    folder = Path.home() / DESIGN_SEARCH_DIR
+    if Path(script) != folder / "search.py" or not args or args.pop(0).startswith("-"):
+        return False
+    values = dict.fromkeys(("--domain", "-d", "--stack", "-s"), r"[a-z][a-z0-9-]*")
+    values.update(dict.fromkeys(("--max-results", "-n"), r"[1-9]|1\d|20"))
+    values.update(dict.fromkeys(("--density", "--variance", "--motion"), r"[1-9]|10"))
+    values.update({"--format": "ascii|markdown", "-f": "ascii|markdown", "--tokens": "css|dtcg",
+                   "--project-name": r"[\w][\w .-]*", "-p": r"[\w][\w .-]*"})
+    while args:
+        option = args.pop(0)
+        if option in ("--design-system", "-ds", "--json", "--full"):
+            continue
+        if option not in values or not args or not re.fullmatch(values[option], args.pop(0)):
+            return False
+    try:
+        if folder.resolve() != Path.home().resolve() / DESIGN_SEARCH_DIR:
+            return False
+        # A new sibling module/package could shadow a standard-library import.
+        for entry in folder.iterdir():
+            if entry.name not in {*DESIGN_SEARCH_HASHES, "validate_data.py", "__pycache__", "tests"}:
+                return False
+        return all(not (folder / name).is_symlink() and hashlib.sha256((folder / name).read_bytes()).hexdigest() == digest
+                   for name, digest in DESIGN_SEARCH_HASHES.items())
+    except OSError:
+        return False
+
 
 def _reviewflow_collect(script, args, cwd):
     if not args or args[0] != "collect" or len(args) > 2:
@@ -1747,6 +1891,104 @@ def _deployment_script(script, args, seg, cwd, shell=False):
             return [_gated('deploy', seg, ref='plugin-script:' + plugin)]
     return [_finding('opaque', seg, reason='승인 대상으로 정할 수 없는 배포 스크립트(레포 밖·PATH·경로에 콜론) — 무엇이 실행될지 확인해야 함'),
             _gated('deploy', seg)]
+
+
+CHROME_NAMES = {"google chrome", "google chrome canary", "google-chrome", "google-chrome-stable", "chromium",
+                "chromium-browser", "chrome"}
+CHROME_DIRS = ("/applications/", "/usr/bin/", "/usr/local/bin/", "/opt/homebrew/bin/", "/snap/bin/",
+               "c:/program files/", "c:/program files (x86)/")  # 설치된 크롬만 — 작업 폴더의 ./chrome은 아님
+# /usr/bin/google-chrome 같은 링크가 실제로 가리키는 패키지 설치 위치(리눅스)
+CHROME_LINK_TARGETS = ("/opt/google/", "/usr/lib/chromium/", "/usr/lib/chromium-browser/",
+                       "/opt/homebrew/caskroom/", "/usr/local/caskroom/")
+CHROME_SAFE_FLAG = re.compile(
+    r"--(?:disable-gpu|hide-scrollbars|no-first-run|no-default-browser-check|disable-extensions|mute-audio"
+    r"|run-all-compositor-stages-before-draw|no-pdf-header-footer|print-to-pdf-no-header"
+    r"|window-size=\d{1,5},\d{1,5}|force-device-scale-factor=\d{1,2}(?:\.\d{1,3})?|virtual-time-budget=\d{1,7}"
+    r"|timeout=\d{1,7}|default-background-color=[0-9a-fA-F]{6,8})")
+
+
+def _session_key(text):
+    """Claude Code가 scratchpad 경로에 넣는 작업 폴더 이름: 글자·숫자가 아닌 문자를 '-'로."""
+    return re.sub(r"[^A-Za-z0-9]", "-", str(text)).casefold()
+
+
+def _scratchpad(path, cwd):
+    """같은 작업 폴더 이름의 작업자 임시 폴더(scratchpad) 안 — 시스템 임시 폴더 아래 …/<작업 폴더 이름>/<세션>/scratchpad/… 만.
+    작업 폴더 이름만 맞추고 세션 id는 보지 않는다. 다른 작업 폴더의 scratchpad나 이름만 scratchpad인 폴더는 아니다(PR #36 검수 5)."""
+    real = Path(os.path.realpath(str(path)))
+    temps = (tempfile.gettempdir(), "/tmp", "/private/tmp")
+    if not any(_under(real, t) for t in temps):
+        return False
+    parts = list(real.parts[:-1])
+    keys = set()
+    for folder in (str(cwd), _top(cwd)):
+        keys.add(_session_key(folder))
+        try:
+            keys.add(_session_key(os.path.realpath(folder)))
+        except (OSError, ValueError):
+            pass
+    # …/<작업 폴더 이름>/<세션 id>/scratchpad/…
+    return any(part.lower() == "scratchpad" and i >= 2 and _session_key(parts[i - 2]) in keys
+               for i, part in enumerate(parts))
+
+
+def _capture_url(url, top):
+    """크롬이 열어도 되는 주소: file://<작업 폴더 안> 또는 http(s)://localhost·127.0.0.1."""
+    try:
+        u = urllib.parse.urlsplit(url)
+        host = u.hostname
+    except ValueError:
+        return False
+    if u.scheme in ("http", "https"):
+        return host in ("localhost", "127.0.0.1") and not u.username and not u.password
+    if u.scheme == "file" and u.netloc in ("", "localhost"):
+        path = urllib.parse.unquote(u.path)
+        if re.match(r"^/[A-Za-z]:[/\\]", path):
+            path = path[1:]
+        return os.path.isabs(path) and _under(path, top)
+    return False
+
+
+def _headless_capture(word, toks, seg, cwd, root):
+    """설치된 크롬의 헤드리스 캡처(--screenshot·--print-to-pdf) → 출력 파일 쓰기 판정 목록. 그런 형태가 아니면 None.
+    출력은 작업 폴더·작업자 scratchpad 안, 여는 주소는 작업 폴더 파일·localhost뿐(2026-12-01 사례)."""
+    if word not in CHROME_NAMES:
+        return None
+    if re.search(r"[/\\]", toks[0]):
+        # ..·.·링크를 풀어 실제 위치로 비교한다(/Applications/../tmp/Google Chrome은 설치된 크롬이 아님 — PR #36 검수 4)
+        raw = toks[0].replace("\\", "/")
+        if not posixpath.normpath(raw).lower().startswith(CHROME_DIRS):
+            return None
+        # 지금 OS의 절대 경로만 — 맥·리눅스의 C:/Program Files/…, 윈도우의 /Applications/…는 작업 폴더 안
+        # 상대 경로로 풀려 작업자가 쓴 파일이 실행될 수 있다(PR #36 재검수 1). 그다음 링크까지 푼 실제 위치로 비교한다.
+        if bool(re.match(r"^[A-Za-z]:/", raw)) != (os.name == "nt"):
+            return None
+        real = os.path.realpath(raw).replace("\\", "/").lower()
+        if not real.startswith(CHROME_DIRS + CHROME_LINK_TARGETS):
+            return None
+    headless, outputs, urls = 0, [], []
+    for a in toks[1:]:
+        if "$" in a or "%" in a.split("://", 1)[0] or SUBST in a:
+            return None
+        if a in ("--headless", "--headless=new", "--headless=old"):
+            headless += 1
+        elif m := re.fullmatch(r"--(?:screenshot|print-to-pdf)=(.+)", a):
+            outputs.append(m.group(1))
+        elif CHROME_SAFE_FLAG.fullmatch(a):
+            pass
+        elif a.startswith("-"):
+            return None
+        else:
+            urls.append(a)
+    top = _repo_top(cwd)
+    if headless != 1 or len(outputs) != 1 or len(urls) != 1 or not top or not _capture_url(urls[0], top):
+        return None
+    target = _abs(outputs[0], cwd)
+    if _is_user_config(str(target), cwd):
+        return None
+    if _under(target, top):
+        return classify_file("Write", str(target), cwd, root, via=seg)  # 상태 파일·.git 안은 예전처럼 금지·확인
+    return [] if _scratchpad(target, cwd) else None
 
 
 def _interpreter_name(tok):
@@ -1841,7 +2083,7 @@ def _plain_script_run(word, args, toks, cwd, piped):
         and not any(CODE_INPUT_OPTION.match(a) for a in args[1:]) and _clean_script(args[0], cwd, None)
 
 
-def analyze(seg, cwd, root, depth=0, script_stdin=False, trusted=False, patch_body=None, piped=False):
+def analyze(seg, cwd, root, depth=0, script_stdin=False, trusted=False, patch_body=None, piped=False, design_search=False):
     """One simple command → findings. A program that no rule below explains is opaque (policy applied by decide).
     piped: the segment's standard input is the previous command's output (a | b) — an interpreter that reads
     its program from there runs code nobody can see beforehand."""
@@ -1944,7 +2186,7 @@ def analyze(seg, cwd, root, depth=0, script_stdin=False, trusted=False, patch_bo
     remote = _remote_deploy(word, args, seg, cwd, root)
     out.extend(remote)
     verdict = _script_run_verdict(word, args, toks, cwd) if word in INTERPRETERS else None
-    if word in INTERPRETERS and verdict is None:
+    if word in INTERPRETERS and verdict is None and not design_search:
         # 인터프리터는 '작업 폴더 안, 원격 main과 같은 스크립트 파일 하나 실행'(같은 언어 소스도 깨끗)으로 판명될 때만
         # 아래 기존 판정. 코드 옵션, 옵션 값 뒤 표준입력, 파일 인수 없음, 파이프 입력, 바뀐 형제 소스 등은 모두 확인.
         out.append(_finding("opaque", seg, confirm=True, verification=word == "awk",
@@ -2067,7 +2309,7 @@ def analyze(seg, cwd, root, depth=0, script_stdin=False, trusted=False, patch_bo
             reason = f"python -m {module}은 자동 허용 목록 밖(unittest만 허용)"
         elif python:
             # 스크립트 파일이 원격 main과 같아도 같은 레포의 .py가 바뀌었거나 새로 생겼으면 import로 바뀐 코드가 돈다
-            ok = script_stdin or _build_allowed(toks, cwd) and (script is None or _lang_tree_clean(word, cwd))
+            ok = design_search or script_stdin or _build_allowed(toks, cwd) and (script is None or _lang_tree_clean(word, cwd))
             reason = "추적·변경 여부를 확인하지 못한 Python 스크립트"
             blockers = None if ok or not args else _sibling_blockers(args[0], cwd)
             if blockers:
@@ -2088,7 +2330,11 @@ def analyze(seg, cwd, root, depth=0, script_stdin=False, trusted=False, patch_bo
     readonly = word in ("npm", "pnpm", "yarn", "bun") and _npm_readonly(args)  # before any git lookup
     allowed = not readonly and word in ("gradlew", "npm") and _build_allowed(toks, cwd)
     if (word == "gradlew" or word in ("npm", "pnpm", "yarn", "bun") and not readonly) and not allowed:
-        out.append(_finding("opaque", seg, reason="허용 목록 밖 테스트·빌드 실행", code="unlisted_build"))
+        f = _finding("opaque", seg, reason="허용 목록 밖 테스트·빌드 실행", code="unlisted_build")
+        registered = _registered_test(toks, cwd, root)
+        if registered:  # 등록된 테스트 명령의 부분 실행: 위험 신호는 등록된 명령 글자로만 본다
+            f["risk_text"] = " ".join(registered)
+        out.append(f)
     if readonly or allowed:
         out.append(_seen("build", seg))
     if word == "npm":
@@ -2170,8 +2416,12 @@ def analyze(seg, cwd, root, depth=0, script_stdin=False, trusted=False, patch_bo
         out.append(_gated("credentials", seg))
     # default ask: only known commands, the analysed launchers above, an allowlisted runner, or a gated command
     # (the approval is the check) run without a person
+    capture = None if trusted else _headless_capture(word, toks, seg, cwd, root)
+    if capture is not None:
+        out += capture
+        out.append(_seen("capture", seg))
     explained = word in KNOWN or word in SHELLS or word in SCRIPTERS or word in ("npm", "pnpm", "yarn", "bun", "gradlew") \
-        or ctx.get("built") or any(f["kind"] in ("gated", "forbidden", "approve") for f in out)
+        or ctx.get("built") or capture is not None or any(f["kind"] in ("gated", "forbidden", "approve") for f in out)
     if not explained and not trusted:
         # PATH의 프로그램(pytest·make …)만 낮은 위험 — 경로로 부른 로컬 파일(./x.sh)은 내용을 모르므로 확인
         local = re.search(r"[/\\]", toks[0]) is not None
@@ -2865,7 +3115,7 @@ def _distrust_content(findings, seg):
     return findings
 
 
-def classify_command(cmd, cwd, root=None, depth=0, trusted=False, untrusted=False):
+def classify_command(cmd, cwd, root=None, depth=0, trusted=False, untrusted=False, design_search=False):
     """untrusted: an enclosing command line also writes files, so content-based trust does not hold here."""
     out, stored = [], []
     if depth == 0:
@@ -2931,7 +3181,8 @@ def classify_command(cmd, cwd, root=None, depth=0, trusted=False, untrusted=Fals
                                     code="outside_cd" if readonly_after else None))
         if not trusted and _changes_env(words):
             out.append(_finding("opaque", seg, reason="같은 명령줄에서 환경 변수·셸 설정을 바꿈"))
-        found = analyze(seg, cwd, root, depth, trusted=trusted, piped=piped[index])
+        found = analyze(seg, cwd, root, depth, trusted=trusted, piped=piped[index],
+                        design_search=design_search and not compound and not inner)
         out += _distrust_content(found, seg) if distrust else found
     if depth == 0:
         out += tripwire(cmd, out)
@@ -3228,10 +3479,23 @@ LOW_RISK_CODES = frozenset({
 })
 
 
+# 명령 자리(조각의 첫 명령)의 orca orchestration ask·reply·send만 — `echo orca orchestration ask '…'`처럼
+# 다른 명령의 인수로 들어간 글자는 본문 제외 대상이 아니다(PR #36 재검수 3).
+ORCA_MESSAGE = re.compile(r"(?:^|[;&|(\n])\s*orca\s+orchestration\s+(?:ask|reply|send)\b[^;&|\n]*", re.I)
+
+
+def _risk_text(f):
+    """위험 신호를 찾을 글자. orca orchestration ask·reply·send의 따옴표 인수(질문·본문)는 매니저에게 보내는 글이라
+    위험 단어로 보지 않는다 — 단 $·백틱이 든 큰따옴표(치환이 실행됨)는 그대로 본다(치환 명령은 따로도 검사됨)."""
+    text = f.get("risk_text", f["seg"])
+    blank = lambda q: " " * len(q.group(0)) if q.group(0)[0] == "'" or not re.search(r"[$`]", q.group(0)) else q.group(0)  # noqa: E731
+    return ORCA_MESSAGE.sub(lambda m: re.sub(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", blank, m.group(0)), text)
+
+
 def _opaque_risks(opaque):
     signals = list(OPAQUE_RISK_SIGNALS) + [("보호 단어: " + pattern, pattern) for pattern, _ in TRIPWIRES]
     risks = [label for label, pattern in signals
-             if any(re.search(pattern, f["seg"], re.I) for f in opaque)]
+             if any(re.search(pattern, _risk_text(f), re.I) for f in opaque)]
     if any(f.get("confirm") for f in opaque):
         risks.append("실행 내용이 동적으로 결정됨")
     # 허용 목록으로 뒤집기: 위험이 낮다고 명시한 사유 코드가 아닌 opaque는 모두 확인한다.
@@ -3311,22 +3575,121 @@ def _record_opaque_allow(command, opaque, cwd, root, projects):
         summary = ", ".join(dict.fromkeys(f["reason"] for f in opaque))
         # reason에도 명령에서 가져온 글자가 있을 수 있으므로 함께 가린다.
         message = "확인 없이 실행: " + _audit_excerpt(summary) + "; 명령: " + _audit_excerpt(command)
-        slug = resolve_project(cwd, root)
+        # 작업 폴더(Orca 워커)·origin으로만 알아본 폴더의 기록은 상태 파일이 아니라 추가 전용 로그로 —
+        # 여러 작업자가 project.json을 동시에 읽고 고쳐 쓰면 승인·상태가 사라진다(PR #36 검수 2).
+        # 작업 폴더 밖에서 도는 Orca 워커(진행 중인 워커 터미널)도 같다 — 워커 확인은 느려서 상태 파일에 쓸 때만 본다.
+        slug = None if _orca_workspace(cwd) else _registered_project(cwd, root)
+        if slug and _orca_worker():
+            slug = None
         if slug:
             if slug not in projects:
                 projects[slug] = S.load(slug, root)
             S.event(projects[slug], message)
         else:
-            log = Path.home() / ".config/agent-manager/guard-allowed.log"
-            log.parent.mkdir(parents=True, exist_ok=True)
-            with log.open("a", encoding="utf-8") as stream:
-                stream.write(S.now() + " " + message + "\n")
+            _append_allowed_log(S.now() + " " + message + "\n")
     except Exception:
         pass
 
 
+def _append_allowed_log(line):
+    """guard-allowed.log에 한 줄 덧붙이기 — 여러 작업자(프로세스)가 동시에 써도 줄이 사라지지 않게.
+    POSIX는 O_APPEND 한 번의 write가 원자적이다. 윈도우 CRT의 추가 모드는 '끝으로 이동 후 쓰기'라 겹치면
+    한 줄을 덮어쓸 수 있어(CI에서 24줄 중 23줄) 첫 바이트를 잠근 뒤 쓴다."""
+    log = S.user_guard_file().with_name("guard-allowed.log")
+    log.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(log), os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o600)
+    try:
+        if os.name == "nt":
+            import msvcrt
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_LOCK, 1)  # 잠금은 다른 프로세스·핸들 사이에서도 걸린다(10초까지 재시도)
+            try:
+                os.lseek(fd, 0, os.SEEK_END)
+                os.write(fd, line.encode("utf-8"))
+            finally:
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        else:
+            os.write(fd, line.encode("utf-8"))
+    finally:
+        os.close(fd)
+
+
+def _orca_worker():
+    terminal = os.environ.get("ORCA_TERMINAL_HANDLE")
+    directory = Path(os.environ.get("ORCA_CLI_BIN_DIR", ""))
+    if not terminal or not directory.is_absolute():
+        return False
+    cli = directory / ("orca.cmd" if os.name == "nt" else "orca")
+    command = [str(cli), "orchestration", "worker-list", "--environment", "local", "--json", "--limit", "100"]
+    cursor = None
+    deadline = time.monotonic() + 2
+    try:
+        while (remaining := deadline - time.monotonic()) > 0:
+            page = json.loads(subprocess.check_output(command + (["--cursor", cursor] if cursor else []),
+                              cwd=directory, stderr=subprocess.DEVNULL, timeout=remaining, encoding="utf-8"))["result"]
+            if any(row.get("terminal") == terminal and row.get("outcome") == "in_progress"
+                   and row.get("liveness") == "live" and row.get("host", "local") == "local" for row in page["workers"]):
+                return True
+            next_cursor = page.get("nextCursor")
+            if not next_cursor or next_cursor == cursor or not re.fullmatch(r"[\w=+/.-]+", next_cursor):
+                return False
+            cursor = next_cursor
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+    return False
+
+
+def _orca_workspace(cwd):
+    """Orca 작업 폴더(…/orca/workspaces/<레포>/<이름>) 안 — 맥·윈도우 표기, 대소문자 무관."""
+    texts = {str(cwd)}
+    try:
+        texts.add(os.path.realpath(str(cwd)))
+    except (OSError, ValueError):
+        pass
+    return any(re.search(r"(?:^|[/\\])orca[/\\]+workspaces[/\\]+[^/\\]", t, re.I) for t in texts)
+
+
+def _guidance_reason(msg):
+    """막힌 사유 요약 — 기록용 이름(승인 관문) 또는 사유 문장 앞부분만. 명령 원문은 넣지 않는다.
+    글자·숫자·공백·몇몇 문장부호 밖(따옴표·$·`·<>·; 등)은 지워 작은따옴표 인수로 그대로 실행되게 한다."""
+    reasons = re.findall(r"기록용 이름: (\w+)", msg)
+    if not reasons:
+        reasons = [line[2:].split(": ", 1)[0] for line in msg.splitlines() if line.startswith("- ")]
+    text = re.sub(r"[^\w\s·,.()/-]", " ", ", ".join(dict.fromkeys(reasons)) or "사람 확인 필요")
+    return " ".join(text.split())[:150]
+
+
+def _worker_guidance(msg, command, tool):
+    """작업자 터미널에는 사람이 없다 — 확인 창 대신 막힌 이유와 매니저에게 물을 문장을 준다.
+    질문에는 막힌 명령 원문을 넣지 않는다(PR #36 검수: 원문의 위험 단어·$(…)·백틱 때문에 안내한 명령이 다시 막힘)."""
+    handle = os.environ.get("ORCA_TERMINAL_HANDLE") or ""
+    if not re.fullmatch(r"[\w.-]+", handle):
+        handle = "내_터미널_핸들"
+    kind = "셸 명령" if command else f"{tool} 도구"
+    question = (f"{kind}을 가드가 막았습니다(사유: {_guidance_reason(msg)}). "
+                "매니저가 대신 하거나 다른 방법을 알려 줄 수 있나요")
+    return ("[am guard] 작업자(Orca 워커)에서는 확인 창을 띄우지 않고 막습니다 — 사람 확인이 필요한 작업입니다.\n"
+            "막힌 이유:\n" + msg + "\n"
+            "이렇게 하세요:\n"
+            "1. 변수·명령 치환·인터프리터 실행 없이 경로를 그대로 써서 나눠 실행하거나, 파일은 Edit·Write 도구로 고치세요.\n"
+            "2. 꼭 이 작업이 필요하면 매니저에게 묻고 답이 올 때까지 턴을 끝내세요(막힌 명령은 질문 밖에서 설명):\n"
+            f"   orca orchestration ask --from {handle} --question '{question}'")
+
+
 def decide(payload, agent="claude", root=None):
-    """→ (decision, message). decision: allow | deny | ask"""
+    """→ (decision, message). decision: allow | deny | ask
+    Claude 작업자(Orca 워커)에서는 ask가 터미널 확인 창이 되어 사람 없이 멈추므로, 차단 + 매니저 문의 안내로 바꾼다.
+    매니저 세션의 확인 창, 금지·승인 관문 차단은 그대로다."""
+    decision, msg = _decide(payload, agent, root)
+    if decision == "ask" and agent == "claude":
+        tool, cmd, _path, _patch, cwd = extract(payload)
+        if _orca_workspace(cwd) or _orca_worker():
+            return "deny", _worker_guidance(msg, cmd, tool)
+    return decision, msg
+
+
+def _decide(payload, agent="claude", root=None):
     tool, cmd, path, patch, cwd = extract(payload)
     original_command = cmd
     findings = []
@@ -3337,7 +3700,7 @@ def decide(payload, agent="claude", root=None):
         drive = windows_drive_paths(cmd)
         cmd = bash_escapes(cmd)
     if cmd:
-        findings += classify_command(cmd, cwd, root)
+        findings += classify_command(cmd, cwd, root, design_search=tool == "Bash" and _design_search(original_command))
     if cmd and tool == "Bash" and drive != original_command:  # C:\…도 이스케이프로 깨지기 전 경로로 한 번 더(합친다)
         findings += [f for f in classify_command(bash_escapes(drive), cwd, root) if f not in findings]
     if path:
@@ -3345,20 +3708,22 @@ def decide(payload, agent="claude", root=None):
     if patch:
         findings += _patch_paths(patch, cwd, root)
     findings = [f for f in findings if f["kind"] != "seen"]
+    expanded = []
+    readonly = (tool == "Bash" and original_command and not path and not patch
+                and verification.readonly(original_command, cwd, _verification_cd, expanded))
+    if readonly:
+        for directory, stage in expanded:
+            findings.extend(f for f in classify_command(bash_escapes(stage), directory, root) if f["kind"] != "seen")
     # Keep every gate, forbidden operation and independent opaque finding. Only these
     # specific syntactic ambiguities can be resolved by the whole-line Bash grammar.
-    if (tool == "Bash" and original_command and not path and not patch
+    if (readonly
             and all(f["kind"] == "opaque" and (f.get("verification") or f.get("code") == "variable_args"
                     or f.get("code") == "unknown_program" and f["seg"] == "docker info >/dev/null 2>&1")
                     for f in findings)
-            and not re.search(r"\.env\b|\.pem\b|id_rsa|credentials|auth\.json|env:", original_command, re.I)
-            and verification.readonly(original_command, cwd, _verification_cd)):
+            and not re.search(r"\.env\b|\.pem\b|id_rsa|credentials|auth\.json|env:", original_command, re.I)):
         try:
             # Concurrent reviewers append independent records without rewriting project state.
-            log = S.user_guard_file().with_name("guard-allowed.log")
-            log.parent.mkdir(parents=True, exist_ok=True)
-            with log.open("a", encoding="utf-8") as stream:
-                stream.write(S.now() + " 읽기 전용 검증: " + _audit_excerpt(original_command) + "\n")
+            _append_allowed_log(S.now() + " 읽기 전용 검증: " + _audit_excerpt(original_command) + "\n")
         except OSError:
             pass
         return "allow", ""
@@ -3438,7 +3803,7 @@ def decide(payload, agent="claude", root=None):
         S.event(projects[f["slug"]], f"승인된 작업 실행: {f['gate']}" + (f"({f['ref']})" if f.get("ref") else ""))
     if not missing:
         if opaque and (tool in WRITE_TOOLS or not cmd or _opaque_policy(root) == "ask" or _opaque_risks(opaque)):
-            msg = "[am guard] 무엇이 실행될지 미리 확인할 수 없는 명령입니다 — 사람이 직접 판단해야 합니다\n" + \
+            msg ="[am guard] 무엇이 실행될지 미리 확인할 수 없는 명령입니다 — 사람이 직접 판단해야 합니다\n" + \
                   "\n".join(f"- {f['reason']}: {f['seg']}" for f in opaque) + "\n변수·치환·eval 없이 명령을 그대로 쓰면 자동으로 검사됩니다."
             return ("deny" if agent == "codex" else "ask"), msg
         if opaque:
