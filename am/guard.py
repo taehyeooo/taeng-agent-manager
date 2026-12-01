@@ -1913,8 +1913,8 @@ def _session_key(text):
 
 
 def _scratchpad(path, cwd):
-    """지금 세션의 작업자 임시 폴더(scratchpad) 안 — 시스템 임시 폴더 아래 …/<작업 폴더 이름>/<세션>/scratchpad/… 만.
-    다른 작업 폴더(세션)의 scratchpad나 이름만 scratchpad인 폴더는 아니다(PR #36 검수 5)."""
+    """같은 작업 폴더 이름의 작업자 임시 폴더(scratchpad) 안 — 시스템 임시 폴더 아래 …/<작업 폴더 이름>/<세션>/scratchpad/… 만.
+    작업 폴더 이름만 맞추고 세션 id는 보지 않는다. 다른 작업 폴더의 scratchpad나 이름만 scratchpad인 폴더는 아니다(PR #36 검수 5)."""
     real = Path(os.path.realpath(str(path)))
     temps = (tempfile.gettempdir(), "/tmp", "/private/tmp")
     if not any(_under(real, t) for t in temps):
@@ -1959,11 +1959,13 @@ def _headless_capture(word, toks, seg, cwd, root):
         raw = toks[0].replace("\\", "/")
         if not posixpath.normpath(raw).lower().startswith(CHROME_DIRS):
             return None
-        # 이 기기 표기의 경로면 링크까지 푼 실제 위치도(윈도우에서 /Applications/…를 풀면 C:\Applications\…가 됨)
-        if bool(re.match(r"^[A-Za-z]:/", raw)) == (os.name == "nt"):
-            real = os.path.realpath(raw).replace("\\", "/").lower()
-            if not real.startswith(CHROME_DIRS + CHROME_LINK_TARGETS):
-                return None
+        # 지금 OS의 절대 경로만 — 맥·리눅스의 C:/Program Files/…, 윈도우의 /Applications/…는 작업 폴더 안
+        # 상대 경로로 풀려 작업자가 쓴 파일이 실행될 수 있다(PR #36 재검수 1). 그다음 링크까지 푼 실제 위치로 비교한다.
+        if bool(re.match(r"^[A-Za-z]:/", raw)) != (os.name == "nt"):
+            return None
+        real = os.path.realpath(raw).replace("\\", "/").lower()
+        if not real.startswith(CHROME_DIRS + CHROME_LINK_TARGETS):
+            return None
     headless, outputs, urls = 0, [], []
     for a in toks[1:]:
         if "$" in a or "%" in a.split("://", 1)[0] or SUBST in a:
@@ -3477,7 +3479,9 @@ LOW_RISK_CODES = frozenset({
 })
 
 
-ORCA_MESSAGE = re.compile(r"(?:^|[;&|(]\s*|\s)orca\s+orchestration\s+(?:ask|reply|send)\b[^;&|\n]*", re.I)
+# 명령 자리(조각의 첫 명령)의 orca orchestration ask·reply·send만 — `echo orca orchestration ask '…'`처럼
+# 다른 명령의 인수로 들어간 글자는 본문 제외 대상이 아니다(PR #36 재검수 3).
+ORCA_MESSAGE = re.compile(r"(?:^|[;&|(\n])\s*orca\s+orchestration\s+(?:ask|reply|send)\b[^;&|\n]*", re.I)
 
 
 def _risk_text(f):
@@ -3573,7 +3577,10 @@ def _record_opaque_allow(command, opaque, cwd, root, projects):
         message = "확인 없이 실행: " + _audit_excerpt(summary) + "; 명령: " + _audit_excerpt(command)
         # 작업 폴더(Orca 워커)·origin으로만 알아본 폴더의 기록은 상태 파일이 아니라 추가 전용 로그로 —
         # 여러 작업자가 project.json을 동시에 읽고 고쳐 쓰면 승인·상태가 사라진다(PR #36 검수 2).
+        # 작업 폴더 밖에서 도는 Orca 워커(진행 중인 워커 터미널)도 같다 — 워커 확인은 느려서 상태 파일에 쓸 때만 본다.
         slug = None if _orca_workspace(cwd) else _registered_project(cwd, root)
+        if slug and _orca_worker():
+            slug = None
         if slug:
             if slug not in projects:
                 projects[slug] = S.load(slug, root)

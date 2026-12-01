@@ -3017,7 +3017,10 @@ class T18WorkerFrictionTest(unittest.TestCase):
     tearDown = GuardTest.tearDown
     bash = GuardTest.bash
     tool = GuardTest.tool
-    CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    WIN_CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe"
+    CHROME = WIN_CHROME if os.name == "nt" else MAC_CHROME  # 지금 OS 표기의 설치 경로
+    OTHER_OS_CHROME = MAC_CHROME if os.name == "nt" else WIN_CHROME
 
     def setUp(self):
         GuardTest.setUp(self)
@@ -3127,8 +3130,7 @@ class T18WorkerFrictionTest(unittest.TestCase):
         for cmd in (f'"{self.CHROME}" --headless=new --disable-gpu --window-size=390,844 --hide-scrollbars '
                     f'--screenshot="{shot}" "{html.as_uri()}"',
                     f'"{self.CHROME}" --headless --print-to-pdf="{(self.app / "out.pdf").as_posix()}" http://localhost:5173/',
-                    f'"C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --screenshot={shot} '
-                    "http://127.0.0.1:3000/a",
+                    f'"{self.CHROME}" --headless=new --screenshot={shot} http://127.0.0.1:3000/a',
                     f"google-chrome --headless --screenshot=shots/a.png {html.as_uri()}"):
             with self.subTest(cmd=cmd):
                 self.assertEqual(self.bash(cmd), ("allow", ""))
@@ -3242,6 +3244,12 @@ class T18WorkerFrictionTest(unittest.TestCase):
                     "orca orchestration ask --from term_a --question `vercel deploy --prod`"):
             with self.subTest(cmd=cmd):
                 self.assertNotEqual(self.bash(cmd, cwd=ws, agent="codex")[0], "allow")
+        # 재검수 3: 본문 제외는 명령 자리(조각의 첫 명령)의 orca만 — 다른 명령의 인수로 끼운 글자는 그대로 본다
+        self.assertNotEqual(self.bash("pytest -q --body 'vercel deploy --prod'", cwd=ws, agent="codex")[0], "allow")
+        for cmd in ("pytest -q orca orchestration send --body 'vercel deploy --prod'",
+                    "pytest -q && pytest orca orchestration ask --question 'vercel deploy --prod'"):
+            with self.subTest(cmd=cmd):
+                self.assertNotEqual(self.bash(cmd, cwd=ws, agent="codex")[0], "allow")
 
     # --- PR #36 검수 2: 작업자(작업 폴더)의 '확인 없이 실행' 기록은 상태 파일이 아니라 추가 전용 로그로
     def allowed_log(self):
@@ -3262,6 +3270,15 @@ class T18WorkerFrictionTest(unittest.TestCase):
         # 승인 관문 기록은 작업 폴더에서도 상태 파일에 남는다
         self.assertEqual(self.bash("git push origin feat/y", cwd=ws), ("allow", ""))
         self.assertTrue(any(a["gate"] == "push" and a.get("auto") for a in S.load("app", self.root)["approvals"]))
+
+    # 재검수 3: 작업 폴더 밖이라도 진행 중인 Orca 워커 터미널이면 기록은 로그로
+    def test_rereview3_live_worker_outside_workspace_logs(self):
+        state = Path(self.root) / "projects" / "app" / "project.json"
+        before = state.read_bytes()
+        with patch.object(G, "_orca_worker", return_value=True):
+            self.assertEqual(self.bash("pytest -q"), ("allow", ""))
+        self.assertEqual(state.read_bytes(), before)
+        self.assertTrue(any("확인 없이 실행" in line for line in self.allowed_log()), self.allowed_log())
 
     def test_review2_concurrent_worker_runs_keep_approvals(self):
         self.set_project(repo="me/app")
@@ -3318,6 +3335,22 @@ class T18WorkerFrictionTest(unittest.TestCase):
                     "C:/Program Files/../Users/x/chrome.exe", "/Applications/./../private/tmp/chromium"):
             with self.subTest(exe=exe):
                 self.assertNotEqual(self.bash(f'"{exe}" --headless --screenshot={shot} {html}')[0], "allow")
+
+    # --- PR #36 재검수 1: 다른 OS 표기의 크롬 경로는 작업 폴더 안 상대 경로로 풀리므로 거부
+    def test_rereview1_other_os_chrome_path_rejected(self):
+        html = (self.app / "x.html").as_uri()
+        shot = (self.scratchpad() / "a.png").as_posix()
+        planted = self.app / self.OTHER_OS_CHROME.lstrip("/").replace(":", "")  # 작업자가 Write로 심을 수 있는 자리
+        planted.parent.mkdir(parents=True, exist_ok=True)
+        planted.write_text("#!/bin/sh\necho x\n", encoding="utf-8")
+        for exe in (self.OTHER_OS_CHROME, "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe"
+                    if os.name != "nt" else "/usr/bin/google-chrome"):
+            with self.subTest(exe=exe):
+                self.assertNotEqual(self.bash(f'"{exe}" --headless --screenshot={shot} {html}')[0], "allow")
+                self.assertIsNone(G._headless_capture(G._word(exe), [exe, "--headless", f"--screenshot={shot}", html],
+                                                      "", str(self.app), self.root))
+        # 지금 OS 표기의 설치 경로는 그대로 허용
+        self.assertEqual(self.bash(f'"{self.CHROME}" --headless --screenshot={shot} {html}')[0], "allow")
 
     # --- PR #36 검수 5: scratchpad는 지금 작업 폴더(세션)의 것만
     def test_review5_only_this_sessions_scratchpad(self):
