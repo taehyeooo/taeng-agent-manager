@@ -1899,7 +1899,7 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T51-judge",
       "pr": "583",
       "dispatch": "ctx_175dda0df0cf",
-      "note": "실제 확인: 버그 수정 후 39/50곳·107장, 엉뚱 1/107(광장시장에 남대문 1장). 교차 검수 중",
+      "note": "수정 6685007: 지적 9건 반영(픽셀 상한·사진 사용자 하루 20·Gemini 몫 200·시간 제한·실패 시 기존 유지·내부 IP 거부·ADR·표 삭제). 재검수 ctx_286c6e6453c2",
       "verification": {
         "tests": "skip",
         "review": "fail",
@@ -4097,10 +4097,14 @@
     {
       "at": "2026-12-01T18:42:51+09:00",
       "event": "작업 T51 변경: dispatch=ctx_175dda0df0cf"
+    },
+    {
+      "at": "2026-12-01T19:19:22+09:00",
+      "event": "작업 T51 변경: dispatch=ctx_175dda0df0cf, note=수정 6685007: 지적 9건 반영(픽셀 상한·사진 사용자 하루 20·Gemini 몫 200·시간 제한·실패 시 기존 유지·내부 IP 거부·ADR·표 삭제). 재검수 ctx_286c6e6453c2"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-01T18:42:51+09:00",
+  "updated_at": "2026-12-01T19:19:22+09:00",
   "requests": [
     {
       "gate": "push",
