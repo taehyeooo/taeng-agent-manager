@@ -2445,10 +2445,18 @@
     {
       "at": "2026-12-01T21:42:37+09:00",
       "event": "작업 T18 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/taeng-agent-manager-T18, dispatch=ctx_d59f4f9c316f"
+    },
+    {
+      "at": "2026-12-01T21:53:39+09:00",
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(open); 명령: open \"/[가림].html\"; ls /[가림]/.design-tmp/admin-*.png"
+    },
+    {
+      "at": "2026-12-01T21:54:04+09:00",
+      "event": "승인된 작업 실행: push(taehyeooo/taeng-agent-manager-T18)"
     }
   ],
   "created_at": "2026-11-09T22:55:19+09:00",
-  "updated_at": "2026-12-01T21:42:37+09:00",
+  "updated_at": "2026-12-01T21:54:04+09:00",
   "requests": [
     {
       "gate": "push",
