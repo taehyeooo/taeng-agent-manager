@@ -1895,10 +1895,10 @@
       "agent": "claude",
       "kind": "general",
       "status": "dispatched",
-      "branch": null,
-      "worktree": "C:/Users/user/orca/workspaces/trova-backend/trova-backend-T51",
-      "pr": null,
-      "dispatch": "ctx_51f5e37d6f7d",
+      "branch": "feat/#582-place-photos",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T51-check",
+      "pr": "583",
+      "dispatch": "ctx_56001f01d1fe",
       "note": "자동 배정: general → claude (config/agents.json 선호)"
     }
   ],
@@ -4058,10 +4058,18 @@
     {
       "at": "2026-12-01T15:57:11+09:00",
       "event": "작업 T51 변경: status=dispatched, worktree=C:/Users/user/orca/workspaces/trova-backend/trova-backend-T51, dispatch=ctx_51f5e37d6f7d"
+    },
+    {
+      "at": "2026-12-01T17:07:45+09:00",
+      "event": "작업 T51 변경: branch=feat/#582-place-photos, pr=583"
+    },
+    {
+      "at": "2026-12-01T17:10:33+09:00",
+      "event": "작업 T51 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T51-check, dispatch=ctx_56001f01d1fe"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-01T15:57:11+09:00",
+  "updated_at": "2026-12-01T17:10:33+09:00",
   "requests": [
     {
       "gate": "push",
