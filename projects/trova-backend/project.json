@@ -840,6 +840,36 @@
       "ref": "limit-test-20261127",
       "note": "2026-11-27 사용자 한계 시험(3차) 지시: 요청 제한 끄고 재시작 → 시험 → 되돌리고 재시작, 서버가 죽으면 살리기",
       "at": "2026-11-27T23:12:05+09:00"
+    },
+    {
+      "gate": "deploy",
+      "ref": "sp-places-fix2-559",
+      "note": "2026-11-28 00:5x 사용자 '승인': #559+장소 목록 2차 수정 PR, 다른 Codex 검수 높음 0건일 때만 main 병합·운영 배포, 이후 200명 재시험(요청 제한 끄기·되돌리기 재시작 포함)",
+      "at": "2026-11-28T00:46:38+09:00"
+    },
+    {
+      "gate": "deploy",
+      "ref": "sp-slow3-562-559",
+      "note": "2026-11-28 11:4x 사용자 '승인': 쉽앤핑 개선 요청문 3차 수정 PR #562 + 앱 버전 PR #559 main 병합·운영 배포, 이후 200명 재시험(요청 제한 끄기·되돌리기 재시작 포함)",
+      "at": "2026-11-28T11:46:18+09:00"
+    },
+    {
+      "gate": "deploy",
+      "ref": "sp-slow4-564",
+      "note": "2026-11-28 14:2x 사용자 '응 알아서 진행해줘'(재리뷰 높음 0건이면 배포 후 200명 재시험 계획에 대한 답): 쉽앤핑 4차 요청문 수정 PR #564 main 병합·운영 배포, 요청 제한 끄기·되돌리기 재시작 포함",
+      "at": "2026-11-28T15:23:43+09:00"
+    },
+    {
+      "gate": "deploy",
+      "ref": "pr-566",
+      "note": "2026-11-28 17:5x 사용자 '승인': 목록 캐시 안정화 PR #566 main 병합·운영 배포(부하 재시험 없음)",
+      "at": "2026-11-28T17:53:31+09:00"
+    },
+    {
+      "gate": "deploy",
+      "ref": "fault-injection-s1-s4",
+      "note": "사용자 '전부 승인'(2026-11-30): 쉽앤핑 결함 심기 실험 S1~S4 운영 배포·되돌리기",
+      "at": "2026-11-30T12:50:42+09:00"
     }
   ],
   "tasks": [
@@ -1858,6 +1888,18 @@
       "pr": "552",
       "dispatch": "ctx_3652ede7ece5",
       "note": "자동 배정: test → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T51",
+      "title": "장소 사진 API: 해외 구글(월 900회 상한)·국내 카카오+Gemini 거르기·저장",
+      "agent": "claude",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": "C:/Users/user/orca/workspaces/trova-backend/trova-backend-T51",
+      "pr": null,
+      "dispatch": "ctx_51f5e37d6f7d",
+      "note": "자동 배정: general → claude (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -3988,10 +4030,38 @@
     {
       "at": "2026-11-27T23:12:05+09:00",
       "event": "승인 기록: deploy (limit-test-20261127)"
+    },
+    {
+      "at": "2026-11-28T00:46:38+09:00",
+      "event": "승인 기록: deploy (sp-places-fix2-559)"
+    },
+    {
+      "at": "2026-11-28T11:46:18+09:00",
+      "event": "승인 기록: deploy (sp-slow3-562-559)"
+    },
+    {
+      "at": "2026-11-28T15:23:43+09:00",
+      "event": "승인 기록: deploy (sp-slow4-564)"
+    },
+    {
+      "at": "2026-11-28T17:53:31+09:00",
+      "event": "승인 기록: deploy (pr-566)"
+    },
+    {
+      "at": "2026-11-30T12:50:42+09:00",
+      "event": "승인 기록: deploy (fault-injection-s1-s4)"
+    },
+    {
+      "at": "2026-12-01T15:50:55+09:00",
+      "event": "작업 추가 T51 (claude, 자동): 장소 사진 API: 해외 구글(월 900회 상한)·국내 카카오+Gemini 거르기·저장"
+    },
+    {
+      "at": "2026-12-01T15:57:11+09:00",
+      "event": "작업 T51 변경: status=dispatched, worktree=C:/Users/user/orca/workspaces/trova-backend/trova-backend-T51, dispatch=ctx_51f5e37d6f7d"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-11-27T23:12:05+09:00",
+  "updated_at": "2026-12-01T15:57:11+09:00",
   "requests": [
     {
       "gate": "push",

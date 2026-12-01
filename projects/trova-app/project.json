@@ -803,6 +803,12 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-11-26T23:29:23+09:00",
       "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "pr-292",
+      "note": "사용자 채팅 승인 2026-11-27: 다시 짜기 #292 OTA+웹",
+      "at": "2026-11-27T20:01:40+09:00"
     }
   ],
   "tasks": [
@@ -1857,6 +1863,18 @@
       "pr": null,
       "dispatch": null,
       "note": "자동 배정: test → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "T51",
+      "title": "장소 상세 사진 2~3장 시안 3개(전/후 전체 화면, 밝은·어두운)",
+      "agent": "claude",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-app/trova-app-T51",
+      "pr": null,
+      "dispatch": "ctx_bfb3e818b02e",
+      "note": "자동 배정: design → claude (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -3755,8 +3773,20 @@
     {
       "at": "2026-11-26T23:53:55+09:00",
       "event": "작업 추가 T50 (codex, 자동): 밤샘: PostHog 퍼널 에뮬레이터 확인"
+    },
+    {
+      "at": "2026-11-27T20:01:40+09:00",
+      "event": "승인 기록: deploy (pr-292)"
+    },
+    {
+      "at": "2026-12-01T15:50:55+09:00",
+      "event": "작업 추가 T51 (claude, 자동): 장소 상세 사진 2~3장 시안 3개(전/후 전체 화면, 밝은·어두운)"
+    },
+    {
+      "at": "2026-12-01T15:57:25+09:00",
+      "event": "작업 T51 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-app/trova-app-T51, dispatch=ctx_bfb3e818b02e"
     }
   ],
   "created_at": "2026-11-18T10:29:41+09:00",
-  "updated_at": "2026-11-26T23:53:55+09:00"
+  "updated_at": "2026-12-01T15:57:25+09:00"
 }
