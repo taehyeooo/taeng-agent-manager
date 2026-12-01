@@ -89,6 +89,41 @@
       "ref": "PR#6",
       "note": "2026-11-12 사용자: 'work/state도 main에 합쳐줘' — 매니저 PR #6(work/state → main) 병합",
       "at": "2026-11-12T11:12:28+09:00"
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#24",
+      "note": "가드 개선 교차 검증 통과+보강, CI 통과 2026-11-25 (auto_gates 사용자 설정)",
+      "at": "2026-11-25T14:59:49+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#26",
+      "note": "auto_gates — 매니저 검토 통과 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T11:49:31+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#27",
+      "note": "auto_gates — 사용자 지시 반영 확인 2026-11-26 (auto_gates 사용자 설정)",
+      "at": "2026-11-26T23:51:57+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#28",
+      "note": "auto_gates — 사용자 요청 반영·중복 정리 확인 2026-11-27 (auto_gates 사용자 설정)",
+      "at": "2026-11-27T00:43:57+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#32",
+      "note": "사용자 '공개 매니저 레포에 개인 이메일 지워줘' 2026-12-01, 검수 통과·CI 2개 pass (auto_gates 사용자 설정)",
+      "at": "2026-12-01T01:04:29+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -211,6 +246,105 @@
       "pr": null,
       "dispatch": null,
       "note": "자동 배정: general → codex (config/agents.json 선호)"
+    },
+    {
+      "id": "G1",
+      "title": "가드: 워커가 읽기 명령에서 사람 확인 창에 멈추지 않게",
+      "agent": "codex",
+      "kind": "general",
+      "status": "done",
+      "branch": "fix/guard-worker-readonly",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/guard-worker-readonly",
+      "pr": "24",
+      "dispatch": "ctx_bfac561491c9",
+      "note": "검증 위임(claude reviewflow)",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:reviewflow",
+        "summary": "reviewflow+적대적 우회 16종 코드 정독: 높음 0, 중간 1(design_search 플래그 전 조각 전달·반례 테스트 없음), 낮음 13(pyc 한계 기록, AGENTS 문구, 테스트 환경 변수 격리, 반례 테스트). 느슨해지는 경로는 읽기 한정, 워커 판별 위조는 더 엄격 쪽. CI Ubuntu·Windows 통과",
+        "at": "2026-11-25T14:42:08+09:00"
+      },
+      "files": [
+        "am/guard.py",
+        "am/verification.py",
+        "tests/test_guard.py",
+        "AGENTS.md"
+      ]
+    },
+    {
+      "id": "T8",
+      "title": "디자인 가이드에 웹 서비스 PC 화면 우선 반영·Codex 설정 설명 medium",
+      "agent": "codex",
+      "kind": "docs",
+      "status": "done",
+      "branch": "docs/design-guide-web-desktop",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/tam-design-guide-web",
+      "pr": "26",
+      "dispatch": "ctx_5a68ad6f32e3",
+      "note": "지시문 projects/taeng-agent-manager/delegations/design-guide-web-desktop.md",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "PR #26: design-guide 3단계를 모바일 앱/웹 서비스로 나눔(웹은 PC 1440·1280 우선+390 반응형, 랜딩 확인), 지시문 항목 추가, agents.json codex_effort medium·설명 갱신. CI Ubuntu·Windows 통과",
+        "at": "2026-11-26T11:49:26+09:00"
+      },
+      "files": [
+        "docs/design-guide.md",
+        "config/agents.json"
+      ]
+    },
+    {
+      "id": "T9",
+      "title": "끝난 작업 폴더 정리 규칙(AGENTS.md) + Codex 강도 high",
+      "agent": "codex",
+      "kind": "docs",
+      "status": "done",
+      "branch": "docs/cleanup-worktrees-rule",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/tam-cleanup-rule",
+      "pr": "27",
+      "dispatch": "ctx_0803bf3fca3d",
+      "note": "사용자 지시 2026-11-26",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "PR #27: AGENTS.md 끝난 작업 폴더 정리 절(worker-release, 맥·윈도우 워크트리 rm, 변경 있으면 보존), agents.json codex_effort high. CI Ubuntu·Windows 통과",
+        "at": "2026-11-26T23:51:57+09:00"
+      },
+      "files": [
+        "AGENTS.md",
+        "config/agents.json"
+      ]
+    },
+    {
+      "id": "T10",
+      "title": "디자인 QA에 45개 UI 패턴 점검 추가(design-guide)",
+      "agent": "codex",
+      "kind": "docs",
+      "status": "done",
+      "branch": "docs/design-guide-ui-patterns",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/tam-ui-patterns",
+      "pr": "28",
+      "dispatch": "ctx_217a846522d4",
+      "note": "자동 배정: docs → codex (config/agents.json 선호)",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:manager-review",
+        "summary": "PR #28: readability-qa.md·ui-patterns-45.md 원문 보존+겹침 표, design-guide는 기존 체크리스트·보고 형식에 합쳐 새 내용만 추가(중복 정리 표). 링크 15개·CI 통과",
+        "at": "2026-11-27T00:43:57+09:00"
+      },
+      "files": [
+        "docs/design-guide.md",
+        "docs/readability-qa.md",
+        "docs/ui-patterns-45.md"
+      ]
     }
   ],
   "history": [
@@ -1013,10 +1147,114 @@
     {
       "at": "2026-11-12T11:12:28+09:00",
       "event": "승인 기록: merge_main (PR#6)"
+    },
+    {
+      "at": "2026-11-25T12:12:10+09:00",
+      "event": "작업 추가 G1 (codex, 자동): 가드: 워커가 읽기 명령에서 사람 확인 창에 멈추지 않게"
+    },
+    {
+      "at": "2026-11-25T12:12:18+09:00",
+      "event": "작업 G1 변경: status=dispatched, branch=fix/guard-worker-readonly, worktree=/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/guard-worker-readonly, dispatch=ctx_bfac561491c9, note=사용자 '고쳐' 2026-11-25 — 워커가 읽기 명령에서 사람 확인 창에 멈춤"
+    },
+    {
+      "at": "2026-11-25T14:28:13+09:00",
+      "event": "작업 G1 변경: pr=24, note=검증 위임(claude reviewflow)"
+    },
+    {
+      "at": "2026-11-25T14:42:08+09:00",
+      "event": "작업 G1 검증(claude:reviewflow): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-25T14:59:49+09:00",
+      "event": "승인 기록: merge_main (PR#24) — auto_gates"
+    },
+    {
+      "at": "2026-11-25T15:10:48+09:00",
+      "event": "자동 승인 실행: merge_main(PR#24)"
+    },
+    {
+      "at": "2026-11-25T15:10:48+09:00",
+      "event": "작업 G1 변경: status=done, pr=24"
+    },
+    {
+      "at": "2026-11-26T11:36:45+09:00",
+      "event": "작업 추가 T8 (codex, 자동): 디자인 가이드에 웹 서비스 PC 화면 우선 반영·Codex 설정 설명 medium"
+    },
+    {
+      "at": "2026-11-26T11:36:48+09:00",
+      "event": "작업 T8 변경: status=dispatched, branch=docs/design-guide-web-desktop, worktree=/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/tam-design-guide-web, dispatch=ctx_5a68ad6f32e3, note=지시문 projects/taeng-agent-manager/delegations/design-guide-web-desktop.md"
+    },
+    {
+      "at": "2026-11-26T11:49:26+09:00",
+      "event": "작업 T8 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T11:49:31+09:00",
+      "event": "승인 기록: merge_main (PR#26) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T11:49:36+09:00",
+      "event": "자동 승인 실행: merge_main(PR#26)"
+    },
+    {
+      "at": "2026-11-26T11:49:36+09:00",
+      "event": "작업 T8 변경: status=done, pr=26"
+    },
+    {
+      "at": "2026-11-26T23:38:20+09:00",
+      "event": "작업 추가 T9 (codex, 자동): 끝난 작업 폴더 정리 규칙(AGENTS.md) + Codex 강도 high"
+    },
+    {
+      "at": "2026-11-26T23:38:24+09:00",
+      "event": "작업 T9 변경: status=dispatched, branch=docs/cleanup-worktrees-rule, worktree=/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/tam-cleanup-rule, dispatch=ctx_0803bf3fca3d, note=사용자 지시 2026-11-26"
+    },
+    {
+      "at": "2026-11-26T23:51:57+09:00",
+      "event": "작업 T9 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-26T23:51:57+09:00",
+      "event": "승인 기록: merge_main (PR#27) — auto_gates"
+    },
+    {
+      "at": "2026-11-26T23:52:03+09:00",
+      "event": "자동 승인 실행: merge_main(PR#27)"
+    },
+    {
+      "at": "2026-11-26T23:52:03+09:00",
+      "event": "작업 T9 변경: status=done, pr=27"
+    },
+    {
+      "at": "2026-11-26T23:54:35+09:00",
+      "event": "작업 추가 T10 (codex, 자동): 디자인 QA에 45개 UI 패턴 점검 추가(design-guide)"
+    },
+    {
+      "at": "2026-11-26T23:54:48+09:00",
+      "event": "작업 T10 변경: status=dispatched, branch=docs/design-guide-ui-patterns, worktree=/Users/gimtaehyeong/orca/workspaces/taeng-agent-manager/tam-ui-patterns, dispatch=ctx_217a846522d4"
+    },
+    {
+      "at": "2026-11-27T00:43:57+09:00",
+      "event": "작업 T10 검증(claude:manager-review): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-11-27T00:43:57+09:00",
+      "event": "승인 기록: merge_main (PR#28) — auto_gates"
+    },
+    {
+      "at": "2026-11-27T00:44:06+09:00",
+      "event": "자동 승인 실행: merge_main(PR#28)"
+    },
+    {
+      "at": "2026-11-27T00:44:06+09:00",
+      "event": "작업 T10 변경: status=done, pr=28"
+    },
+    {
+      "at": "2026-12-01T01:04:29+09:00",
+      "event": "승인 기록: merge_main (PR#32) — auto_gates"
     }
   ],
   "created_at": "2026-11-09T22:55:19+09:00",
-  "updated_at": "2026-11-12T11:12:28+09:00",
+  "updated_at": "2026-12-01T01:04:29+09:00",
   "requests": [
     {
       "gate": "push",
