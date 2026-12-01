@@ -1959,7 +1959,8 @@ def _headless_capture(word, toks, seg, cwd, root):
         raw = toks[0].replace("\\", "/")
         if not posixpath.normpath(raw).lower().startswith(CHROME_DIRS):
             return None
-        if not re.match(r"^[A-Za-z]:/", raw) or os.name == "nt":  # 이 기기의 경로면 링크까지 푼 실제 위치도
+        # 이 기기 표기의 경로면 링크까지 푼 실제 위치도(윈도우에서 /Applications/…를 풀면 C:\Applications\…가 됨)
+        if bool(re.match(r"^[A-Za-z]:/", raw)) == (os.name == "nt"):
             real = os.path.realpath(raw).replace("\\", "/").lower()
             if not real.startswith(CHROME_DIRS + CHROME_LINK_TARGETS):
                 return None
@@ -3578,12 +3579,33 @@ def _record_opaque_allow(command, opaque, cwd, root, projects):
                 projects[slug] = S.load(slug, root)
             S.event(projects[slug], message)
         else:
-            log = S.user_guard_file().with_name("guard-allowed.log")
-            log.parent.mkdir(parents=True, exist_ok=True)
-            with log.open("a", encoding="utf-8") as stream:
-                stream.write(S.now() + " " + message + "\n")
+            _append_allowed_log(S.now() + " " + message + "\n")
     except Exception:
         pass
+
+
+def _append_allowed_log(line):
+    """guard-allowed.log에 한 줄 덧붙이기 — 여러 작업자(프로세스)가 동시에 써도 줄이 사라지지 않게.
+    POSIX는 O_APPEND 한 번의 write가 원자적이다. 윈도우 CRT의 추가 모드는 '끝으로 이동 후 쓰기'라 겹치면
+    한 줄을 덮어쓸 수 있어(CI에서 24줄 중 23줄) 첫 바이트를 잠근 뒤 쓴다."""
+    log = S.user_guard_file().with_name("guard-allowed.log")
+    log.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(log), os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o600)
+    try:
+        if os.name == "nt":
+            import msvcrt
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_LOCK, 1)  # 잠금은 다른 프로세스·핸들 사이에서도 걸린다(10초까지 재시도)
+            try:
+                os.lseek(fd, 0, os.SEEK_END)
+                os.write(fd, line.encode("utf-8"))
+            finally:
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        else:
+            os.write(fd, line.encode("utf-8"))
+    finally:
+        os.close(fd)
 
 
 def _orca_worker():
@@ -3694,10 +3716,7 @@ def _decide(payload, agent="claude", root=None):
             and not re.search(r"\.env\b|\.pem\b|id_rsa|credentials|auth\.json|env:", original_command, re.I)):
         try:
             # Concurrent reviewers append independent records without rewriting project state.
-            log = S.user_guard_file().with_name("guard-allowed.log")
-            log.parent.mkdir(parents=True, exist_ok=True)
-            with log.open("a", encoding="utf-8") as stream:
-                stream.write(S.now() + " 읽기 전용 검증: " + _audit_excerpt(original_command) + "\n")
+            _append_allowed_log(S.now() + " 읽기 전용 검증: " + _audit_excerpt(original_command) + "\n")
         except OSError:
             pass
         return "allow", ""
