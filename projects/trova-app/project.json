@@ -1884,9 +1884,9 @@
       "status": "dispatched",
       "branch": null,
       "worktree": "C:/Users/user/orca/workspaces/trova-app/trova-app-T52",
-      "pr": null,
+      "pr": "297",
       "dispatch": "ctx_1a2b218b020c",
-      "note": "자동 배정: design → claude (config/agents.json 선호)"
+      "note": "배포: expo-image(네이티브) 포함 — 다음 스토어 빌드에 같이 싣기(사용자 2026-12-01 \"다음 스토어 빌드에 같이 실어줘\"). OTA 단독 배포 금지"
     }
   ],
   "history": [
@@ -3809,8 +3809,12 @@
     {
       "at": "2026-12-01T16:31:15+09:00",
       "event": "작업 T52 변경: status=dispatched, worktree=C:/Users/user/orca/workspaces/trova-app/trova-app-T52, dispatch=ctx_1a2b218b020c"
+    },
+    {
+      "at": "2026-12-01T17:59:32+09:00",
+      "event": "작업 T52 변경: pr=297, note=배포: expo-image(네이티브) 포함 — 다음 스토어 빌드에 같이 싣기(사용자 2026-12-01 \"다음 스토어 빌드에 같이 실어줘\"). OTA 단독 배포 금지"
     }
   ],
   "created_at": "2026-11-18T10:29:41+09:00",
-  "updated_at": "2026-12-01T16:31:15+09:00"
+  "updated_at": "2026-12-01T17:59:32+09:00"
 }
