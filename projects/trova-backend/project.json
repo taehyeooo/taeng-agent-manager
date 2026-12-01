@@ -1898,8 +1898,8 @@
       "branch": "feat/#582-place-photos",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T51-judge",
       "pr": "583",
-      "dispatch": "ctx_3b022381fde3",
-      "note": "자동 배정: general → claude (config/agents.json 선호)"
+      "dispatch": "ctx_7857978c6ed5",
+      "note": "실제 확인: 버그 수정 후 39/50곳·107장, 엉뚱 1/107(광장시장에 남대문 1장). 교차 검수 중"
     }
   ],
   "history": [
@@ -4070,10 +4070,14 @@
     {
       "at": "2026-12-01T17:56:42+09:00",
       "event": "작업 T51 변경: worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T51-judge, dispatch=ctx_3b022381fde3"
+    },
+    {
+      "at": "2026-12-01T18:07:57+09:00",
+      "event": "작업 T51 변경: dispatch=ctx_7857978c6ed5, note=실제 확인: 버그 수정 후 39/50곳·107장, 엉뚱 1/107(광장시장에 남대문 1장). 교차 검수 중"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-01T17:56:42+09:00",
+  "updated_at": "2026-12-01T18:07:57+09:00",
   "requests": [
     {
       "gate": "push",
