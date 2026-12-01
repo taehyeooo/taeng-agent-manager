@@ -870,6 +870,20 @@
       "ref": "fault-injection-s1-s4",
       "note": "사용자 '전부 승인'(2026-11-30): 쉽앤핑 결함 심기 실험 S1~S4 운영 배포·되돌리기",
       "at": "2026-11-30T12:50:42+09:00"
+    },
+    {
+      "gate": "merge_main",
+      "ref": "583",
+      "note": "auto_gates 사용자 설정, 재검수 통과 후 squash 병합(블로그 표 커밋은 main 미포함) 2026-12-01 (auto_gates 사용자 설정)",
+      "at": "2026-12-01T19:27:02+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#583",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-01T19:27:02+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1894,19 +1908,19 @@
       "title": "장소 사진 API: 해외 구글(월 900회 상한)·국내 카카오+Gemini 거르기·저장",
       "agent": "claude",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "feat/#582-place-photos",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T51-judge",
       "pr": "583",
       "dispatch": "ctx_175dda0df0cf",
       "note": "수정 6685007: 지적 9건 반영(픽셀 상한·사진 사용자 하루 20·Gemini 몫 200·시간 제한·실패 시 기존 유지·내부 IP 거부·ADR·표 삭제). 재검수 ctx_286c6e6453c2",
       "verification": {
-        "tests": "skip",
-        "review": "fail",
-        "security": "fail",
-        "by": "claude:ctx_7857978c6ed5",
-        "summary": "PR583 검수(다른 Opus 세션): 높음1(이미지 디코딩 픽셀 상한 없음→OOM으로 JVM 종료), 중간5(국내 경로 사용자 한도 없음·구글 900 전역을 한 사용자가 소진·본문/join 시간 제한 없음·받기 실패를 NONE 처리·테스트 빈곳), 낮음5. CI 없음으로 tests skip",
-        "at": "2026-12-01T18:12:35+09:00"
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_286c6e6453c2",
+        "summary": "PR583 재검수(다른 Opus 세션): 지난 지적 9건 모두 해결, 새 지적은 낮음·nit(앞 요청 전체 마감 없음, Gemini 몫 선차감, 일부 예약 IP 대역). 테스트는 구현자 실행 사진 86건 통과·전체 1,799 중 무관 1건, CI 없음",
+        "at": "2026-12-01T19:26:46+09:00"
       },
       "files": [
         "src/main/java/com/trova/backend/photo"
@@ -4101,10 +4115,26 @@
     {
       "at": "2026-12-01T19:19:22+09:00",
       "event": "작업 T51 변경: dispatch=ctx_175dda0df0cf, note=수정 6685007: 지적 9건 반영(픽셀 상한·사진 사용자 하루 20·Gemini 몫 200·시간 제한·실패 시 기존 유지·내부 IP 거부·ADR·표 삭제). 재검수 ctx_286c6e6453c2"
+    },
+    {
+      "at": "2026-12-01T19:26:46+09:00",
+      "event": "작업 T51 검증(claude:ctx_286c6e6453c2): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-01T19:27:02+09:00",
+      "event": "승인 기록: merge_main (583) — auto_gates"
+    },
+    {
+      "at": "2026-12-01T19:27:02+09:00",
+      "event": "자동 승인 실행: merge_main(PR#583)"
+    },
+    {
+      "at": "2026-12-01T19:27:02+09:00",
+      "event": "작업 T51 변경: status=done"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-01T19:19:22+09:00",
+  "updated_at": "2026-12-01T19:27:02+09:00",
   "requests": [
     {
       "gate": "push",
