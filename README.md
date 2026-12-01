@@ -33,18 +33,6 @@ Orca에서 이 레포를 열고 Claude Code나 Codex 세션을 시작하면, 그
 
 ---
 
-## 디자인 사전 — 클릭해서 바로 보기
-
-| 사전 | 언제 보나 | 브라우저로 열기 |
-|---|---|---|
-| UI 이름 사전 | 본 적은 있는데 이름이 안 떠오르는 화면 부품을 찾을 때 | [바로 열기](https://raw.githack.com/taehyeooo/taeng-agent-manager/main/docs/%EC%82%AC%EC%A0%84/UI-%EC%9D%B4%EB%A6%84-%EC%82%AC%EC%A0%84.html) · [파일](docs/사전/UI-이름-사전.html) |
-| UX 용어 사전 | "왜 쓰기 불편하지?" 싶을 때 원칙·나쁜 예/좋은 예를 볼 때 | [바로 열기](https://raw.githack.com/taehyeooo/taeng-agent-manager/main/docs/%EC%82%AC%EC%A0%84/UX-%EC%9A%A9%EC%96%B4-%EC%82%AC%EC%A0%84.html) · [파일](docs/사전/UX-용어-사전.html) |
-
-- **바로 열기**: GitHub에서 눌러도 코드가 아니라 화면으로 열립니다(main에 있는 파일 기준).
-- **파일**: 이 기기에서 바로 열 때 — 터미널이면 `open docs/사전/UI-이름-사전.html`. 두 사전은 서로 링크돼 있어 같은 폴더에서 오갈 수 있습니다.
-
----
-
 ## 빠른 시작
 
 ```bash
@@ -88,8 +76,7 @@ taeng-agent-manager/
 │   └── agents.json         ← 작업 배정 선호 (지금: Codex 우선, 디자인 포함, 2026-11-30까지)
 │
 ├── docs/
-│   ├── architecture.md     ← 설계 문서 — 재사용 vs 새로 만든 것, 상태 모델, 가드 동작, 한계
-│   └── 사전/               ← UI 이름 사전·UX 용어 사전 (브라우저로 여는 HTML)
+│   └── architecture.md     ← 설계 문서 — 재사용 vs 새로 만든 것, 상태 모델, 가드 동작, 한계
 │
 ├── scripts/
 │   └── check_approvals.py  ← CI: 기존 승인 기록이 바뀌거나 지워지면 실패
