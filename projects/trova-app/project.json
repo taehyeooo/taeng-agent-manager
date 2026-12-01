@@ -1937,7 +1937,7 @@
       "worktree": "C:/Users/user/orca/workspaces/trova-app/trova-app-T52",
       "pr": "298",
       "dispatch": "ctx_4e1de30ad6a2",
-      "note": "사용자 결정 2026-12-01: 동의 문구·처리방침 고치고 CONSENT_VERSION 올려 재동의. 수정 위임",
+      "note": "수정 741d55e(지적 7건+동의 문구 v2). 서버 동의 v2(trova-backend T52) 선행 필요. 재검수 ctx_61ebb673e009",
       "verification": {
         "tests": "pass",
         "review": "fail",
@@ -3941,8 +3941,12 @@
     {
       "at": "2026-12-01T20:24:42+09:00",
       "event": "작업 T54 변경: dispatch=ctx_4e1de30ad6a2, note=사용자 결정 2026-12-01: 동의 문구·처리방침 고치고 CONSENT_VERSION 올려 재동의. 수정 위임"
+    },
+    {
+      "at": "2026-12-01T20:49:07+09:00",
+      "event": "작업 T54 변경: dispatch=ctx_4e1de30ad6a2, note=수정 741d55e(지적 7건+동의 문구 v2). 서버 동의 v2(trova-backend T52) 선행 필요. 재검수 ctx_61ebb673e009"
     }
   ],
   "created_at": "2026-11-18T10:29:41+09:00",
-  "updated_at": "2026-12-01T20:24:42+09:00"
+  "updated_at": "2026-12-01T20:49:07+09:00"
 }

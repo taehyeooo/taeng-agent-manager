@@ -1931,6 +1931,18 @@
       "files": [
         "src/main/java/com/trova/backend/photo"
       ]
+    },
+    {
+      "id": "T52",
+      "title": "분석 동의 버전 v2: VERSION 올림·동의별 버전 저장·오래된 동의는 GET에서 false(앱 PR #298 선행)",
+      "agent": "claude",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": "C:/Users/user/orca/workspaces/trova-backend/trova-backend-T51",
+      "pr": null,
+      "dispatch": "ctx_15f9f83eccaa",
+      "note": "자동 배정: general → claude (config/agents.json 선호)"
     }
   ],
   "history": [
@@ -4153,10 +4165,18 @@
     {
       "at": "2026-12-01T20:17:52+09:00",
       "event": "작업 T51 변경: note=운영 배포 위임 ctx_384644eba051 (deploy ref 583 사용자 승인)"
+    },
+    {
+      "at": "2026-12-01T20:48:53+09:00",
+      "event": "작업 추가 T52 (claude, 자동): 분석 동의 버전 v2: VERSION 올림·동의별 버전 저장·오래된 동의는 GET에서 false(앱 PR #298 선행)"
+    },
+    {
+      "at": "2026-12-01T20:49:07+09:00",
+      "event": "작업 T52 변경: status=dispatched, worktree=C:/Users/user/orca/workspaces/trova-backend/trova-backend-T51, dispatch=ctx_15f9f83eccaa"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-01T20:17:52+09:00",
+  "updated_at": "2026-12-01T20:49:07+09:00",
   "requests": [
     {
       "gate": "push",
