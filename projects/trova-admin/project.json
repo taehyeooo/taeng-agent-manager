@@ -33,6 +33,20 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-12-01T21:48:48+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#1",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-02T11:10:30+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "1",
+      "note": "auto_gates 사용자 설정, 최종 검수 지적 수정 확인 후 squash 병합 2026-12-02 (auto_gates 사용자 설정)",
+      "at": "2026-12-02T11:10:41+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -46,14 +60,26 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-admin/trova-admin-T1",
       "pr": null,
       "dispatch": "ctx_ff82c093c4d3",
-      "note": "사용자 선택 2026-12-01: 시안 A(아침 브리핑) + 왼쪽 메뉴(\"A에 왼쪽 메뉴가 있었으면 좋겠어\"). 초안 PR #1 — 구현 PR(T2)에서 함께 검수·마무리"
+      "note": "사용자 선택 2026-12-01: 시안 A(아침 브리핑) + 왼쪽 메뉴(\"A에 왼쪽 메뉴가 있었으면 좋겠어\"). 초안 PR #1 — 구현 PR(T2)에서 함께 검수·마무리",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_800df66933b9",
+        "summary": "PR #1 최종 검수(ctx_800df66933b9)에 포함해 검수 — 시안(docs/design)과 아이콘·가독성·지난 지적 7건 반영 확인, PR #1로 병합",
+        "at": "2026-12-02T11:10:49+09:00"
+      },
+      "files": [
+        "docs/design",
+        "src"
+      ]
     },
     {
       "id": "T2",
       "title": "관리자 대시보드 구현: 시안 A + 왼쪽 메뉴, 로컬 서버가 PostHog 조회(키는 ~/.trova-posthog.env)",
       "agent": "claude",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-admin/trova-admin-T1",
       "pr": "1",
@@ -78,31 +104,43 @@
       "title": "앱 아이콘·글 가독성·PR1 검수 지적 반영",
       "agent": "claude",
       "kind": "design",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-admin/trova-admin-T1",
       "pr": "1",
       "dispatch": "ctx_3f433c488c27",
-      "note": "자동 배정: design → claude (config/agents.json 선호)"
+      "note": "자동 배정: design → claude (config/agents.json 선호)",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_800df66933b9",
+        "summary": "PR #1 최종 검수(ctx_800df66933b9)에 포함해 검수 — 시안(docs/design)과 아이콘·가독성·지난 지적 7건 반영 확인, PR #1로 병합",
+        "at": "2026-12-02T11:10:49+09:00"
+      },
+      "files": [
+        "docs/design",
+        "src"
+      ]
     },
     {
       "id": "T4",
       "title": "서버·AI 메뉴: Grafana Cloud 지표(헬스·응답 시간·오류율·메모리·AI 호출) 연결",
       "agent": "claude",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-admin/trova-admin-T1",
       "pr": "1",
-      "dispatch": "ctx_7270e106aca6",
+      "dispatch": "ctx_9a91a40bc00c",
       "note": "자동 배정: general → claude (config/agents.json 선호)",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
         "by": "claude:ctx_800df66933b9",
-        "summary": "PR1 최종 검수: 테스트 107·보안 통과(토큰 redact·127.0.0.1·same-origin). [중] 메모리 % 분자(heap 전체 used)/분모(Old Gen max)·instance 묶음 없음 → 100% 초과, 축 200% [낮] AI increase 재시작 첫 값 누락, 768 배경 클릭 닫을 때 포커스 복귀 없음",
-        "at": "2026-12-02T11:07:39+09:00"
+        "summary": "최종 검수(ctx_800df66933b9) 지적 3건을 15645aa에서 수정 — 매니저가 npm test 109·typecheck 통과와 실제 Grafana 화면(heap 80%, 축 0~100%, 근사값 안내)으로 확인",
+        "at": "2026-12-02T11:10:24+09:00"
       },
       "files": [
         "server/promql.ts",
@@ -248,8 +286,60 @@
     {
       "at": "2026-12-02T11:07:46+09:00",
       "event": "작업 T4 변경: dispatch=ctx_7270e106aca6"
+    },
+    {
+      "at": "2026-12-02T11:09:11+09:00",
+      "event": "자동 승인 실행: push(taehyeooo/trova-admin-T1)"
+    },
+    {
+      "at": "2026-12-02T11:10:24+09:00",
+      "event": "작업 T4 변경: dispatch=ctx_9a91a40bc00c"
+    },
+    {
+      "at": "2026-12-02T11:10:24+09:00",
+      "event": "작업 T4 검증(claude:ctx_800df66933b9): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-02T11:10:30+09:00",
+      "event": "자동 승인 실행: merge_main(PR#1)"
+    },
+    {
+      "at": "2026-12-02T11:10:41+09:00",
+      "event": "승인 기록: merge_main (1) — auto_gates"
+    },
+    {
+      "at": "2026-12-02T11:10:41+09:00",
+      "event": "자동 승인 실행: merge_main(PR#1)"
+    },
+    {
+      "at": "2026-12-02T11:10:41+09:00",
+      "event": "작업 T2 변경: status=done"
+    },
+    {
+      "at": "2026-12-02T11:10:41+09:00",
+      "event": "자동 승인 실행: merge_main(PR#1)"
+    },
+    {
+      "at": "2026-12-02T11:10:41+09:00",
+      "event": "작업 T4 변경: status=done"
+    },
+    {
+      "at": "2026-12-02T11:10:49+09:00",
+      "event": "작업 T1 검증(claude:ctx_800df66933b9): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-02T11:10:49+09:00",
+      "event": "작업 T3 검증(claude:ctx_800df66933b9): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-02T11:10:49+09:00",
+      "event": "자동 승인 실행: merge_main(PR#1)"
+    },
+    {
+      "at": "2026-12-02T11:10:49+09:00",
+      "event": "작업 T3 변경: status=done"
     }
   ],
   "created_at": "2026-12-01T19:45:17+09:00",
-  "updated_at": "2026-12-02T11:07:46+09:00"
+  "updated_at": "2026-12-02T11:10:49+09:00"
 }

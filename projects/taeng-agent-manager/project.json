@@ -2548,10 +2548,18 @@
     {
       "at": "2026-12-02T10:33:36+09:00",
       "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(open); 명령: open -a \"Google Chrome\" \"https://grafana.com/auth/sign-in\""
+    },
+    {
+      "at": "2026-12-02T11:10:30+09:00",
+      "event": "확인 없이 실행: 명령 인수에 변수 값이 들어가 무엇이 실행될지 미리 알 수 없음; 명령: gh pr merge 1 -R Trovapp/trova-admin --squash --subject \"feat: 로컬 전용 관리자 대시보드(PostHog 이용 현황 + Grafana 서버·AI) (#1)\" 2>&1 "
+    },
+    {
+      "at": "2026-12-02T11:10:47+09:00",
+      "event": "확인 없이 실행: 명령 인수에 변수 값이 들어가 무엇이 실행될지 미리 알 수 없음; 명령: for t in T1 T3; do python3 -m am task verify trova-admin $t --by \"claude:ctx_800df66933b9\" --tests pass --review pass --"
     }
   ],
   "created_at": "2026-11-09T22:55:19+09:00",
-  "updated_at": "2026-12-02T10:33:36+09:00",
+  "updated_at": "2026-12-02T11:10:47+09:00",
   "requests": [
     {
       "gate": "push",
