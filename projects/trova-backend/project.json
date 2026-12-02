@@ -2035,6 +2035,18 @@
       "files": [
         "README.md"
       ]
+    },
+    {
+      "id": "T55",
+      "title": "서버 메모리 아끼기 1단계: JVM·glibc 설정 후보를 복제 환경에서 전후 비교(운영 적용 없음) + 기록·캡처",
+      "agent": "claude",
+      "kind": "test",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T55",
+      "pr": null,
+      "dispatch": "ctx_36acef4f3090",
+      "note": ""
     }
   ],
   "history": [
@@ -4489,10 +4501,18 @@
     {
       "at": "2026-12-02T19:07:13+09:00",
       "event": "작업 T54 변경: dispatch=ctx_e62d95c2a7bf"
+    },
+    {
+      "at": "2026-12-02T19:15:42+09:00",
+      "event": "작업 추가 T55 (claude): 서버 메모리 아끼기 1단계: JVM·glibc 설정 후보를 복제 환경에서 전후 비교(운영 적용 없음) + 기록·캡처"
+    },
+    {
+      "at": "2026-12-02T19:16:23+09:00",
+      "event": "작업 T55 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T55, dispatch=ctx_36acef4f3090"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-02T19:07:13+09:00",
+  "updated_at": "2026-12-02T19:16:23+09:00",
   "requests": [
     {
       "gate": "push",
