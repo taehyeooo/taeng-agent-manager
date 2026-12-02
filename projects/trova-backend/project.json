@@ -924,6 +924,13 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-12-02T18:44:48+09:00",
       "auto": true
+    },
+    {
+      "gate": "push",
+      "ref": "docs/#591-memory-diet-jvm-flags",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-02T19:20:02+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2022,15 +2029,15 @@
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T54",
       "pr": "590",
-      "dispatch": "ctx_e62d95c2a7bf",
+      "dispatch": "ctx_8ecd62115803",
       "note": "",
       "verification": {
         "tests": "fail",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
-        "by": "claude:ctx_300aad81b48d",
-        "summary": "README 숫자 과장 8건(GC 0.21초 조건, 384MiB 회차 골라 비교, 유튜브 운영 표본, 100명 p95 설정, 50VU p95 12.1초 누락, ABBA 조건, 왕복 추정, 표본 수), 사실 오류(지오코딩), 추정 표시, 가독성, PR 본문 오래된 문구",
-        "at": "2026-12-02T19:06:49+09:00"
+        "by": "claude:ctx_fe73b532e01e",
+        "summary": "837eceb: GC 0.21초가 최신 7일 최대 1.49초와 어긋남(높음), 100명 조건 누락·ABBA 명칭·SQL 5는 H2 값(중간), 가드 훅 근거 레포 밖, 표 길이",
+        "at": "2026-12-02T19:25:13+09:00"
       },
       "files": [
         "README.md"
@@ -4509,10 +4516,34 @@
     {
       "at": "2026-12-02T19:16:23+09:00",
       "event": "작업 T55 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T55, dispatch=ctx_36acef4f3090"
+    },
+    {
+      "at": "2026-12-02T19:17:58+09:00",
+      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+    },
+    {
+      "at": "2026-12-02T19:18:08+09:00",
+      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+    },
+    {
+      "at": "2026-12-02T19:20:02+09:00",
+      "event": "자동 승인 실행: push(docs/#591-memory-diet-jvm-flags)"
+    },
+    {
+      "at": "2026-12-02T19:20:02+09:00",
+      "event": "자동 승인 실행: push(docs/#589-portfolio-readme)"
+    },
+    {
+      "at": "2026-12-02T19:25:13+09:00",
+      "event": "작업 T54 검증(claude:ctx_fe73b532e01e): tests=fail, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-02T19:25:33+09:00",
+      "event": "작업 T54 변경: dispatch=ctx_8ecd62115803"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-02T19:16:23+09:00",
+  "updated_at": "2026-12-02T19:25:33+09:00",
   "requests": [
     {
       "gate": "push",
