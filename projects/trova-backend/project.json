@@ -945,6 +945,20 @@
       "note": "사용자 '합쳐줘' 2026-12-02 — 포트폴리오 README (auto_gates 사용자 설정)",
       "at": "2026-12-02T21:01:33+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#592",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-02T23:46:32+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#592",
+      "note": "auto_gates, 검수 통과 dafb9d9 2026-12-02 (auto_gates 사용자 설정)",
+      "at": "2026-12-02T23:46:37+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2063,12 +2077,24 @@
       "title": "서버 메모리 아끼기 1단계: JVM·glibc 설정 후보를 복제 환경에서 전후 비교(운영 적용 없음) + 기록·캡처",
       "agent": "claude",
       "kind": "test",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T55",
-      "pr": null,
-      "dispatch": "ctx_36acef4f3090",
-      "note": ""
+      "pr": "592",
+      "dispatch": "ctx_47aadae1b178",
+      "note": "",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_06309666b1f6",
+        "summary": "PR #592 dafb9d9 재검수: 지난 지적 모두 해결, 새 지적 없음",
+        "at": "2026-12-02T23:46:29+09:00"
+      },
+      "files": [
+        "docs/memory-diet/01-jvm-flags/README.md",
+        "docs/memory-diet/01-jvm-flags/reproduce/flow.js"
+      ]
     }
   ],
   "history": [
@@ -4639,10 +4665,62 @@
     {
       "at": "2026-12-02T21:08:10+09:00",
       "event": "작업 T54 변경: status=done"
+    },
+    {
+      "at": "2026-12-02T21:10:59+09:00",
+      "event": "자동 승인 실행: push(docs/#591-memory-diet-jvm-flags)"
+    },
+    {
+      "at": "2026-12-02T23:04:07+09:00",
+      "event": "자동 승인 실행: push(docs/#591-memory-diet-jvm-flags)"
+    },
+    {
+      "at": "2026-12-02T23:30:02+09:00",
+      "event": "자동 승인 실행: push(docs/#591-memory-diet-jvm-flags)"
+    },
+    {
+      "at": "2026-12-02T23:35:48+09:00",
+      "event": "작업 T55 검증(claude:ctx_87c86d5f7bce): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-12-02T23:36:16+09:00",
+      "event": "작업 T55 변경: dispatch=ctx_47aadae1b178"
+    },
+    {
+      "at": "2026-12-02T23:39:00+09:00",
+      "event": "자동 승인 실행: push(docs/#591-memory-diet-jvm-flags)"
+    },
+    {
+      "at": "2026-12-02T23:44:44+09:00",
+      "event": "작업 T55 검증(claude:ctx_06309666b1f6): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-12-02T23:45:34+09:00",
+      "event": "자동 승인 실행: push(docs/#591-memory-diet-jvm-flags)"
+    },
+    {
+      "at": "2026-12-02T23:46:29+09:00",
+      "event": "작업 T55 검증(claude:ctx_06309666b1f6): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-02T23:46:32+09:00",
+      "event": "자동 승인 실행: merge_main(PR#592)"
+    },
+    {
+      "at": "2026-12-02T23:46:37+09:00",
+      "event": "승인 기록: merge_main (PR#592) — auto_gates"
+    },
+    {
+      "at": "2026-12-02T23:46:52+09:00",
+      "event": "자동 승인 실행: merge_main(PR#592)"
+    },
+    {
+      "at": "2026-12-02T23:46:52+09:00",
+      "event": "작업 T55 변경: status=done, pr=592"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-02T21:08:10+09:00",
+  "updated_at": "2026-12-02T23:46:52+09:00",
   "requests": [
     {
       "gate": "push",
