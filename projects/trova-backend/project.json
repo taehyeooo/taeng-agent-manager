@@ -2025,11 +2025,11 @@
       "title": "README 초안: 개발자 포트폴리오용(소개·스택·아키텍처·핵심 숫자·문제 해결 사례·ADR·실행 방법)",
       "agent": "claude",
       "kind": "docs",
-      "status": "review",
+      "status": "dispatched",
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T54",
       "pr": "590",
-      "dispatch": "ctx_eec3cc1e517d",
+      "dispatch": "ctx_f579e4335417",
       "note": "",
       "verification": {
         "tests": "pass",
@@ -4572,10 +4572,14 @@
     {
       "at": "2026-12-02T19:38:59+09:00",
       "event": "작업 T54 변경: status=review"
+    },
+    {
+      "at": "2026-12-02T19:55:44+09:00",
+      "event": "작업 T54 변경: status=dispatched, dispatch=ctx_f579e4335417"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-02T19:38:59+09:00",
+  "updated_at": "2026-12-02T19:55:44+09:00",
   "requests": [
     {
       "gate": "push",
