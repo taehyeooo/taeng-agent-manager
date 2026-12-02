@@ -903,6 +903,27 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-12-02T14:21:45+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#588",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-02T18:38:42+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "588",
+      "note": "auto_gates 사용자 설정(2026-11-20) — 메모리 0단계 문서 PR (auto_gates 사용자 설정)",
+      "at": "2026-12-02T18:38:49+09:00",
+      "auto": true
+    },
+    {
+      "gate": "push",
+      "ref": "docs/#589-portfolio-readme",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-02T18:44:48+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1973,19 +1994,19 @@
       "title": "서버 메모리 아끼기 0단계: 기준 측정(운영 읽기만 + 복제 환경 과부하 시 오류 지점) + 기록·캡처",
       "agent": "claude",
       "kind": "test",
-      "status": "dispatched",
+      "status": "done",
       "branch": "docs/#587-memory-diet-baseline",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T53",
       "pr": "588",
       "dispatch": "ctx_f44c4ad66521",
       "note": "",
       "verification": {
-        "tests": "fail",
-        "review": "fail",
+        "tests": "pass",
+        "review": "pass",
         "security": "pass",
-        "by": "claude:ctx_919a3d560cbf",
-        "summary": "문서 숫자 대조: 운영 RSS 단위 오기(538072kB→525.5MiB)로 보정 상한·추정 틀어짐, 종료 횟수 과장, 결론에 0.125 CPU·가짜 API 조건 누락, Hikari 대기·5xx 106건·절대경로·대용량 json",
-        "at": "2026-12-02T18:25:45+09:00"
+        "by": "claude:ctx_43c7c02f3f66",
+        "summary": "재검수 d6eb643: 지적 9건 반영 확인, 낮음 3건(5xx 106 단계 구분, 105.1 반올림, B-2 제목 3 VU)은 1단계 문서 갱신 때 반영",
+        "at": "2026-12-02T18:38:38+09:00"
       },
       "files": [
         "docs/memory-diet/00-baseline/README.md",
@@ -2000,7 +2021,7 @@
       "status": "dispatched",
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T54",
-      "pr": null,
+      "pr": "590",
       "dispatch": "ctx_6a7bbf8772a8",
       "note": ""
     }
@@ -4417,10 +4438,42 @@
     {
       "at": "2026-12-02T18:36:54+09:00",
       "event": "작업 T54 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T54, dispatch=ctx_6a7bbf8772a8"
+    },
+    {
+      "at": "2026-12-02T18:38:38+09:00",
+      "event": "작업 T53 검증(claude:ctx_43c7c02f3f66): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-02T18:38:42+09:00",
+      "event": "자동 승인 실행: merge_main(PR#588)"
+    },
+    {
+      "at": "2026-12-02T18:38:49+09:00",
+      "event": "승인 기록: merge_main (588) — auto_gates"
+    },
+    {
+      "at": "2026-12-02T18:44:48+09:00",
+      "event": "자동 승인 실행: push(docs/#589-portfolio-readme)"
+    },
+    {
+      "at": "2026-12-02T19:02:38+09:00",
+      "event": "자동 승인 실행: merge_main(PR#588)"
+    },
+    {
+      "at": "2026-12-02T19:02:38+09:00",
+      "event": "작업 T53 변경: status=done"
+    },
+    {
+      "at": "2026-12-02T19:02:54+09:00",
+      "event": "작업 T54 변경: pr=590"
+    },
+    {
+      "at": "2026-12-02T19:03:11+09:00",
+      "event": "자동 승인 실행: push(docs/#589-portfolio-readme)"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-02T18:36:54+09:00",
+  "updated_at": "2026-12-02T19:03:11+09:00",
   "requests": [
     {
       "gate": "push",

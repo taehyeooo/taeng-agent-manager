@@ -2571,10 +2571,14 @@
     {
       "at": "2026-12-02T18:35:57+09:00",
       "event": "자동 승인 실행: destructive_delete"
+    },
+    {
+      "at": "2026-12-02T19:02:44+09:00",
+      "event": "확인 없이 실행: 명령 인수에 변수 값이 들어가 무엇이 실행될지 미리 알 수 없음; 명령: for w in trova-backend-T53 trova-backend-T53-review; do orca worktree rm --worktree \"path:/[가림]/$w\" --force --delete-bra"
     }
   ],
   "created_at": "2026-11-09T22:55:19+09:00",
-  "updated_at": "2026-12-02T18:35:57+09:00",
+  "updated_at": "2026-12-02T19:02:44+09:00",
   "requests": [
     {
       "gate": "push",
