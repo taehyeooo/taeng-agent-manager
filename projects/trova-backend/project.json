@@ -959,6 +959,12 @@
       "note": "auto_gates, 검수 통과 dafb9d9 2026-12-02 (auto_gates 사용자 설정)",
       "at": "2026-12-02T23:46:37+09:00",
       "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "memdiet-step1",
+      "note": "보류",
+      "at": "2026-12-03T00:00:30+09:00"
     }
   ],
   "tasks": [
@@ -2095,6 +2101,18 @@
         "docs/memory-diet/01-jvm-flags/README.md",
         "docs/memory-diet/01-jvm-flags/reproduce/flow.js"
       ]
+    },
+    {
+      "id": "T56",
+      "title": "메모리 3단계: 사진·분석 동시 처리 제한과 빠른 거절",
+      "agent": "claude",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": "fix/#593-heavy-path-limits",
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T56",
+      "pr": null,
+      "dispatch": "ctx_079f54d6f7cd",
+      "note": ""
     }
   ],
   "history": [
@@ -4717,10 +4735,22 @@
     {
       "at": "2026-12-02T23:46:52+09:00",
       "event": "작업 T55 변경: status=done, pr=592"
+    },
+    {
+      "at": "2026-12-02T23:55:30+09:00",
+      "event": "작업 추가 T56 (claude): 메모리 3단계: 사진·분석 동시 처리 제한과 빠른 거절"
+    },
+    {
+      "at": "2026-12-03T00:00:30+09:00",
+      "event": "작업 T56 변경: status=dispatched, branch=fix/#593-heavy-path-limits, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T56, dispatch=ctx_079f54d6f7cd"
+    },
+    {
+      "at": "2026-12-03T00:00:30+09:00",
+      "event": "승인 기록: deploy (memdiet-step1)"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-02T23:46:52+09:00",
+  "updated_at": "2026-12-03T00:00:30+09:00",
   "requests": [
     {
       "gate": "push",
