@@ -2029,15 +2029,15 @@
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T54",
       "pr": "590",
-      "dispatch": "ctx_8ecd62115803",
+      "dispatch": "ctx_eec3cc1e517d",
       "note": "",
       "verification": {
         "tests": "fail",
         "review": "pass",
         "security": "pass",
-        "by": "claude:ctx_fe73b532e01e",
-        "summary": "837eceb: GC 0.21초가 최신 7일 최대 1.49초와 어긋남(높음), 100명 조건 누락·ABBA 명칭·SQL 5는 H2 값(중간), 가드 훅 근거 레포 밖, 표 길이",
-        "at": "2026-12-02T19:25:13+09:00"
+        "by": "claude:ctx_f3b9ffbdde8d",
+        "summary": "90171d1: 힙 줄이 384MiB 나쁜 4회만 144MiB와 비교(HIGH), 각주 '일관되게 좋았다' 틀림, p95 좋은 쪽 선택, ADR 0040 요약 추정 표시 누락",
+        "at": "2026-12-02T19:30:58+09:00"
       },
       "files": [
         "README.md"
@@ -4540,10 +4540,26 @@
     {
       "at": "2026-12-02T19:25:33+09:00",
       "event": "작업 T54 변경: dispatch=ctx_8ecd62115803"
+    },
+    {
+      "at": "2026-12-02T19:26:57+09:00",
+      "event": "자동 승인 실행: push(docs/#589-portfolio-readme)"
+    },
+    {
+      "at": "2026-12-02T19:29:02+09:00",
+      "event": "자동 승인 실행: push(docs/#591-memory-diet-jvm-flags)"
+    },
+    {
+      "at": "2026-12-02T19:30:58+09:00",
+      "event": "작업 T54 검증(claude:ctx_f3b9ffbdde8d): tests=fail, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-02T19:31:06+09:00",
+      "event": "작업 T54 변경: dispatch=ctx_eec3cc1e517d"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-02T19:25:33+09:00",
+  "updated_at": "2026-12-02T19:31:06+09:00",
   "requests": [
     {
       "gate": "push",
