@@ -2029,15 +2029,15 @@
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T54",
       "pr": "590",
-      "dispatch": "ctx_f579e4335417",
+      "dispatch": "ctx_fb787c001c09",
       "note": "",
       "verification": {
         "tests": "pass",
-        "review": "pass",
-        "security": "pass",
-        "by": "claude:ctx_88a27847b5f4",
-        "summary": "0cdf2a9 최종 검수 통과. 낮음: 3줄 요약 267→105 조건, 유튜브 '봇 차단 등', 로컬 준비물 pgvector, P4 문서 미머지 표기, 링크 문서 운영 공개 주소(사용자 결정)",
-        "at": "2026-12-02T19:35:10+09:00"
+        "review": "fail",
+        "security": "fail",
+        "by": "claude:ctx_bfa1bb18feea",
+        "summary": "6d2954b: ADR 0044 링크에 서버 IP sslip 주소(보안), 흐름 그림에 Gemini 장소 고르기·검증 누락, Python 재시도를 ADR 0020으로 설명, 낮음 7건",
+        "at": "2026-12-02T20:03:35+09:00"
       },
       "files": [
         "README.md"
@@ -4576,10 +4576,22 @@
     {
       "at": "2026-12-02T19:55:44+09:00",
       "event": "작업 T54 변경: status=dispatched, dispatch=ctx_f579e4335417"
+    },
+    {
+      "at": "2026-12-02T19:59:05+09:00",
+      "event": "자동 승인 실행: push(docs/#589-portfolio-readme)"
+    },
+    {
+      "at": "2026-12-02T20:03:35+09:00",
+      "event": "작업 T54 검증(claude:ctx_bfa1bb18feea): tests=pass, review=fail, security=fail"
+    },
+    {
+      "at": "2026-12-02T20:12:16+09:00",
+      "event": "작업 T54 변경: dispatch=ctx_fb787c001c09"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-02T19:55:44+09:00",
+  "updated_at": "2026-12-02T20:12:16+09:00",
   "requests": [
     {
       "gate": "push",
