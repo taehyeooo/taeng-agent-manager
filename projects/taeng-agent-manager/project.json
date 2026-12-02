@@ -2591,10 +2591,14 @@
     {
       "at": "2026-12-02T20:09:53+09:00",
       "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(xcrun), 명령 인수에 변수 값이 들어가 무엇이 실행될지 미리 알 수 없음; 명령: xcrun simctl list devices booted 2>&1 | head; for u in $(xcrun simctl list devices | grep -E \"\\(Booted\\)|\\(Shutdown\\)\" |"
+    },
+    {
+      "at": "2026-12-02T21:08:16+09:00",
+      "event": "확인 없이 실행: 명령 인수에 변수 값이 들어가 무엇이 실행될지 미리 알 수 없음, 자동 허용 목록에 없는 프로그램·스크립트 실행(pgrep); 명령: for w in trova-backend-T54 trova-backend-T54-review; do orca worktree rm --worktree \"path:/[가림]/$w\" --force --delete-bra"
     }
   ],
   "created_at": "2026-11-09T22:55:19+09:00",
-  "updated_at": "2026-12-02T20:09:53+09:00",
+  "updated_at": "2026-12-02T21:08:16+09:00",
   "requests": [
     {
       "gate": "push",
