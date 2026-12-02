@@ -94,8 +94,22 @@
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-admin/trova-admin-T1",
       "pr": "1",
-      "dispatch": "ctx_9a91a40bc00c",
-      "note": "자동 배정: general → claude (config/agents.json 선호)"
+      "dispatch": "ctx_7270e106aca6",
+      "note": "자동 배정: general → claude (config/agents.json 선호)",
+      "verification": {
+        "tests": "pass",
+        "review": "fail",
+        "security": "pass",
+        "by": "claude:ctx_800df66933b9",
+        "summary": "PR1 최종 검수: 테스트 107·보안 통과(토큰 redact·127.0.0.1·same-origin). [중] 메모리 % 분자(heap 전체 used)/분모(Old Gen max)·instance 묶음 없음 → 100% 초과, 축 200% [낮] AI increase 재시작 첫 값 누락, 768 배경 클릭 닫을 때 포커스 복귀 없음",
+        "at": "2026-12-02T11:07:39+09:00"
+      },
+      "files": [
+        "server/promql.ts",
+        "server/serverTransform.ts",
+        "src/charts.tsx",
+        "src/App.tsx"
+      ]
     }
   ],
   "history": [
@@ -222,8 +236,20 @@
     {
       "at": "2026-12-02T10:52:50+09:00",
       "event": "작업 T4 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-admin/trova-admin-T1, pr=1, dispatch=ctx_9a91a40bc00c"
+    },
+    {
+      "at": "2026-12-02T11:02:27+09:00",
+      "event": "자동 승인 실행: push(taehyeooo/trova-admin-T1)"
+    },
+    {
+      "at": "2026-12-02T11:07:39+09:00",
+      "event": "작업 T4 검증(claude:ctx_800df66933b9): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-12-02T11:07:46+09:00",
+      "event": "작업 T4 변경: dispatch=ctx_7270e106aca6"
     }
   ],
   "created_at": "2026-12-01T19:45:17+09:00",
-  "updated_at": "2026-12-02T10:52:50+09:00"
+  "updated_at": "2026-12-02T11:07:46+09:00"
 }
