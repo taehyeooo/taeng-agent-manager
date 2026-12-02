@@ -1960,6 +1960,18 @@
       "files": [
         "src/main/java/com/trova/backend"
       ]
+    },
+    {
+      "id": "T53",
+      "title": "서버 메모리 아끼기 0단계: 기준 측정(운영 읽기만 + 복제 환경 과부하 시 오류 지점) + 기록·캡처",
+      "agent": "claude",
+      "kind": "test",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T53",
+      "pr": null,
+      "dispatch": "ctx_55d6ee378279",
+      "note": ""
     }
   ],
   "history": [
@@ -4266,10 +4278,18 @@
     {
       "at": "2026-12-01T21:53:20+09:00",
       "event": "작업 T51 변경: note=운영 배포 완료 2026-12-01 21:45~21:48 KST(3563c70, 백업 app.jar.bak-20261201-214507). 매니저 확인: 장소 2457 카카오 사진 3장, 2287(영어 주소 펜션) 0장 숨김"
+    },
+    {
+      "at": "2026-12-02T14:03:15+09:00",
+      "event": "작업 추가 T53 (claude): 서버 메모리 아끼기 0단계: 기준 측정(운영 읽기만 + 복제 환경 과부하 시 오류 지점) + 기록·캡처"
+    },
+    {
+      "at": "2026-12-02T14:03:59+09:00",
+      "event": "작업 T53 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T53, dispatch=ctx_55d6ee378279"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-01T21:53:20+09:00",
+  "updated_at": "2026-12-02T14:03:59+09:00",
   "requests": [
     {
       "gate": "push",
