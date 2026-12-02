@@ -234,6 +234,13 @@
       "note": "사용자 \"승인\" 2026-12-01 — 가드 개선 PR #36 (auto_gates 사용자 설정)",
       "at": "2026-12-01T23:47:04+09:00",
       "auto": true
+    },
+    {
+      "gate": "destructive_delete",
+      "ref": null,
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-02T18:35:57+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2560,10 +2567,14 @@
     {
       "at": "2026-12-02T18:11:03+09:00",
       "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(pgrep); 명령: pgrep -f \"Google Chrome --headless=new --disable-gpu --no-first-run --[가림]\" | tr '\\n' ' '; echo; ps -o pid,lstart,comman"
+    },
+    {
+      "at": "2026-12-02T18:35:57+09:00",
+      "event": "자동 승인 실행: destructive_delete"
     }
   ],
   "created_at": "2026-11-09T22:55:19+09:00",
-  "updated_at": "2026-12-02T18:11:03+09:00",
+  "updated_at": "2026-12-02T18:35:57+09:00",
   "requests": [
     {
       "gate": "push",

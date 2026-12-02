@@ -1991,6 +1991,18 @@
         "docs/memory-diet/00-baseline/README.md",
         "docs/memory-diet/README.md"
       ]
+    },
+    {
+      "id": "T54",
+      "title": "README 초안: 개발자 포트폴리오용(소개·스택·아키텍처·핵심 숫자·문제 해결 사례·ADR·실행 방법)",
+      "agent": "claude",
+      "kind": "docs",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T54",
+      "pr": null,
+      "dispatch": "ctx_6a7bbf8772a8",
+      "note": ""
     }
   ],
   "history": [
@@ -4393,10 +4405,22 @@
     {
       "at": "2026-12-02T18:26:11+09:00",
       "event": "작업 T53 변경: dispatch=ctx_f44c4ad66521"
+    },
+    {
+      "at": "2026-12-02T18:34:17+09:00",
+      "event": "자동 승인 실행: push(docs/#587-memory-diet-baseline)"
+    },
+    {
+      "at": "2026-12-02T18:36:26+09:00",
+      "event": "작업 추가 T54 (claude): README 초안: 개발자 포트폴리오용(소개·스택·아키텍처·핵심 숫자·문제 해결 사례·ADR·실행 방법)"
+    },
+    {
+      "at": "2026-12-02T18:36:54+09:00",
+      "event": "작업 T54 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T54, dispatch=ctx_6a7bbf8772a8"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-02T18:26:11+09:00",
+  "updated_at": "2026-12-02T18:36:54+09:00",
   "requests": [
     {
       "gate": "push",
