@@ -823,6 +823,20 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-12-01T19:19:10+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#299",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-03T14:16:49+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#299",
+      "note": "auto_gates, 재검수 통과 648f22f·안드로이드 재캡처 확인 2026-12-03 (auto_gates 사용자 설정)",
+      "at": "2026-12-03T14:16:54+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -1968,12 +1982,25 @@
       "title": "광고 테스트 표시 제거, 사진 출처 줄 정리, 사진 위 공백, 일정 목록 디자인 확인",
       "agent": "claude",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/ads-photo-row-polish",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-app/trova-app-T56",
-      "pr": null,
+      "pr": "299",
       "dispatch": "ctx_99d7d10b630d",
-      "note": ""
+      "note": "",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_da85064a3513",
+        "summary": "PR #299 648f22f 재검수: auto 여백 조건·웹 분기·빈칸 수정 확인, 기존 실패만 남음, 낮음 3(현재 사용처 없음)",
+        "at": "2026-12-03T14:04:48+09:00"
+      },
+      "files": [
+        "src/components/PressableScale.tsx",
+        "src/lib/placePhotos.ts",
+        "src/components/PlacePhotoRow.tsx"
+      ]
     }
   ],
   "history": [
@@ -4000,8 +4027,36 @@
     {
       "at": "2026-12-03T11:10:34+09:00",
       "event": "작업 T56 변경: status=dispatched, branch=fix/ads-photo-row-polish, worktree=/Users/gimtaehyeong/orca/workspaces/trova-app/trova-app-T56, dispatch=ctx_99d7d10b630d"
+    },
+    {
+      "at": "2026-12-03T11:36:02+09:00",
+      "event": "작업 T56 변경: pr=299"
+    },
+    {
+      "at": "2026-12-03T11:44:37+09:00",
+      "event": "작업 T56 검증(claude:ctx_1244f4d7c7e8): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-12-03T14:04:48+09:00",
+      "event": "작업 T56 검증(claude:ctx_da85064a3513): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-03T14:16:49+09:00",
+      "event": "자동 승인 실행: merge_main(PR#299)"
+    },
+    {
+      "at": "2026-12-03T14:16:54+09:00",
+      "event": "승인 기록: merge_main (PR#299) — auto_gates"
+    },
+    {
+      "at": "2026-12-03T14:17:12+09:00",
+      "event": "자동 승인 실행: merge_main(PR#299)"
+    },
+    {
+      "at": "2026-12-03T14:17:12+09:00",
+      "event": "작업 T56 변경: status=done"
     }
   ],
   "created_at": "2026-11-18T10:29:41+09:00",
-  "updated_at": "2026-12-03T11:10:34+09:00"
+  "updated_at": "2026-12-03T14:17:12+09:00"
 }

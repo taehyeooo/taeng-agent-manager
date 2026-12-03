@@ -2138,12 +2138,12 @@
         "tests": "pass",
         "review": "fail",
         "security": "pass",
-        "by": "claude:ctx_fd73112551f6",
-        "summary": "PR #595 b8f2bf5 검수: 높음 0, 중간 5(ADR 0065 계약 변경, 거절 시 30분 사진 없음, 50명 과장, Humongous 근거 편향, 긴 PNG OOM), 낮음 7",
-        "at": "2026-12-03T10:13:56+09:00"
+        "by": "claude:ctx_4099e1e21367",
+        "summary": "PR #595 fa270c0 재검수: 지난 중간 5 중 4 해결(M2 서버 해결), 새 중간 2(재측정 문구 과장, 뒤채움이 사용자 요청보다 자리 선점 가능), 낮음 6",
+        "at": "2026-12-03T14:06:58+09:00"
       },
       "files": [
-        "src/main/java/com/trova/backend/photo/PlacePhotoService.java"
+        "src/main/java/com/trova/backend/photo/PhotoBackfillQueue.java"
       ]
     },
     {
@@ -4835,10 +4835,26 @@
     {
       "at": "2026-12-03T10:42:09+09:00",
       "event": "자동 승인 실행: push(fix/#594-pool-tuning)"
+    },
+    {
+      "at": "2026-12-03T12:29:07+09:00",
+      "event": "자동 승인 실행: destructive_delete"
+    },
+    {
+      "at": "2026-12-03T12:30:20+09:00",
+      "event": "자동 승인 실행: push(fix/#593-heavy-path-limits)"
+    },
+    {
+      "at": "2026-12-03T14:06:58+09:00",
+      "event": "작업 T56 검증(claude:ctx_4099e1e21367): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-12-03T14:17:13+09:00",
+      "event": "자동 승인 실행: push(fix/#593-heavy-path-limits)"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-03T10:42:09+09:00",
+  "updated_at": "2026-12-03T14:17:13+09:00",
   "requests": [
     {
       "gate": "push",
