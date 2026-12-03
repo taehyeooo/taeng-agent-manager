@@ -2274,6 +2274,18 @@
       "pr": "602",
       "dispatch": "ctx_de8f2604f370",
       "note": ""
+    },
+    {
+      "id": "T61",
+      "title": "같은 장소 사진 몰림: 10명 모두 응답 없음·503 0건 원인 수정",
+      "agent": "claude",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T61",
+      "pr": null,
+      "dispatch": "ctx_01b98811181e",
+      "note": ""
     }
   ],
   "history": [
@@ -5160,10 +5172,18 @@
     {
       "at": "2026-12-03T21:10:01+09:00",
       "event": "승인 기록: architecture_policy (adr-0067) — auto_gates"
+    },
+    {
+      "at": "2026-12-03T21:52:39+09:00",
+      "event": "작업 추가 T61 (claude): 같은 장소 사진 몰림: 10명 모두 응답 없음·503 0건 원인 수정"
+    },
+    {
+      "at": "2026-12-03T21:52:49+09:00",
+      "event": "작업 T61 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T61, dispatch=ctx_01b98811181e"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-03T21:10:01+09:00",
+  "updated_at": "2026-12-03T21:52:49+09:00",
   "requests": [
     {
       "gate": "push",
