@@ -1090,6 +1090,27 @@
       "note": "auto_gates 2026-12-03 (auto_gates 사용자 설정)",
       "at": "2026-12-03T22:49:52+09:00",
       "auto": true
+    },
+    {
+      "gate": "push",
+      "ref": "feat/#605-admin-logout-trip-title-mask",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-03T23:05:07+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#606",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-03T23:11:10+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "pr-606",
+      "note": "auto_gates 2026-12-03 (auto_gates 사용자 설정)",
+      "at": "2026-12-03T23:11:15+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2352,12 +2373,25 @@
       "title": "관리자 토큰 즉시 폐기(로그아웃) + 관리자 화면 여행 제목 가리기",
       "agent": "claude",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T62",
-      "pr": null,
+      "pr": "606",
       "dispatch": "ctx_5aec69c27671",
-      "note": ""
+      "note": "PR606 병합 b64d44d0. 후속: 관리자 웹 로그아웃 연동(trova-frontend), 낮음4. 운영 배포 대기",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_9f370bf18333",
+        "summary": "PR606 검수: 높음·중간 0, 낮음4(ADR 재시작 시 폐기 풀림 문구, 검색 제목 매칭, 같은 초 테스트, 관리자 웹 연동) 후속",
+        "at": "2026-12-03T23:11:15+09:00"
+      },
+      "files": [
+        "src/main/java/com/trova/backend/security/AdminWebTokenRevocations.java",
+        "src/main/java/com/trova/backend/controller/AdminLogoutController.java",
+        "src/main/java/com/trova/backend/admin/user/AdminUserService.java"
+      ]
     }
   ],
   "history": [
@@ -5332,10 +5366,38 @@
     {
       "at": "2026-12-03T22:56:29+09:00",
       "event": "작업 T62 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T62, dispatch=ctx_5aec69c27671"
+    },
+    {
+      "at": "2026-12-03T23:05:07+09:00",
+      "event": "자동 승인 실행: push(feat/#605-admin-logout-trip-title-mask)"
+    },
+    {
+      "at": "2026-12-03T23:06:07+09:00",
+      "event": "작업 T62 변경: pr=606"
+    },
+    {
+      "at": "2026-12-03T23:11:10+09:00",
+      "event": "자동 승인 실행: merge_main(PR#606)"
+    },
+    {
+      "at": "2026-12-03T23:11:15+09:00",
+      "event": "작업 T62 검증(claude:ctx_9f370bf18333): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-03T23:11:15+09:00",
+      "event": "승인 기록: merge_main (pr-606) — auto_gates"
+    },
+    {
+      "at": "2026-12-03T23:53:37+09:00",
+      "event": "자동 승인 실행: merge_main(PR#606)"
+    },
+    {
+      "at": "2026-12-03T23:53:37+09:00",
+      "event": "작업 T62 변경: status=done, note=PR606 병합 b64d44d0. 후속: 관리자 웹 로그아웃 연동(trova-frontend), 낮음4. 운영 배포 대기"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-03T22:56:29+09:00",
+  "updated_at": "2026-12-03T23:53:37+09:00",
   "requests": [
     {
       "gate": "push",

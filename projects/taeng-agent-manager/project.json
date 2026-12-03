@@ -2635,10 +2635,14 @@
     {
       "at": "2026-12-03T22:53:10+09:00",
       "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -sI -m 15 https://admin.trovapp.workers.dev/ | grep -iE \"^(HTTP|content-security-policy|x-frame-options|referrer-po"
+    },
+    {
+      "at": "2026-12-03T23:07:22+09:00",
+      "event": "확인 없이 실행: 현재 작업 트리 밖 또는 불명확한 폴더 변경; 명령: gh pr list -R Trovapp/trova-admin --state all --json number,state,title,headRefName -q '.[]|\"\\(.number) \\(.state) \\(.hea"
     }
   ],
   "created_at": "2026-11-09T22:55:19+09:00",
-  "updated_at": "2026-12-03T22:55:28+09:00",
+  "updated_at": "2026-12-03T23:11:10+09:00",
   "requests": [
     {
       "gate": "push",
