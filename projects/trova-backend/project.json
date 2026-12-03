@@ -1111,6 +1111,20 @@
       "note": "auto_gates 2026-12-03 (auto_gates 사용자 설정)",
       "at": "2026-12-03T23:11:15+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#604",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-04T00:10:59+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "pr-604",
+      "note": "auto_gates 2026-12-04 (auto_gates 사용자 설정)",
+      "at": "2026-12-04T00:11:07+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2361,12 +2375,25 @@
       "title": "같은 장소 사진 몰림: 10명 모두 응답 없음·503 0건 원인 수정",
       "agent": "claude",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T61",
       "pr": "604",
       "dispatch": "ctx_01b98811181e",
-      "note": ""
+      "note": "PR604 병합. 후속 낮음5, UserListCacheTest·TripEventsWireTest 불안정. 운영 배포 대기",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_d3ac4fd0ffe9",
+        "summary": "PR604 재검수: 지난 9건 반영, 503 두 종류 Retry-After 8/30 확인, 재측정 표 원본 일치, 전체 테스트 통과, 낮음5 후속",
+        "at": "2026-12-04T00:11:07+09:00"
+      },
+      "files": [
+        "src/main/java/com/trova/backend/photo/PlacePhotoService.java",
+        "src/main/java/com/trova/backend/limits/HeavyWorkLimitsConfig.java",
+        "src/main/resources/application.yml"
+      ]
     },
     {
       "id": "T62",
@@ -5394,10 +5421,38 @@
     {
       "at": "2026-12-03T23:53:37+09:00",
       "event": "작업 T62 변경: status=done, note=PR606 병합 b64d44d0. 후속: 관리자 웹 로그아웃 연동(trova-frontend), 낮음4. 운영 배포 대기"
+    },
+    {
+      "at": "2026-12-04T00:04:22+09:00",
+      "event": "자동 승인 실행: push(fix/#603-photo-burst-single-flight)"
+    },
+    {
+      "at": "2026-12-04T00:10:59+09:00",
+      "event": "자동 승인 실행: merge_main(PR#604)"
+    },
+    {
+      "at": "2026-12-04T00:11:07+09:00",
+      "event": "작업 T61 검증(claude:ctx_d3ac4fd0ffe9): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-04T00:11:07+09:00",
+      "event": "승인 기록: merge_main (pr-604) — auto_gates"
+    },
+    {
+      "at": "2026-12-04T00:24:35+09:00",
+      "event": "자동 승인 실행: push(fix/#603-photo-burst-single-flight)"
+    },
+    {
+      "at": "2026-12-04T00:32:32+09:00",
+      "event": "자동 승인 실행: merge_main(PR#604)"
+    },
+    {
+      "at": "2026-12-04T00:32:32+09:00",
+      "event": "작업 T61 변경: status=done, pr=604, note=PR604 병합. 후속 낮음5, UserListCacheTest·TripEventsWireTest 불안정. 운영 배포 대기"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-03T23:53:37+09:00",
+  "updated_at": "2026-12-04T00:32:32+09:00",
   "requests": [
     {
       "gate": "push",
