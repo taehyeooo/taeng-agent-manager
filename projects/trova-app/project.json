@@ -870,6 +870,12 @@
       "note": "auto_gates, 2026-12-03 (auto_gates 사용자 설정)",
       "at": "2026-12-03T17:48:36+09:00",
       "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "ota-6352223",
+      "note": "2026-12-03 사용자 '승인': PR #302 사진 재시도 production 무선 업데이트(v12 runtime)",
+      "at": "2026-12-03T17:56:53+09:00"
     }
   ],
   "tasks": [
@@ -2069,7 +2075,7 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-app/trova-app-T59",
       "pr": "302",
       "dispatch": "ctx_e60925eaf798",
-      "note": "",
+      "note": "2026-12-03 production OTA 466403c0-3059-4edd-94a7-1ec345747c0f (runtime 77759e87, v12). 되돌리기: roll-back-to-embedded",
       "verification": {
         "tests": "pass",
         "review": "pass",
@@ -4203,8 +4209,20 @@
     {
       "at": "2026-12-03T17:52:48+09:00",
       "event": "작업 T59 변경: status=done"
+    },
+    {
+      "at": "2026-12-03T17:56:53+09:00",
+      "event": "승인 기록: deploy (ota-6352223)"
+    },
+    {
+      "at": "2026-12-03T18:17:55+09:00",
+      "event": "자동 승인 실행: merge_main(PR#302)"
+    },
+    {
+      "at": "2026-12-03T18:17:55+09:00",
+      "event": "작업 T59 변경: note=2026-12-03 production OTA 466403c0-3059-4edd-94a7-1ec345747c0f (runtime 77759e87, v12). 되돌리기: roll-back-to-embedded"
     }
   ],
   "created_at": "2026-11-18T10:29:41+09:00",
-  "updated_at": "2026-12-03T17:52:48+09:00"
+  "updated_at": "2026-12-03T18:17:55+09:00"
 }
