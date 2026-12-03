@@ -1062,6 +1062,20 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-12-03T22:02:35+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#600",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-03T22:47:30+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "pr-600",
+      "note": "auto_gates 2026-12-03 (auto_gates 사용자 설정)",
+      "at": "2026-12-03T22:47:38+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2263,12 +2277,24 @@
       "title": "메모리 4단계: 동시 클릭(몰림)·동시 영상 분석 부하 측정(복제)",
       "agent": "claude",
       "kind": "test",
-      "status": "dispatched",
+      "status": "done",
       "branch": "docs/#599-memory-burst-load",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T59",
       "pr": "600",
       "dispatch": "ctx_52dd0c96c196",
-      "note": ""
+      "note": "",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_97b6c141736d",
+        "summary": "PR600 재검수: 지적 10건 반영, 숫자 원본 일치, src 0, 노출 0. 낮음 2(머지 막지 않음)",
+        "at": "2026-12-03T22:47:38+09:00"
+      },
+      "files": [
+        "docs/memory-diet/04-burst/README.md",
+        "docs/experience-notes.md"
+      ]
     },
     {
       "id": "T60",
@@ -5211,10 +5237,30 @@
     {
       "at": "2026-12-03T22:43:42+09:00",
       "event": "작업 T61 변경: pr=604"
+    },
+    {
+      "at": "2026-12-03T22:47:30+09:00",
+      "event": "자동 승인 실행: merge_main(PR#600)"
+    },
+    {
+      "at": "2026-12-03T22:47:38+09:00",
+      "event": "작업 T59 검증(claude:ctx_97b6c141736d): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-03T22:47:38+09:00",
+      "event": "승인 기록: merge_main (pr-600) — auto_gates"
+    },
+    {
+      "at": "2026-12-03T22:47:44+09:00",
+      "event": "자동 승인 실행: merge_main(PR#600)"
+    },
+    {
+      "at": "2026-12-03T22:47:44+09:00",
+      "event": "작업 T59 변경: status=done"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-03T22:43:42+09:00",
+  "updated_at": "2026-12-03T22:47:44+09:00",
   "requests": [
     {
       "gate": "push",
