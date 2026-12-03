@@ -1034,6 +1034,13 @@
       "note": "auto_gates 2026-12-03 (auto_gates 사용자 설정)",
       "at": "2026-12-03T18:24:06+09:00",
       "auto": true
+    },
+    {
+      "gate": "push",
+      "ref": "docs/#599-memory-burst-load",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-03T19:36:53+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2240,6 +2247,18 @@
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T59",
       "pr": null,
       "dispatch": "ctx_52dd0c96c196",
+      "note": ""
+    },
+    {
+      "id": "T60",
+      "title": "같은 영상 다른 사용자 공유 시 AI 분석 한 번만(진행 중 합류·최근 결과 재사용)",
+      "agent": "claude",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T60",
+      "pr": null,
+      "dispatch": "ctx_de8f2604f370",
       "note": ""
     }
   ],
@@ -5083,10 +5102,42 @@
     {
       "at": "2026-12-03T19:29:01+09:00",
       "event": "작업 T59 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T59, dispatch=ctx_52dd0c96c196"
+    },
+    {
+      "at": "2026-12-03T19:36:53+09:00",
+      "event": "자동 승인 실행: push(docs/#599-memory-burst-load)"
+    },
+    {
+      "at": "2026-12-03T19:38:00+09:00",
+      "event": "자동 승인 실행: push(docs/#599-memory-burst-load)"
+    },
+    {
+      "at": "2026-12-03T20:05:36+09:00",
+      "event": "자동 승인 실행: push(docs/#599-memory-burst-load)"
+    },
+    {
+      "at": "2026-12-03T20:49:25+09:00",
+      "event": "자동 승인 실행: push(docs/#599-memory-burst-load)"
+    },
+    {
+      "at": "2026-12-03T20:49:55+09:00",
+      "event": "자동 승인 실행: push(docs/#599-memory-burst-load)"
+    },
+    {
+      "at": "2026-12-03T20:50:10+09:00",
+      "event": "자동 승인 실행: push(docs/#599-memory-burst-load)"
+    },
+    {
+      "at": "2026-12-03T20:53:36+09:00",
+      "event": "작업 추가 T60 (claude): 같은 영상 다른 사용자 공유 시 AI 분석 한 번만(진행 중 합류·최근 결과 재사용)"
+    },
+    {
+      "at": "2026-12-03T20:53:45+09:00",
+      "event": "작업 T60 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T60, dispatch=ctx_de8f2604f370"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-03T19:29:01+09:00",
+  "updated_at": "2026-12-03T20:53:45+09:00",
   "requests": [
     {
       "gate": "push",
