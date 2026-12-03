@@ -1125,6 +1125,19 @@
       "note": "auto_gates 2026-12-04 (auto_gates 사용자 설정)",
       "at": "2026-12-04T00:11:07+09:00",
       "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "backend-e12a9026",
+      "note": "2026-12-04 사용자 '승인': PR #602·#604·#606 운영 반영(main e12a9026) + SHIP_AND_PING_ALERT_TEST 끄기, DB 새 표1·컬럼2(ddl-auto)",
+      "at": "2026-12-04T00:34:37+09:00"
+    },
+    {
+      "gate": "db_change",
+      "ref": "backend-e12a9026",
+      "note": "배포와 같은 승인, auto_gates (auto_gates 사용자 설정)",
+      "at": "2026-12-04T00:34:37+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2419,6 +2432,18 @@
         "src/main/java/com/trova/backend/controller/AdminLogoutController.java",
         "src/main/java/com/trova/backend/admin/user/AdminUserService.java"
       ]
+    },
+    {
+      "id": "T63",
+      "title": "운영 배포: main e12a9026(#602·#604·#606) + 알림 시험 주소 끄기",
+      "agent": "claude",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-deploy-e12a",
+      "pr": null,
+      "dispatch": "ctx_5cbe6f8f586a",
+      "note": ""
     }
   ],
   "history": [
@@ -5449,10 +5474,26 @@
     {
       "at": "2026-12-04T00:32:32+09:00",
       "event": "작업 T61 변경: status=done, pr=604, note=PR604 병합. 후속 낮음5, UserListCacheTest·TripEventsWireTest 불안정. 운영 배포 대기"
+    },
+    {
+      "at": "2026-12-04T00:34:37+09:00",
+      "event": "승인 기록: deploy (backend-e12a9026)"
+    },
+    {
+      "at": "2026-12-04T00:34:37+09:00",
+      "event": "승인 기록: db_change (backend-e12a9026) — auto_gates"
+    },
+    {
+      "at": "2026-12-04T00:34:58+09:00",
+      "event": "작업 추가 T63 (claude): 운영 배포: main e12a9026(#602·#604·#606) + 알림 시험 주소 끄기"
+    },
+    {
+      "at": "2026-12-04T00:35:07+09:00",
+      "event": "작업 T63 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-deploy-e12a, dispatch=ctx_5cbe6f8f586a"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-04T00:32:32+09:00",
+  "updated_at": "2026-12-04T00:35:07+09:00",
   "requests": [
     {
       "gate": "push",
