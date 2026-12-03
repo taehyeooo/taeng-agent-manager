@@ -837,6 +837,25 @@
       "note": "auto_gates, 재검수 통과 648f22f·안드로이드 재캡처 확인 2026-12-03 (auto_gates 사용자 설정)",
       "at": "2026-12-03T14:16:54+09:00",
       "auto": true
+    },
+    {
+      "gate": "deploy",
+      "ref": "ota-b711760",
+      "note": "사용자 승인 2026-12-03: 안드로이드 무선 업데이트 production (#292 #297 #299)",
+      "at": "2026-12-03T14:18:35+09:00"
+    },
+    {
+      "gate": "deploy",
+      "ref": "store-v12",
+      "note": "사용자 결정 2026-12-03: 무선 업데이트 대신 새 스토어 빌드 v12",
+      "at": "2026-12-03T14:22:35+09:00"
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#300",
+      "note": "auto_gates, 버전 11→12 한 줄, 매니저 diff 확인 2026-12-03 (auto_gates 사용자 설정)",
+      "at": "2026-12-03T14:31:50+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2001,6 +2020,18 @@
         "src/lib/placePhotos.ts",
         "src/components/PlacePhotoRow.tsx"
       ]
+    },
+    {
+      "id": "T57",
+      "title": "Android v12 출시(AAB 8d1b6af8, versionCode 12)",
+      "agent": "claude",
+      "kind": "general",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": null,
+      "pr": null,
+      "dispatch": null,
+      "note": ""
     }
   ],
   "history": [
@@ -4055,8 +4086,28 @@
     {
       "at": "2026-12-03T14:17:12+09:00",
       "event": "작업 T56 변경: status=done"
+    },
+    {
+      "at": "2026-12-03T14:18:35+09:00",
+      "event": "승인 기록: deploy (ota-b711760)"
+    },
+    {
+      "at": "2026-12-03T14:22:35+09:00",
+      "event": "승인 기록: deploy (store-v12)"
+    },
+    {
+      "at": "2026-12-03T14:31:50+09:00",
+      "event": "승인 기록: merge_main (PR#300) — auto_gates"
+    },
+    {
+      "at": "2026-12-03T15:09:47+09:00",
+      "event": "작업 추가 T57 (claude): Android v12 출시(AAB 8d1b6af8, versionCode 12)"
+    },
+    {
+      "at": "2026-12-03T15:28:47+09:00",
+      "event": "작업 T57 변경: status=dispatched"
     }
   ],
   "created_at": "2026-11-18T10:29:41+09:00",
-  "updated_at": "2026-12-03T14:17:12+09:00"
+  "updated_at": "2026-12-03T15:28:47+09:00"
 }

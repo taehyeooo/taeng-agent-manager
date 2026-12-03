@@ -986,6 +986,34 @@
       "note": "auto_gates 사용자 설정",
       "at": "2026-12-03T10:28:07+09:00",
       "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#595",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-03T14:23:45+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#595",
+      "note": "auto_gates, 재검수3 통과 a3e6e80 2026-12-03 (auto_gates 사용자 설정)",
+      "at": "2026-12-03T14:23:49+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#596",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-03T15:25:38+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#596",
+      "note": "auto_gates, 재검수 통과 fe9860a 2026-12-03 (auto_gates 사용자 설정)",
+      "at": "2026-12-03T15:25:42+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2128,7 +2156,7 @@
       "title": "메모리 3단계: 사진·분석 동시 처리 제한과 빠른 거절",
       "agent": "claude",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/#593-heavy-path-limits",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T56",
       "pr": "595",
@@ -2136,13 +2164,14 @@
       "note": "",
       "verification": {
         "tests": "pass",
-        "review": "fail",
+        "review": "pass",
         "security": "pass",
-        "by": "claude:ctx_4099e1e21367",
-        "summary": "PR #595 fa270c0 재검수: 지난 중간 5 중 4 해결(M2 서버 해결), 새 중간 2(재측정 문구 과장, 뒤채움이 사용자 요청보다 자리 선점 가능), 낮음 6",
-        "at": "2026-12-03T14:06:58+09:00"
+        "by": "claude:ctx_3922010fdfc0",
+        "summary": "PR #595 a3e6e80 재검수3: 지난 지적 해결, 낮음 4(문구·지표·종료 지연) 남음",
+        "at": "2026-12-03T14:23:41+09:00"
       },
       "files": [
+        "src/main/java/com/trova/backend/limits/HeavyWorkLimiter.java",
         "src/main/java/com/trova/backend/photo/PhotoBackfillQueue.java"
       ]
     },
@@ -2151,12 +2180,23 @@
       "title": "메모리 2단계: DB 연결·요청 처리 풀 조정",
       "agent": "claude",
       "kind": "general",
-      "status": "dispatched",
+      "status": "done",
       "branch": "fix/#594-pool-tuning",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T57",
-      "pr": null,
+      "pr": "596",
       "dispatch": "ctx_adf55a95faab",
-      "note": ""
+      "note": "",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_d4919d07d573",
+        "summary": "PR #596 fe9860a 재검수: src 변경 0, 숫자 일치, 지적 해결",
+        "at": "2026-12-03T15:25:42+09:00"
+      },
+      "files": [
+        "docs/memory-diet/02-pools/README.md"
+      ]
     }
   ],
   "history": [
@@ -4851,10 +4891,78 @@
     {
       "at": "2026-12-03T14:17:13+09:00",
       "event": "자동 승인 실행: push(fix/#593-heavy-path-limits)"
+    },
+    {
+      "at": "2026-12-03T14:23:41+09:00",
+      "event": "작업 T56 검증(claude:ctx_3922010fdfc0): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-03T14:23:45+09:00",
+      "event": "자동 승인 실행: merge_main(PR#595)"
+    },
+    {
+      "at": "2026-12-03T14:23:49+09:00",
+      "event": "승인 기록: merge_main (PR#595) — auto_gates"
+    },
+    {
+      "at": "2026-12-03T14:23:56+09:00",
+      "event": "자동 승인 실행: merge_main(PR#595)"
+    },
+    {
+      "at": "2026-12-03T14:23:56+09:00",
+      "event": "작업 T56 변경: status=done"
+    },
+    {
+      "at": "2026-12-03T14:29:02+09:00",
+      "event": "자동 승인 실행: push(fix/#594-pool-tuning)"
+    },
+    {
+      "at": "2026-12-03T14:52:50+09:00",
+      "event": "자동 승인 실행: push(fix/#594-pool-tuning)"
+    },
+    {
+      "at": "2026-12-03T14:53:36+09:00",
+      "event": "작업 T57 변경: pr=596"
+    },
+    {
+      "at": "2026-12-03T14:59:38+09:00",
+      "event": "작업 T57 검증(claude:ctx_2330b2e67c44): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-12-03T15:10:51+09:00",
+      "event": "자동 승인 실행: push(fix/#594-pool-tuning)"
+    },
+    {
+      "at": "2026-12-03T15:14:32+09:00",
+      "event": "작업 T57 검증(claude:ctx_d4919d07d573): tests=pass, review=fail, security=pass"
+    },
+    {
+      "at": "2026-12-03T15:24:11+09:00",
+      "event": "자동 승인 실행: push(fix/#594-pool-tuning)"
+    },
+    {
+      "at": "2026-12-03T15:25:38+09:00",
+      "event": "자동 승인 실행: merge_main(PR#596)"
+    },
+    {
+      "at": "2026-12-03T15:25:42+09:00",
+      "event": "작업 T57 검증(claude:ctx_d4919d07d573): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-03T15:25:42+09:00",
+      "event": "승인 기록: merge_main (PR#596) — auto_gates"
+    },
+    {
+      "at": "2026-12-03T15:27:25+09:00",
+      "event": "자동 승인 실행: merge_main(PR#596)"
+    },
+    {
+      "at": "2026-12-03T15:27:25+09:00",
+      "event": "작업 T57 변경: status=done"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-03T14:17:13+09:00",
+  "updated_at": "2026-12-03T15:27:25+09:00",
   "requests": [
     {
       "gate": "push",
