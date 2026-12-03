@@ -2623,10 +2623,18 @@
     {
       "at": "2026-12-03T17:00:14+09:00",
       "event": "확인 없이 실행: 명령 인수에 변수 값이 들어가 무엇이 실행될지 미리 알 수 없음; 명령: python3 -m am list 2>&1 | head -30; for s in trova-app trova-backend trova-admin; do echo \"== $s\"; python3 -m am status "
+    },
+    {
+      "at": "2026-12-03T21:56:06+09:00",
+      "event": "확인 없이 실행: 명령 인수에 변수 값이 들어가 무엇이 실행될지 미리 알 수 없음, 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: for u in https://trovapp.github.io/terms https://trovapp.github.io/terms.html https://trovapp.github.io/terms/ https://t"
+    },
+    {
+      "at": "2026-12-03T22:32:12+09:00",
+      "event": "확인 없이 실행: 명령 인수에 변수 값이 들어가 무엇이 실행될지 미리 알 수 없음; 명령: for d in ctx_de8f2604f370 ctx_01b98811181e; do orca orchestration send --to dispatch:$d --subject \"측정 끝\" --body \"측정 끝났습니"
     }
   ],
   "created_at": "2026-11-09T22:55:19+09:00",
-  "updated_at": "2026-12-03T17:48:31+09:00",
+  "updated_at": "2026-12-03T22:32:12+09:00",
   "requests": [
     {
       "gate": "push",

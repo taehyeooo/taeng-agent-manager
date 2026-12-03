@@ -1055,6 +1055,13 @@
       "note": "2026-12-03 사용자 선택: 같은 영상 재사용도 공유 한도 똑같이 차감 (auto_gates 사용자 설정)",
       "at": "2026-12-03T21:10:01+09:00",
       "auto": true
+    },
+    {
+      "gate": "push",
+      "ref": "fix/#603-photo-burst-single-flight",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-03T22:02:35+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2257,9 +2264,9 @@
       "agent": "claude",
       "kind": "test",
       "status": "dispatched",
-      "branch": null,
+      "branch": "docs/#599-memory-burst-load",
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T59",
-      "pr": null,
+      "pr": "600",
       "dispatch": "ctx_52dd0c96c196",
       "note": ""
     },
@@ -2283,7 +2290,7 @@
       "status": "dispatched",
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T61",
-      "pr": null,
+      "pr": "604",
       "dispatch": "ctx_01b98811181e",
       "note": ""
     }
@@ -5180,10 +5187,34 @@
     {
       "at": "2026-12-03T21:52:49+09:00",
       "event": "작업 T61 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-T61, dispatch=ctx_01b98811181e"
+    },
+    {
+      "at": "2026-12-03T22:02:35+09:00",
+      "event": "자동 승인 실행: push(fix/#603-photo-burst-single-flight)"
+    },
+    {
+      "at": "2026-12-03T22:35:05+09:00",
+      "event": "자동 승인 실행: push(docs/#599-memory-burst-load)"
+    },
+    {
+      "at": "2026-12-03T22:36:01+09:00",
+      "event": "작업 T59 변경: branch=docs/#599-memory-burst-load, pr=600"
+    },
+    {
+      "at": "2026-12-03T22:40:23+09:00",
+      "event": "자동 승인 실행: push(feat/#601-shared-video-analysis-reuse)"
+    },
+    {
+      "at": "2026-12-03T22:42:57+09:00",
+      "event": "자동 승인 실행: push(docs/#599-memory-burst-load)"
+    },
+    {
+      "at": "2026-12-03T22:43:42+09:00",
+      "event": "작업 T61 변경: pr=604"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-03T21:52:49+09:00",
+  "updated_at": "2026-12-03T22:43:42+09:00",
   "requests": [
     {
       "gate": "push",
