@@ -2470,6 +2470,18 @@
       "pr": null,
       "dispatch": "ctx_c28f0229ef98",
       "note": ""
+    },
+    {
+      "id": "T65",
+      "title": "관리자 웹(trova-frontend admin-web)을 로컬 관리자 디자인으로 + PostHog·서버 지표 메뉴",
+      "agent": "claude",
+      "kind": "design",
+      "status": "dispatched",
+      "branch": null,
+      "worktree": "C:/Users/user/orca/workspaces/trova-frontend/trova-frontend-T65",
+      "pr": null,
+      "dispatch": "ctx_853342ee0c07",
+      "note": ""
     }
   ],
   "history": [
@@ -5564,10 +5576,18 @@
     {
       "at": "2026-12-04T10:29:11+09:00",
       "event": "작업 T64 변경: status=dispatched, worktree=C:/Users/user/orca/workspaces/trova-backend/trova-backend-T64, dispatch=ctx_c28f0229ef98"
+    },
+    {
+      "at": "2026-12-04T10:31:15+09:00",
+      "event": "작업 추가 T65 (claude): 관리자 웹(trova-frontend admin-web)을 로컬 관리자 디자인으로 + PostHog·서버 지표 메뉴"
+    },
+    {
+      "at": "2026-12-04T10:31:30+09:00",
+      "event": "작업 T65 변경: status=dispatched, worktree=C:/Users/user/orca/workspaces/trova-frontend/trova-frontend-T65, dispatch=ctx_853342ee0c07"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-04T10:29:11+09:00",
+  "updated_at": "2026-12-04T10:31:30+09:00",
   "requests": [
     {
       "gate": "push",
