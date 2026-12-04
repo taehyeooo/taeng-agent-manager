@@ -449,6 +449,17 @@ def _manager_roots(root=None):
     return _cached(("roots", str(base)), find)
 
 
+def _registered_roots(root=None):
+    """_manager_roots 중 실제로 매니저로 쓰는 폴더: 가드 위치, 또는 등록 기록(.am/local.json)이 있는 폴더.
+    매니저 레포를 고치는 개발 브랜치 작업자 폴더(등록 기록 없음)의 projects/ 사본·상태는 보지 않는다(PR #37 검수 3·4).
+    작업 폴더가 하나뿐이면(다른 worktree 없음) 예전처럼 그 폴더."""
+    roots = _manager_roots(root)
+    if len(roots) == 1:
+        return roots
+    home = _guard_home()
+    return [r for r in roots if _same_path(r, home) or S.local_file(r).is_file()]
+
+
 def _session_root(cwd, root=None):
     """판정 기준이 되는 매니저 폴더: cwd가 root와 같은 저장소의 다른 매니저 작업 폴더 안이면 그 폴더, 아니면 root."""
     top = _repo_top(cwd)
@@ -501,10 +512,11 @@ def _find_project(cwd, root=None):
 def _project_by_repo(name, root=None):
     """GitHub owner/name(소문자) → 그 repo로 등록된 (slug, 매니저 폴더). 같은 저장소의 매니저 작업 폴더를 root부터.
     projects/는 git으로 공유돼 다른 작업 폴더(브랜치를 딴 작업자 폴더 등)에 사본이 있을 수 있다 → 그 프로젝트를
-    .am/local.json에 등록한(이 기기에서 실제로 맡은) 폴더를 먼저, 없으면 처음 찾은 폴더."""
+    .am/local.json에 등록한(이 기기에서 실제로 맡은) 폴더를 먼저, 없으면 처음 찾은 폴더.
+    가드 위치와 등록 기록(.am/local.json)이 있는 폴더만 본다 — 개발 브랜치 폴더의 사본은 관리 기록이 아니다."""
     def find():
         first = (None, None)
-        for r in _manager_roots(root):
+        for r in _registered_roots(root):
             for q in S.all_projects(r):
                 if (q.get("repo") or "").lower() == name:
                     if q["slug"] in S.load_local(r)["paths"]:
@@ -2368,14 +2380,16 @@ def analyze(seg, cwd, root, depth=0, script_stdin=False, trusted=False, patch_bo
             gate = _approve_gate(margs)
             out.append(_finding("approve", seg, reason="승인 기록은 사용자만", gate=gate))
             # without a gate the approve finding already stops it; an auto_gates approve may run, so only our own am
-            ok, reason = gate is None or (python and _own_am(cwd)), "이 매니저 레포의 am이 아닌 am 모듈 실행"
+            ok = gate is None or (python and _own_am(cwd))
+            reason = _am_refusal(cwd) if python and not ok else AM_NOT_OWN
         elif body is not None:
             out.append(_seen("script", seg))
             out += _check_script(body, seg, cwd, root, python=python)
             out.append(_finding("opaque", seg, confirm=True, reason="인터프리터에 코드 문자열을 넘겨 실행 — 내용과 상관없이 확인"))
             reason = "인라인 Python 실행은 자동 허용 목록 밖" if python else "인라인 스크립트 실행은 자동 허용 목록 밖"
         elif module == "am":
-            ok, reason = python and _own_am(cwd), "이 매니저 레포의 am이 아닌 am 모듈 실행"
+            ok = python and _own_am(cwd)
+            reason = _am_refusal(cwd) if python and not ok else AM_NOT_OWN
         elif module == "unittest":
             ok, reason = python and _build_allowed(toks, cwd), "unittest 인수가 허용 목록 밖이거나 작업 폴더의 unittest가 표준 모듈을 가림"
         elif module:
@@ -2552,24 +2566,53 @@ def _own_am(cwd):
     the user runs the manager from several worktrees at once (2026-12-02~04). Its am reads and writes that folder's state."""
     if _norm(Path(cwd) / "am") == _norm(_guard_home() / "am"):
         return True
-    return _cached(("sibling-am", str(cwd)), lambda: _sibling_am(cwd))
+    return _cached(("sibling-am", str(cwd)), lambda: _sibling_am(cwd))[0]
+
+
+AM_NOT_OWN = "이 매니저 레포의 am이 아닌 am 모듈 실행"
+AM_NOT_MAIN = "이 폴더의 am이 main과 다릅니다 — main의 am을 반영하세요"
+
+
+def _am_refusal(cwd):
+    """python -m am이 막힌 사유 — 다른 매니저 작업 폴더의 깨끗한 am이 신뢰 기준과 다르면 반영하라는 안내."""
+    if _own_am(cwd):
+        return AM_NOT_OWN
+    return _cached(("sibling-am", str(cwd)), lambda: _sibling_am(cwd))[1] or AM_NOT_OWN
 
 
 def _sibling_am(cwd):
+    """→ (허용, 막힌 사유 또는 None). 같은 저장소의 다른 매니저 작업 폴더의 am은 다음을 모두 만족할 때만 믿는다(PR #37 검수 1):
+    git이 아는 worktree(.git 파일만 맞춘 가짜 폴더 아님)이고 등록 기록(.am/local.json)이 있는 매니저 폴더의 맨 위,
+    am이 추적·미수정, 그리고 그 폴더 HEAD의 am 트리가 신뢰 기준 — 가드 위치 HEAD의 am 또는 믿을 수 있는 원격 main(BASELINE_REF)의 am —
+    과 같을 것. 개발 브랜치에 커밋된(리뷰 안 된) am이나 예전 am이 python -m am·auto_gates 범위의 am approve로 돌지 않게."""
+    home = _guard_home()
     top, common = _git_dirs(cwd)
-    mine = _git_dirs(_guard_home())[1]
+    mine = _git_dirs(home)[1]
     package = Path(cwd) / "am"
     # ./am이 그 작업 폴더 맨 위의 진짜 폴더이고, 가드 자신의 레포와 같은 저장소(같은 git 공통 폴더)
     if not top or not common or not mine or not _same_path(top, cwd) or not _same_path(common, mine) \
             or package.is_symlink() or not (package / "__init__.py").is_file():
-        return False
+        return False, None
+    # git worktree 목록에 있는 매니저 폴더이고 등록 기록이 있을 것
+    if not any(_same_path(r, top) for r in _manager_roots(home)) or not S.local_file(top).is_file():
+        return False, None
     # 모든 파일이 추적되고 숨김 표시(assume-unchanged h·skip-worktree S) 없이 H, 작업 트리·인덱스 변경과 추적 안 된 파일 없음
     listed = _run(top, ("ls-files", "-v", "-z", "--", "am"))
     status = _run(top, ("status", "--porcelain", "-z", "--untracked-files=all", "--", "am"))
     if listed is None or listed.returncode or status is None or status.returncode or status.stdout:
-        return False
+        return False, None
     entries = [e for e in listed.stdout.decode("utf-8", "replace").split("\0") if e]
-    return bool(entries) and all(e.startswith("H ") for e in entries)
+    if not entries or not all(e.startswith("H ") for e in entries):
+        return False, None
+    # 그 폴더 HEAD의 am 트리 = 가드 위치 HEAD의 am 트리 또는 믿을 수 있는 원격 main의 am 트리
+    theirs = _git(top, NO_REPLACE, "rev-parse", "--verify", "-q", "HEAD:am")
+    trusted = {_git(home, NO_REPLACE, "rev-parse", "--verify", "-q", "HEAD:am")}
+    base = _baseline(home)
+    if base:
+        trusted.add(_git(home, NO_REPLACE, "rev-parse", "--verify", "-q", base + ":am"))
+    if theirs and theirs in trusted:
+        return True, None
+    return False, AM_NOT_MAIN
 
 
 def _rejoin(toks):
@@ -2653,7 +2696,7 @@ def _holds_state_file(path, cwd, root=None):
         path = path[:wild.start()]
         path = path if not path or path.endswith(("/", "\\")) else os.path.dirname(path)
     p = _abs(path or ".", cwd)
-    for r in _manager_roots(root):  # 같은 저장소의 다른 매니저 작업 폴더의 상태도 같은 보호
+    for r in _registered_roots(root):  # 같은 저장소의 다른 매니저 작업 폴더(등록 기록 있는 곳)의 상태도 같은 보호
         r = Path(r)
         if any(_under(x, p) for x in (S.guard_config_file(r), r / ".am", r / "projects")):
             return True
@@ -3678,13 +3721,14 @@ def _record_opaque_allow(command, opaque, cwd, root, projects, homes):
         # 작업 폴더 밖에서 도는 Orca 워커(진행 중인 워커 터미널)도 같다 — 워커 확인은 느려서 상태 파일에 쓸 때만 본다.
         # (작업 폴더 경로는 여기서만 본다 — 기록 위치만 바꿀 뿐 확인 창·차단 판정에는 쓰지 않는다)
         slug, proot = (None, None) if _orca_workspace(cwd) else _registered_in(cwd, root)
-        if slug and _orca_worker():
+        if slug and _orca_worker() is not False:  # 워커이거나 모르면 추가 전용 로그로(동시 쓰기 보호)
             slug = None
         if slug:
-            if slug not in projects:
-                projects[slug] = S.load(slug, proot)
-                homes[slug] = proot
-            S.event(projects[slug], message)
+            key = (_norm(proot), slug)
+            if key not in projects:
+                projects[key] = S.load(slug, proot)
+                homes[key] = proot
+            S.event(projects[key], message)
         else:
             _append_allowed_log(S.now() + " " + message + "\n")
     except Exception:
@@ -3716,10 +3760,14 @@ def _append_allowed_log(line):
 
 
 def _orca_worker():
+    """진행 중인 Orca 워커 터미널인가 → True(예) / False(아니오) / None(모름: 시간 초과·CLI 없음·JSON 오류·목록을 끝까지 못 읽음).
+    Orca 터미널이 아니면(ORCA_TERMINAL_HANDLE 없음) 확실히 아니오. 모름은 부하 때 생긴다 — decide가 작업 폴더 경로로 보충한다."""
     terminal = os.environ.get("ORCA_TERMINAL_HANDLE")
-    directory = Path(os.environ.get("ORCA_CLI_BIN_DIR", ""))
-    if not terminal or not directory.is_absolute():
+    if not terminal:
         return False
+    directory = Path(os.environ.get("ORCA_CLI_BIN_DIR", ""))
+    if not os.environ.get("ORCA_CLI_BIN_DIR") or not directory.is_absolute():
+        return None
     cli = directory / ("orca.cmd" if os.name == "nt" else "orca")
     command = [str(cli), "orchestration", "worker-list", "--environment", "local", "--json", "--limit", "100"]
     cursor = None
@@ -3732,12 +3780,14 @@ def _orca_worker():
                    and row.get("liveness") == "live" and row.get("host", "local") == "local" for row in page["workers"]):
                 return True
             next_cursor = page.get("nextCursor")
-            if not next_cursor or next_cursor == cursor or not re.fullmatch(r"[\w=+/.-]+", next_cursor):
-                return False
+            if not next_cursor:
+                return False  # 목록을 끝까지 읽었는데 없음
+            if next_cursor == cursor or not re.fullmatch(r"[\w=+/.-]+", next_cursor):
+                return None  # 다음 쪽을 읽을 수 없음
             cursor = next_cursor
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
-        return False
-    return False
+        return None
+    return None  # 시간 안에 끝까지 못 읽음
 
 
 def _orca_workspace(cwd):
@@ -3782,11 +3832,14 @@ def decide(payload, agent="claude", root=None):
     Claude 작업자(Orca 워커)에서는 ask가 터미널 확인 창이 되어 사람 없이 멈추므로, 차단 + 매니저 문의 안내로 바꾼다.
     작업자 판정은 진행 중인 Orca 워커 터미널(_orca_worker)만 본다 — Orca 작업 폴더(…/orca/workspaces/…) 경로만으로는
     작업자로 보지 않는다: 사람이 쓰는 매니저 세션도 작업 폴더에서 돈다(2026-12-02~04 대장 폴더). 워커 조회(최대 2초)는
-    확인 창이 필요할 때만 한다. 매니저 세션의 확인 창, 금지·승인 관문 차단은 그대로다."""
+    확인 창이 필요할 때만 한다. 매니저 세션의 확인 창, 금지·승인 관문 차단은 그대로다.
+    조회가 '모름'(시간 초과·CLI 없음·JSON 오류 — 부하 때)이면 진짜 워커가 확인 창에서 멈출 수 있으므로, Orca 작업 폴더
+    경로일 때만 예전처럼 차단 + 안내로 보충한다(PR #37 검수 2). '아니오'가 확실하면 작업 폴더여도 확인 창."""
     decision, msg = _decide(payload, agent, root)
     if decision == "ask" and agent == "claude":
-        tool, cmd, _path, _patch, _cwd = extract(payload)
-        if _orca_worker():
+        tool, cmd, _path, _patch, cwd = extract(payload)
+        worker = _orca_worker()
+        if worker or worker is None and _orca_workspace(cwd):
             return "deny", _worker_guidance(msg, cmd, tool)
     return decision, msg
 
@@ -3836,27 +3889,32 @@ def _decide(payload, agent="claude", root=None):
         return "allow", ""
 
     # a gh -R / repos/<owner>/<name> target that is not this project's repo = unrelated project
-    projects, homes = {}, {}  # slug → 상태, slug → 그 프로젝트를 등록한 매니저 폴더(승인 기록을 거기에 남긴다)
+    # (매니저 폴더, slug) → 상태 / 그 프로젝트를 등록한 매니저 폴더(승인 기록을 거기에 남긴다).
+    # 같은 슬러그가 다른 매니저 작업 폴더에 따로 있을 수 있어 폴더까지 키로 쓴다(PR #37 검수 5).
+    projects, homes = {}, {}
+
+    def load(slug, proot):
+        if not slug:
+            return None, None
+        key = (_norm(proot), slug)
+        if key not in projects:
+            projects[key], homes[key] = S.load(slug, proot), proot
+        return key, projects[key]
 
     def proj(where):
-        slug, proot = _find_project(where, root)
-        if slug and slug not in projects:
-            projects[slug], homes[slug] = S.load(slug, proot), proot
-        return slug, projects.get(slug)
+        return load(*_find_project(where, root))
+
     def planned_owner(repo_name):
         """The managed project whose repo is owner/name (also one recorded before the repo exists)."""
-        slug, proot = _project_by_repo(repo_name, root)
-        if slug and slug not in projects:
-            projects[slug], homes[slug] = S.load(slug, proot), proot
-        return slug, projects.get(slug)
+        return load(*_project_by_repo(repo_name, root))
 
     for f in findings:
         if f["kind"] == "gated" and f.get("repo"):
-            slug, p = proj(f.get("where") or cwd)
+            _key, p = proj(f.get("where") or cwd)
             if p and _repo_of(p) and f["repo"].lower() != _repo_of(p):
                 owner, _ = planned_owner(f["repo"].lower())
                 if owner:
-                    f["owner_slug"] = owner  # 관리 중인 다른 프로젝트의 저장소 → 그 프로젝트의 승인으로 판정
+                    f["owner_key"] = owner  # 관리 중인 다른 프로젝트의 저장소 → 그 프로젝트의 승인으로 판정
                 else:
                     findings.append(_finding("forbidden", f["seg"], reason=f"다른 저장소({f['repo']})를 변경 — 이 프로젝트 저장소는 {p['repo']}"))
 
@@ -3888,23 +3946,23 @@ def _decide(payload, agent="claude", root=None):
     for f in findings:
         if f["kind"] != "gated":
             continue
-        slug, p = proj(f.get("where") or cwd)
-        if f.get("owner_slug"):
-            slug, p = f["owner_slug"], projects[f["owner_slug"]]
+        key, p = proj(f.get("where") or cwd)
+        if f.get("owner_key"):
+            key, p = f["owner_key"], projects[f["owner_key"]]
         if f["gate"] == "repo_create" and f.get("ref") and "/" in f["ref"]:
             owner = planned_owner(f["ref"])  # 새 저장소는 그 이름을 예정한 프로젝트의 승인만 본다
             if owner[0]:
-                slug, p = owner  # 예정이 없으면 지금 작업 폴더 프로젝트 기준 그대로 → 차단 + 승인 요청
-        f["slug"] = slug
+                key, p = owner  # 예정이 없으면 지금 작업 폴더 프로젝트 기준 그대로 → 차단 + 승인 요청
+        f["key"], f["slug"] = key, key[1] if key else None
         (granted if p and S.has_approval(p, f["gate"], f.get("ref")) else missing).append(f)
     # 관리 중인 프로젝트에만 기록할 수 있다 — 관리 대상이 아닌 저장소는 auto_gates여도 지금처럼 사람이 판단
-    automatic = [f for f in missing if f["slug"] and f["gate"] in auto]
+    automatic = [f for f in missing if f["key"] and f["gate"] in auto]
     missing = [f for f in missing if f not in automatic]
     if not missing:  # 묻는 작업이 하나라도 섞이면 자동 작업도 실행하지 않으므로 기록하지 않는다
         for f in automatic:
-            S.auto_approve(projects[f["slug"]], f["gate"], f.get("ref"))
+            S.auto_approve(projects[f["key"]], f["gate"], f.get("ref"))
     for f in granted:
-        S.event(projects[f["slug"]], f"승인된 작업 실행: {f['gate']}" + (f"({f['ref']})" if f.get("ref") else ""))
+        S.event(projects[f["key"]], f"승인된 작업 실행: {f['gate']}" + (f"({f['ref']})" if f.get("ref") else ""))
     if not missing:
         if opaque and (tool in WRITE_TOOLS or not cmd or _opaque_policy(root) == "ask" or _opaque_risks(opaque)):
             msg ="[am guard] 무엇이 실행될지 미리 확인할 수 없는 명령입니다 — 사람이 직접 판단해야 합니다\n" + \
@@ -3912,14 +3970,14 @@ def _decide(payload, agent="claude", root=None):
             return ("deny" if agent == "codex" else "ask"), msg
         if opaque:
             _record_opaque_allow(original_command, opaque, cwd, root, projects, homes)
-        for slug, p in projects.items():
+        for key, p in projects.items():
             if opaque:
                 try:
-                    S.save(p, homes[slug])
+                    S.save(p, homes[key])
                 except Exception:
                     pass  # 감사 기록 실패는 실행을 막지 않는다.
             else:
-                S.save(p, homes[slug])
+                S.save(p, homes[key])
         return "allow", ""
 
     lines = ["[am guard] 사용자 승인이 필요해서 실행하지 않았습니다.",
@@ -3931,15 +3989,15 @@ def _decide(payload, agent="claude", root=None):
                   f"  위험: {f['risk']}",
                   f"  명령: {f['seg']}",
                   f"  기록용 이름: {f['gate']}"]
-        if slug:
-            S.add_request(projects[slug], f["gate"], f.get("ref"), f["seg"], f["impact"], f["risk"])
-    for slug, p in projects.items():
-        S.save(p, homes[slug])
-    managed = [f for f in missing if f["slug"]]
+        if f["key"]:
+            S.add_request(projects[f["key"]], f["gate"], f.get("ref"), f["seg"], f["impact"], f["risk"])
+    for key, p in projects.items():
+        S.save(p, homes[key])
+    managed = [f for f in missing if f["key"]]
     if managed:
         cmds = [f"python -m am approve {f['slug']} {f['gate']}" + (f" --ref {f['ref']}" if f.get("ref") else "") for f in managed]
         lines.append("위 내용을 사용자에게 보여 주고 승인받은 뒤 기록하고 다시 실행: " + " && ".join(dict.fromkeys(cmds)))
-        where = dict.fromkeys(str(homes[f["slug"]]) for f in managed)
+        where = dict.fromkeys(str(homes[f["key"]]) for f in managed)
         if len(where) > 1 or not _same_path(next(iter(where)), root):  # 다른 매니저 작업 폴더에 등록된 프로젝트
             lines.append("승인 기록은 그 프로젝트를 등록한 매니저 폴더에서 실행: " + ", ".join(where))
     if agent == "claude" and not managed:

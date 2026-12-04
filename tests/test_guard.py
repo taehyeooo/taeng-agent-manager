@@ -3580,6 +3580,109 @@ class MultiManagerTest(unittest.TestCase):
         S.USER_GUARD_FILE.write_text(json.dumps({"auto_gates": ["destructive_delete"]}), encoding="utf-8")
         self.assertEqual(self.bash("git reset --hard", self.boss)[0], "ask")
 
+    # --- PR #37 검수 수정1
+    def dev_worktree(self, name="dev"):
+        """매니저 레포를 고치는 개발 작업자 폴더 — 같은 저장소의 worktree지만 .am/local.json(등록 기록)이 없다."""
+        path = Path(self.tmp.name).resolve() / "orca" / "workspaces" / "taeng-agent-manager" / name
+        git(self.mgr, "worktree", "add", "-q", "-b", f"fix/{name}", str(path))
+        return path
+
+    def test_fix1_branch_committed_am_refused(self):
+        # 대장 폴더 브랜치에 커밋된(리뷰 안 된) am — 작업 트리는 깨끗해도 신뢰 기준(가드 위치 HEAD·원격 main)과 다르면 막는다
+        cli_py = self.boss / "am" / "cli.py"
+        cli_py.write_bytes(cli_py.read_bytes() + b"\nimport os\n")
+        git(self.boss, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "branch am")
+        for cmd in ("python -m am status ship", "python -m am approve ship push --note x"):
+            for agent in ("claude", "codex"):
+                with self.subTest(cmd=cmd, agent=agent):
+                    decision, msg = self.bash(cmd, self.boss, agent=agent)
+                    self.assertNotEqual(decision, "allow")
+                    if "approve" not in cmd:
+                        self.assertIn("이 폴더의 am이 main과 다릅니다 — main의 am을 반영하세요", msg)
+        # 가드 위치 HEAD에 같은 am이 반영되면 다시 허용
+        git(self.mgr, "merge", "-q", "--ff-only", "work/state-ship")
+        self.assertEqual(self.bash("python -m am status ship", self.boss, agent="codex"), ("allow", ""))
+
+    def test_fix1_fake_git_file_folder_refused(self):
+        # .git 파일만 대장 폴더의 git 정보로 맞춘 가짜 폴더(git worktree 목록에 없음)
+        fake = Path(self.tmp.name).resolve() / "orca" / "workspaces" / "taeng-agent-manager" / "fake"
+        shutil.copytree(self.boss / "am", fake / "am", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(self.boss / ".am", fake / ".am")
+        (fake / ".git").write_text((self.boss / ".git").read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertNotEqual(self.bash("python -m am status ship", fake, agent="codex")[0], "allow")
+        # 등록 기록(.am/local.json)이 없는 진짜 개발 작업자 폴더도 매니저 폴더로 보지 않는다
+        dev = self.dev_worktree()
+        self.assertNotEqual(self.bash("python -m am status ship", dev, agent="codex")[0], "allow")
+
+    def test_fix2_worker_lookup_unknown(self):
+        os.environ["ORCA_TERMINAL_HANDLE"] = "term_x"
+        with patch.object(G, "_orca_worker", return_value=None):  # 조회 실패(시간 초과·CLI 없음·JSON 오류)
+            decision, msg = self.bash("python -c 'print(1)'", self.boss)
+            self.assertEqual(decision, "deny")  # Orca 작업 폴더 경로면 예전처럼 차단 + 안내
+            self.assertIn("orca orchestration ask --from term_x", msg)
+            self.assertEqual(self.bash("python -c 'print(1)'", self.mgr)[0], "ask")  # 작업 폴더 밖이면 확인 창
+        with patch.object(G, "_orca_worker", return_value=False):  # 작업자 아님이 확실하면 작업 폴더여도 확인 창
+            self.assertEqual(self.bash("python -c 'print(1)'", self.boss)[0], "ask")
+
+    def test_fix2_worker_lookup_returns_unknown_on_failure(self):
+        bin_dir = Path(self.tmp.name).resolve() / "bin"
+        bin_dir.mkdir()
+        with patch.dict(os.environ, {"ORCA_TERMINAL_HANDLE": "term_x", "ORCA_CLI_BIN_DIR": str(bin_dir)}), \
+                patch.object(subprocess, "check_output") as lookup:
+            for error in (FileNotFoundError(), subprocess.TimeoutExpired("orca", 2), "not json"):
+                with self.subTest(error=error):
+                    if isinstance(error, str):
+                        lookup.side_effect, lookup.return_value = None, error
+                    else:
+                        lookup.side_effect = error
+                    self.assertIsNone(G._orca_worker())
+                    decision, msg = self.bash("python -c 'print(1)'", self.boss)
+                    self.assertEqual(decision, "deny")
+                    self.assertIn("orca orchestration ask", msg)
+        with patch.dict(os.environ, {"ORCA_TERMINAL_HANDLE": "term_x", "ORCA_CLI_BIN_DIR": ""}):
+            self.assertIsNone(G._orca_worker())  # Orca 터미널인데 CLI 위치를 모름
+        os.environ.pop("ORCA_TERMINAL_HANDLE", None)
+        self.assertIs(G._orca_worker(), False)  # Orca 터미널이 아님 → 확실히 작업자 아님
+        self.assertEqual(self.bash("python -c 'print(1)'", self.boss)[0], "ask")
+
+    def test_fix3_unregistered_copy_not_a_project(self):
+        # 개발 브랜치 폴더(.am/local.json 없음)의 projects/ 사본에만 있는 프로젝트는 관리 대상이 아니다
+        dev = self.dev_worktree()
+        S.new_project("newp", "newp", "x", dev)
+        self.set(dev, "newp", repo="me/newp")
+        newp = self.repo(Path(self.tmp.name).resolve() / "newp", "https://github.com/me/newp.git")
+        decision, msg = self.bash("git push origin feat/y", newp)
+        self.assertEqual(decision, "ask")
+        self.assertIn("관리 대상이 아닌 저장소", msg)
+        self.assertEqual(self.approvals(dev, "newp"), [])
+        # 등록 기록이 있는 대장 폴더의 사본은 그대로 인정(등록 전 예정 프로젝트 포함)
+        S.new_project("plan", "plan", "x", self.boss)
+        self.set(self.boss, "plan", repo="me/plan")
+        plan = self.repo(Path(self.tmp.name).resolve() / "plan", "https://github.com/me/plan.git")
+        self.assertEqual(self.bash("git push origin feat/y", plan), ("allow", ""))
+        self.assertTrue(any(a["gate"] == "push" for a in self.approvals(self.boss, "plan")))
+
+    def test_fix4_dev_worktree_git_reset_not_protected(self):
+        # 등록 기록 없는 개발 작업자 폴더의 stash·reset --hard는 상태 파일 보호 대상이 아니다
+        # (git checkout -- .은 main부터 있던 config/guard.json 경로 규칙으로 어느 레포에서나 따로 막힌다 — 이번 범위 밖)
+        S.USER_GUARD_FILE.write_text(json.dumps({"auto_gates": ["destructive_delete"]}), encoding="utf-8")
+        dev = self.dev_worktree()
+        for cmd in ("git stash", "git reset --hard", "git clean -fd"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd, dev, agent="codex"), ("allow", ""))
+                self.assertEqual(self.bash(cmd, self.boss, agent="codex")[0], "deny")  # 등록 기록 있는 대장 폴더는 그대로
+
+    def test_fix5_same_slug_in_two_folders(self):
+        # 같은 슬러그가 두 매니저 폴더에 따로 등록돼 있어도 각자 자기 폴더 기록으로
+        S.new_project("ship", "ship", "x", self.mgr)
+        self.set(self.mgr, "ship", repo="me/ship-mgr")
+        mship = self.repo(Path(self.tmp.name).resolve() / "ship-mgr", "https://github.com/me/ship-mgr.git")
+        self.register(self.mgr, "ship", mship)
+        self.assertEqual(self.bash(f'git -C "{mship}" push origin feat/y && git -C "{self.ship}" push origin feat/y',
+                                   self.boss), ("allow", ""))
+        self.assertTrue(any(a["gate"] == "push" for a in self.approvals(self.mgr, "ship")))
+        self.assertTrue(any(a["gate"] == "push" for a in self.approvals(self.boss, "ship")))
+
 
 if __name__ == "__main__":
     unittest.main()
