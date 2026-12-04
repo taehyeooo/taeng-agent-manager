@@ -1138,6 +1138,20 @@
       "note": "배포와 같은 승인, auto_gates (auto_gates 사용자 설정)",
       "at": "2026-12-04T00:34:37+09:00",
       "auto": true
+    },
+    {
+      "gate": "push",
+      "ref": "docs/#607-deploy-e12a9026",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-04T10:03:20+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "pr-608",
+      "note": "auto_gates 2026-12-04, 배포 기록 문서만, IP·경로 검사 0건 (auto_gates 사용자 설정)",
+      "at": "2026-12-04T10:04:04+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2441,9 +2455,9 @@
       "status": "dispatched",
       "branch": null,
       "worktree": "/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-deploy-e12a",
-      "pr": null,
+      "pr": "608",
       "dispatch": "ctx_5cbe6f8f586a",
-      "note": ""
+      "note": "2026-12-04 09:52 운영 반영 e12a9026, 10분 관찰 이상 없음, 기록 PR608 병합. 검증 워커 없이 매니저 확인"
     }
   ],
   "history": [
@@ -5490,10 +5504,50 @@
     {
       "at": "2026-12-04T00:35:07+09:00",
       "event": "작업 T63 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-deploy-e12a, dispatch=ctx_5cbe6f8f586a"
+    },
+    {
+      "at": "2026-12-04T00:35:31+09:00",
+      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+    },
+    {
+      "at": "2026-12-04T00:35:41+09:00",
+      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+    },
+    {
+      "at": "2026-12-04T09:54:08+09:00",
+      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+    },
+    {
+      "at": "2026-12-04T09:54:24+09:00",
+      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+    },
+    {
+      "at": "2026-12-04T09:54:37+09:00",
+      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+    },
+    {
+      "at": "2026-12-04T09:54:46+09:00",
+      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+    },
+    {
+      "at": "2026-12-04T10:03:20+09:00",
+      "event": "자동 승인 실행: push(docs/#607-deploy-e12a9026)"
+    },
+    {
+      "at": "2026-12-04T10:03:23+09:00",
+      "event": "자동 승인 실행: push(docs/#607-deploy-e12a9026)"
+    },
+    {
+      "at": "2026-12-04T10:04:04+09:00",
+      "event": "승인 기록: merge_main (pr-608) — auto_gates"
+    },
+    {
+      "at": "2026-12-04T10:04:09+09:00",
+      "event": "작업 T63 변경: pr=608, note=2026-12-04 09:52 운영 반영 e12a9026, 10분 관찰 이상 없음, 기록 PR608 병합. 검증 워커 없이 매니저 확인"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-04T00:35:07+09:00",
+  "updated_at": "2026-12-04T10:04:09+09:00",
   "requests": [
     {
       "gate": "push",
