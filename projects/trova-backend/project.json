@@ -1152,6 +1152,13 @@
       "note": "auto_gates 2026-12-04, 배포 기록 문서만, IP·경로 검사 0건 (auto_gates 사용자 설정)",
       "at": "2026-12-04T10:04:04+09:00",
       "auto": true
+    },
+    {
+      "gate": "system_permission",
+      "ref": "docker-desktop-windows",
+      "note": "2026-12-04 사용자 '윈도우에 도커도 설치해주고 원격으로 설치해줘': winget Docker.DockerDesktop(공식 Docker Inc), 측정은 앞으로 윈도우 전/후 (auto_gates 사용자 설정)",
+      "at": "2026-12-04T12:35:16+09:00",
+      "auto": true
     }
   ],
   "tasks": [
@@ -2465,9 +2472,9 @@
       "agent": "claude",
       "kind": "general",
       "status": "dispatched",
-      "branch": null,
+      "branch": "feat/#609-admin-analytics-api",
       "worktree": "C:/Users/user/orca/workspaces/trova-backend/trova-backend-T64",
-      "pr": null,
+      "pr": "610",
       "dispatch": "ctx_c28f0229ef98",
       "note": ""
     },
@@ -5619,10 +5626,18 @@
     {
       "at": "2026-12-04T11:53:11+09:00",
       "event": "개인정보 가림: 2곳"
+    },
+    {
+      "at": "2026-12-04T12:19:24+09:00",
+      "event": "작업 T64 변경: branch=feat/#609-admin-analytics-api, pr=610"
+    },
+    {
+      "at": "2026-12-04T12:35:16+09:00",
+      "event": "승인 기록: system_permission (docker-desktop-windows) — auto_gates"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-04T11:53:11+09:00",
+  "updated_at": "2026-12-04T12:35:16+09:00",
   "requests": [
     {
       "gate": "push",
