@@ -412,37 +412,110 @@ def _origin_repo(common):
     return _cached(("origin", str(common)), read)
 
 
-def _registered_project(cwd, root=None):
-    """.am/local.json에 등록된 원래 레포 경로로만 찾은 프로젝트(origin 맞추기 없음)."""
+def _guard_home():
+    """가드 자신의 매니저 레포(이 am 패키지가 있는 폴더) — 훅이 부른 가드 위치(~/.config/agent-manager/home)."""
+    return Path(S.__file__).resolve().parent.parent
+
+
+def _manager_roots(root=None):
+    """root와 같은 저장소(같은 git 공통 폴더)의 매니저 작업 폴더 전부 — root 먼저, 그다음 git이 아는 순서.
+    사용자는 매니저 레포를 원본과 다른 git worktree(Orca 작업 폴더)에서 동시에 쓰고, 프로젝트 기록
+    (projects/·.am/local.json)이 폴더마다 다르다(2026-12-02~04: 쉽앤핑은 대장 폴더에만 등록).
+    프로세스 없이 <공통 폴더>/worktrees/*/gitdir만 읽고, 그 폴더의 .git이 같은 공통 폴더를 가리킬 때만 넣는다."""
+    base = Path(root or S.ROOT)
+
+    def find():
+        out = [base]
+        top, common = _git_dirs(base)
+        if not common or not _same_path(top, base):  # 저장소 맨 위가 아니면(상위 폴더의 다른 저장소) root만
+            return out
+        common = Path(common)
+        tops = [common.parent] if common.name == ".git" else []
+        try:
+            entries = sorted((common / "worktrees").iterdir())
+        except OSError:
+            entries = []
+        for entry in entries:
+            try:
+                tops.append(_abs((entry / "gitdir").read_text(encoding="utf-8").strip(), entry).parent)
+            except OSError:
+                continue
+        for top in tops:
+            theirs = _git_dirs(top)
+            if theirs[1] and _same_path(theirs[0], top) and _same_path(theirs[1], common) \
+                    and not any(_same_path(top, r) for r in out):
+                out.append(Path(top))
+        return out
+    return _cached(("roots", str(base)), find)
+
+
+def _session_root(cwd, root=None):
+    """판정 기준이 되는 매니저 폴더: cwd가 root와 같은 저장소의 다른 매니저 작업 폴더 안이면 그 폴더, 아니면 root."""
+    top = _repo_top(cwd)
+    if top:
+        for r in _manager_roots(root):
+            if _same_path(r, top):
+                return r
+    return Path(root or S.ROOT)
+
+
+def _registered_in(cwd, root=None):
+    """.am/local.json에 등록된 원래 레포 경로로만 찾은 (프로젝트, 그 프로젝트를 등록한 매니저 폴더) — origin 맞추기 없음.
+    같은 저장소의 매니저 작업 폴더를 root부터 차례로 본다."""
     common = _git_dirs(cwd)[1]
     if not common:
-        return None
+        return None, None
     main_checkout = Path(common).parent
-    for slug, path in S.load_local(root)["paths"].items():
-        if _same_path(path, main_checkout):
-            return slug
-    return None
+
+    def find():
+        for i, r in enumerate(_manager_roots(root)):
+            for slug, path in S.load_local(r)["paths"].items():
+                # 다른 매니저 폴더는 상태 파일까지 있어야(등록만 남은 흔적은 보지 않는다)
+                if _same_path(path, main_checkout) and (i == 0 or S.project_file(slug, r).is_file()):
+                    return slug, r
+        return None, None
+    return _cached(("registered", str(main_checkout), str(root)), find)
+
+
+def _registered_project(cwd, root=None):
+    return _registered_in(cwd, root)[0]
+
+
+def _find_project(cwd, root=None):
+    """cwd (any worktree) → (slug, 그 프로젝트의 상태를 가진 매니저 폴더), via the main checkout path registered in .am/local.json.
+    Orca 작업 폴더처럼 원래 레포가 이 기기에 등록돼 있지 않으면 origin 주소(GitHub owner/name)를
+    projects/*/project.json의 repo와 맞춘다(2026-12-01 사례: 작업 폴더의 push가 '관리 대상이 아닌 저장소'로 멈춤).
+    같은 저장소의 매니저 작업 폴더(git worktree)에 등록된 프로젝트를 모두 합쳐 찾는다 — root(세션의 매니저 폴더)가 먼저."""
+    common = _git_dirs(cwd)[1]
+    if not common:
+        return None, None
+    found = _registered_in(cwd, root)
+    if found[0]:
+        return found
+    origin = _origin_repo(common)
+    if not origin:
+        return None, None
+    return _project_by_repo(origin, root)
+
+
+def _project_by_repo(name, root=None):
+    """GitHub owner/name(소문자) → 그 repo로 등록된 (slug, 매니저 폴더). 같은 저장소의 매니저 작업 폴더를 root부터.
+    projects/는 git으로 공유돼 다른 작업 폴더(브랜치를 딴 작업자 폴더 등)에 사본이 있을 수 있다 → 그 프로젝트를
+    .am/local.json에 등록한(이 기기에서 실제로 맡은) 폴더를 먼저, 없으면 처음 찾은 폴더."""
+    def find():
+        first = (None, None)
+        for r in _manager_roots(root):
+            for q in S.all_projects(r):
+                if (q.get("repo") or "").lower() == name:
+                    if q["slug"] in S.load_local(r)["paths"]:
+                        return q["slug"], r
+                    first = first if first[0] else (q["slug"], r)
+        return first
+    return _cached(("repo-slug", name, str(root)), find)
 
 
 def resolve_project(cwd, root=None):
-    """cwd (any worktree) → slug, via the main checkout path registered in .am/local.json.
-    Orca 작업 폴더처럼 원래 레포가 이 기기에 등록돼 있지 않으면 origin 주소(GitHub owner/name)를
-    projects/*/project.json의 repo와 맞춘다(2026-12-01 사례: 작업 폴더의 push가 '관리 대상이 아닌 저장소'로 멈춤)."""
-    common = _git_dirs(cwd)[1]
-    if not common:
-        return None
-    slug = _registered_project(cwd, root)
-    if slug:
-        return slug
-    origin = _origin_repo(common)
-    if not origin:
-        return None
-    def by_origin():
-        for q in S.all_projects(root):
-            if (q.get("repo") or "").lower() == origin:
-                return q["slug"]
-        return None
-    return _cached(("origin-slug", origin, str(root)), by_origin)
+    return _find_project(cwd, root)[0]
 
 
 def _seen(tag, seg):
@@ -909,11 +982,11 @@ def _registered_test(toks, cwd, root):
     if not toks or _word(toks[0]) != "gradlew":
         return None
     top = _repo_top(cwd)
-    slug = resolve_project(cwd, root)
+    slug, proot = _find_project(cwd, root)
     if not top or not slug or not _under(_abs(toks[0], cwd), top):
         return None
     try:
-        cmd = _cached(("project", slug, str(root)), lambda: S.load(slug, root)).get("test_cmd")
+        cmd = _cached(("project", slug, str(proot)), lambda: S.load(slug, proot)).get("test_cmd")
     except Exception:  # 읽지 못하면 등록 명령이 없는 것과 같다(예전 판정)
         return None
     if not isinstance(cmd, str) or re.search(r"[;&|<>`$()\n\r]", cmd):
@@ -2474,8 +2547,29 @@ def _approve_gate(margs):
 
 
 def _own_am(cwd):
-    """python -m am runs ./am: allowed only when that is this manager's own package (the guard's code)."""
-    return _norm(Path(cwd) / "am") == _norm(Path(S.__file__).resolve().parent)
+    """python -m am runs ./am: allowed only when that is this manager's own package (the guard's code),
+    or the am of another work tree (git worktree) of the same repository that git tracks unmodified —
+    the user runs the manager from several worktrees at once (2026-12-02~04). Its am reads and writes that folder's state."""
+    if _norm(Path(cwd) / "am") == _norm(_guard_home() / "am"):
+        return True
+    return _cached(("sibling-am", str(cwd)), lambda: _sibling_am(cwd))
+
+
+def _sibling_am(cwd):
+    top, common = _git_dirs(cwd)
+    mine = _git_dirs(_guard_home())[1]
+    package = Path(cwd) / "am"
+    # ./am이 그 작업 폴더 맨 위의 진짜 폴더이고, 가드 자신의 레포와 같은 저장소(같은 git 공통 폴더)
+    if not top or not common or not mine or not _same_path(top, cwd) or not _same_path(common, mine) \
+            or package.is_symlink() or not (package / "__init__.py").is_file():
+        return False
+    # 모든 파일이 추적되고 숨김 표시(assume-unchanged h·skip-worktree S) 없이 H, 작업 트리·인덱스 변경과 추적 안 된 파일 없음
+    listed = _run(top, ("ls-files", "-v", "-z", "--", "am"))
+    status = _run(top, ("status", "--porcelain", "-z", "--untracked-files=all", "--", "am"))
+    if listed is None or listed.returncode or status is None or status.returncode or status.stdout:
+        return False
+    entries = [e for e in listed.stdout.decode("utf-8", "replace").split("\0") if e]
+    return bool(entries) and all(e.startswith("H ") for e in entries)
 
 
 def _rejoin(toks):
@@ -2559,10 +2653,14 @@ def _holds_state_file(path, cwd, root=None):
         path = path[:wild.start()]
         path = path if not path or path.endswith(("/", "\\")) else os.path.dirname(path)
     p = _abs(path or ".", cwd)
-    if any(_under(x, p) for x in (S.guard_config_file(root), root / ".am", root / "projects")):
-        return True
-    projects = root / "projects"
-    return _under(p, projects) and len(Path(_rel(p, projects)).parts) == 1  # projects/<slug>
+    for r in _manager_roots(root):  # 같은 저장소의 다른 매니저 작업 폴더의 상태도 같은 보호
+        r = Path(r)
+        if any(_under(x, p) for x in (S.guard_config_file(r), r / ".am", r / "projects")):
+            return True
+        projects = r / "projects"
+        if _under(p, projects) and len(Path(_rel(p, projects)).parts) == 1:  # projects/<slug>
+            return True
+    return False
 
 
 def _is_user_config(path, cwd, *, include_parents=True):
@@ -3569,7 +3667,7 @@ def _audit_excerpt(command):
     return " ".join(text.split())[:120]
 
 
-def _record_opaque_allow(command, opaque, cwd, root, projects):
+def _record_opaque_allow(command, opaque, cwd, root, projects, homes):
     """감사 기록은 최선의 노력으로 남긴다. 실패해도 허용 판정을 막지 않는다."""
     try:
         summary = ", ".join(dict.fromkeys(f["reason"] for f in opaque))
@@ -3578,12 +3676,14 @@ def _record_opaque_allow(command, opaque, cwd, root, projects):
         # 작업 폴더(Orca 워커)·origin으로만 알아본 폴더의 기록은 상태 파일이 아니라 추가 전용 로그로 —
         # 여러 작업자가 project.json을 동시에 읽고 고쳐 쓰면 승인·상태가 사라진다(PR #36 검수 2).
         # 작업 폴더 밖에서 도는 Orca 워커(진행 중인 워커 터미널)도 같다 — 워커 확인은 느려서 상태 파일에 쓸 때만 본다.
-        slug = None if _orca_workspace(cwd) else _registered_project(cwd, root)
+        # (작업 폴더 경로는 여기서만 본다 — 기록 위치만 바꿀 뿐 확인 창·차단 판정에는 쓰지 않는다)
+        slug, proot = (None, None) if _orca_workspace(cwd) else _registered_in(cwd, root)
         if slug and _orca_worker():
             slug = None
         if slug:
             if slug not in projects:
-                projects[slug] = S.load(slug, root)
+                projects[slug] = S.load(slug, proot)
+                homes[slug] = proot
             S.event(projects[slug], message)
         else:
             _append_allowed_log(S.now() + " " + message + "\n")
@@ -3680,11 +3780,13 @@ def _worker_guidance(msg, command, tool):
 def decide(payload, agent="claude", root=None):
     """→ (decision, message). decision: allow | deny | ask
     Claude 작업자(Orca 워커)에서는 ask가 터미널 확인 창이 되어 사람 없이 멈추므로, 차단 + 매니저 문의 안내로 바꾼다.
-    매니저 세션의 확인 창, 금지·승인 관문 차단은 그대로다."""
+    작업자 판정은 진행 중인 Orca 워커 터미널(_orca_worker)만 본다 — Orca 작업 폴더(…/orca/workspaces/…) 경로만으로는
+    작업자로 보지 않는다: 사람이 쓰는 매니저 세션도 작업 폴더에서 돈다(2026-12-02~04 대장 폴더). 워커 조회(최대 2초)는
+    확인 창이 필요할 때만 한다. 매니저 세션의 확인 창, 금지·승인 관문 차단은 그대로다."""
     decision, msg = _decide(payload, agent, root)
     if decision == "ask" and agent == "claude":
-        tool, cmd, _path, _patch, cwd = extract(payload)
-        if _orca_workspace(cwd) or _orca_worker():
+        tool, cmd, _path, _patch, _cwd = extract(payload)
+        if _orca_worker():
             return "deny", _worker_guidance(msg, cmd, tool)
     return decision, msg
 
@@ -3694,6 +3796,9 @@ def _decide(payload, agent="claude", root=None):
     original_command = cmd
     findings = []
     _CACHE.clear()
+    # 같은 매니저 저장소의 다른 작업 폴더(git worktree)에서 연 세션이면 그 폴더를 기준으로 판정한다(상태 파일·am 실행).
+    # 프로젝트 판정은 같은 저장소의 모든 매니저 작업 폴더에 등록된 프로젝트를 합쳐서 — 이 폴더가 먼저(_find_project).
+    root = _session_root(cwd, root)
     if cmd and tool.lower() == "powershell":  # in PowerShell ` is an escape character, not a substitution
         cmd = ps_escapes(cmd)
     elif cmd and tool == "Bash":  # Claude Code's Bash tool: g\it pu\sh is git push; \" is a quote character, not a quote
@@ -3731,20 +3836,19 @@ def _decide(payload, agent="claude", root=None):
         return "allow", ""
 
     # a gh -R / repos/<owner>/<name> target that is not this project's repo = unrelated project
-    projects = {}
+    projects, homes = {}, {}  # slug → 상태, slug → 그 프로젝트를 등록한 매니저 폴더(승인 기록을 거기에 남긴다)
 
     def proj(where):
-        slug = resolve_project(where, root)
+        slug, proot = _find_project(where, root)
         if slug and slug not in projects:
-            projects[slug] = S.load(slug, root)
+            projects[slug], homes[slug] = S.load(slug, proot), proot
         return slug, projects.get(slug)
     def planned_owner(repo_name):
         """The managed project whose repo is owner/name (also one recorded before the repo exists)."""
-        for q in S.all_projects(root):
-            if (q.get("repo") or "").lower() == repo_name:
-                projects.setdefault(q["slug"], q)
-                return q["slug"], projects[q["slug"]]
-        return None, None
+        slug, proot = _project_by_repo(repo_name, root)
+        if slug and slug not in projects:
+            projects[slug], homes[slug] = S.load(slug, proot), proot
+        return slug, projects.get(slug)
 
     for f in findings:
         if f["kind"] == "gated" and f.get("repo"):
@@ -3807,15 +3911,15 @@ def _decide(payload, agent="claude", root=None):
                   "\n".join(f"- {f['reason']}: {f['seg']}" for f in opaque) + "\n변수·치환·eval 없이 명령을 그대로 쓰면 자동으로 검사됩니다."
             return ("deny" if agent == "codex" else "ask"), msg
         if opaque:
-            _record_opaque_allow(original_command, opaque, cwd, root, projects)
-        for p in projects.values():
+            _record_opaque_allow(original_command, opaque, cwd, root, projects, homes)
+        for slug, p in projects.items():
             if opaque:
                 try:
-                    S.save(p, root)
+                    S.save(p, homes[slug])
                 except Exception:
                     pass  # 감사 기록 실패는 실행을 막지 않는다.
             else:
-                S.save(p, root)
+                S.save(p, homes[slug])
         return "allow", ""
 
     lines = ["[am guard] 사용자 승인이 필요해서 실행하지 않았습니다.",
@@ -3829,12 +3933,15 @@ def _decide(payload, agent="claude", root=None):
                   f"  기록용 이름: {f['gate']}"]
         if slug:
             S.add_request(projects[slug], f["gate"], f.get("ref"), f["seg"], f["impact"], f["risk"])
-    for p in projects.values():
-        S.save(p, root)
+    for slug, p in projects.items():
+        S.save(p, homes[slug])
     managed = [f for f in missing if f["slug"]]
     if managed:
         cmds = [f"python -m am approve {f['slug']} {f['gate']}" + (f" --ref {f['ref']}" if f.get("ref") else "") for f in managed]
         lines.append("위 내용을 사용자에게 보여 주고 승인받은 뒤 기록하고 다시 실행: " + " && ".join(dict.fromkeys(cmds)))
+        where = dict.fromkeys(str(homes[f["slug"]]) for f in managed)
+        if len(where) > 1 or not _same_path(next(iter(where)), root):  # 다른 매니저 작업 폴더에 등록된 프로젝트
+            lines.append("승인 기록은 그 프로젝트를 등록한 매니저 폴더에서 실행: " + ", ".join(where))
     if agent == "claude" and not managed:
         return "ask", "\n".join(lines)  # 관리 대상이 아닌 저장소: 사람이 직접 판단
     return "deny", "\n".join(lines)

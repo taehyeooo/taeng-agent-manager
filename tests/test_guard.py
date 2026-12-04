@@ -3165,11 +3165,15 @@ class T18WorkerFrictionTest(unittest.TestCase):
         for cmd, reason in (("git push origin feat/y", "관리 대상이 아닌 저장소"),
                             ("python -c 'print(1)'", "코드 문자열")):
             with self.subTest(cmd=cmd):
-                decision, msg = self.bash(cmd, cwd=ws)
+                with patch.object(G, "_orca_worker", return_value=True):  # 진행 중인 Orca 워커 터미널
+                    decision, msg = self.bash(cmd, cwd=ws)
                 self.assertEqual(decision, "deny")
                 self.assertIn("orca orchestration ask", msg)
                 self.assertIn("작업자", msg)
                 self.assertIn(reason, msg)
+                # 작업 폴더 경로만으로는 작업자로 보지 않는다(사람이 쓰는 매니저 세션도 작업 폴더에서 돈다, 2026-12-04)
+                with patch.object(G, "_orca_worker", return_value=False):
+                    self.assertEqual(self.bash(cmd, cwd=ws)[0], "ask")
         # 매니저 세션(작업 폴더가 아님)은 확인 창 그대로
         self.assertEqual(self.bash("git push origin main", cwd=self.other)[0], "ask")
         self.assertEqual(self.bash("python -c 'print(1)'")[0], "ask")
@@ -3201,6 +3205,9 @@ class T18WorkerFrictionTest(unittest.TestCase):
 
     def test_review1_guidance_question_runs_as_is(self):
         os.environ["ORCA_TERMINAL_HANDLE"] = "term_test-1"
+        worker = patch.object(G, "_orca_worker", return_value=True)  # 진행 중인 Orca 워커 터미널
+        worker.start()
+        self.addCleanup(worker.stop)
         ws = self.clone(self.other, Path(self.tmp.name) / "orca" / "workspaces" / "other" / "w5",
                         "https://github.com/someone/else.git")
         for cmd in ("git push origin feat/y", "python -c 'print(1)' # $(whoami) `id` \"q\"",
@@ -3363,6 +3370,215 @@ class T18WorkerFrictionTest(unittest.TestCase):
             with self.subTest(out=out):
                 self.assertEqual(self.bash(f'"{self.CHROME}" --headless --screenshot={out} {html}')[0], expected)
         self.assertIn(project_key, mine)
+
+
+class MultiManagerTest(unittest.TestCase):
+    """2026-12-02~04 실제 상황: 매니저 레포를 원본(가드 위치, Trova 담당)과 Orca 작업 폴더의 다른 git worktree
+    (대장 폴더, 쉽앤핑 담당)에서 동시에 쓴다. 쉽앤핑은 대장 폴더의 projects/·.am/local.json에만 등록돼 있다."""
+
+    tearDown = GuardTest.tearDown
+
+    def setUp(self):
+        environment = patch.dict(os.environ)
+        environment.start()
+        self.addCleanup(environment.stop)
+        os.environ.pop("ORCA_TERMINAL_HANDLE", None)
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(os.path.realpath(self.tmp.name))
+        S.USER_GUARD_FILE = base / "home" / ".config" / "agent-manager" / "guard.json"
+        S.USER_GUARD_FILE.parent.mkdir(parents=True)
+        S.USER_GUARD_FILE.write_text(json.dumps({"opaque": "allow", "auto_gates": ["push", "merge_main"]}), encoding="utf-8")
+        # 원본 매니저(가드 위치): 이 레포의 am/을 그대로 담은 git 저장소
+        self.mgr = base / "orca" / "taeng-agent-manager"
+        self.mgr.mkdir(parents=True)
+        git(self.mgr, "init", "-q", "-b", "main")
+        shutil.copytree(Path(S.__file__).resolve().parent, self.mgr / "am", ignore=shutil.ignore_patterns("__pycache__"))
+        (self.mgr / ".gitignore").write_text(".am/local.json\n__pycache__/\n", encoding="utf-8")
+        S.new_project("taeng-agent-manager", "mgr", "x", self.mgr)
+        self.set(self.mgr, "taeng-agent-manager", repo="me/taeng-agent-manager")
+        git(self.mgr, "add", ".")
+        git(self.mgr, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init")
+        git(self.mgr, "remote", "add", "origin", "https://github.com/me/taeng-agent-manager.git")  # 이 레포도 프로젝트로 등록
+        # 대장 폴더: 같은 저장소의 다른 worktree(Orca 작업 폴더 아래)
+        self.boss = base / "orca" / "workspaces" / "taeng-agent-manager" / "boss"
+        self.boss.parent.mkdir(parents=True)
+        git(self.mgr, "worktree", "add", "-q", "-b", "work/state-ship", str(self.boss))
+        # 원본에만 trova, 대장에만 쉽앤핑
+        self.trova = self.repo(base / "trova", "https://github.com/me/trova.git")
+        S.new_project("trova", "trova", "x", self.mgr)
+        self.set(self.mgr, "trova", repo="me/trova")
+        self.register(self.mgr, "trova", self.trova)
+        self.ship = self.repo(base / "ship-and-ping", "https://github.com/ship-and-ping/app.git")
+        S.new_project("ship", "ship", "x", self.boss)
+        self.set(self.boss, "ship", repo="ship-and-ping/app")
+        self.register(self.boss, "ship", self.ship)
+        self.other = self.repo(base / "other", "https://github.com/someone/else.git")
+        guard_home = patch.object(G, "_guard_home", return_value=self.mgr)
+        guard_home.start()
+        self.addCleanup(guard_home.stop)
+
+    def repo(self, path, url):
+        path.mkdir(parents=True)
+        git(path, "init", "-q", "-b", "main")
+        git(path, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "init")
+        git(path, "remote", "add", "origin", url)
+        git(path, "checkout", "-q", "-b", "feat/y")
+        return path
+
+    def set(self, root, slug, **fields):
+        p = S.load(slug, root)
+        p.update(fields)
+        S.save(p, root)
+
+    def register(self, root, slug, path):
+        cfg = S.load_local(root)
+        cfg["paths"][slug] = str(path)
+        S.save_local(cfg, root)
+
+    def bash(self, cmd, cwd, agent="claude"):
+        # 훅은 가드 위치(원본)의 guard.py를 부른다 → root는 항상 원본
+        return G.decide({"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": str(cwd)}, agent, str(self.mgr))
+
+    def approvals(self, root, slug):
+        f = S.project_file(slug, root)
+        return json.loads(f.read_text(encoding="utf-8"))["approvals"] if f.exists() else []
+
+    # --- 상황 1: Orca 작업 폴더 아래의 매니저 세션(진행 중인 작업자 아님)은 차단이 아니라 확인 창
+    def test_situation1_manager_session_in_workspace_gets_prompt(self):
+        os.environ["ORCA_TERMINAL_HANDLE"] = "term_boss"
+        with patch.object(G, "_orca_worker", return_value=False):
+            for cmd, cwd in (("python -c 'print(1)'", self.boss), ("python -c 'print(1)'", self.ship),
+                             ("git push origin main", self.other)):
+                with self.subTest(cmd=cmd, cwd=cwd):
+                    decision, msg = self.bash(cmd, cwd)
+                    self.assertEqual(decision, "ask", msg)
+                    self.assertNotIn("orca orchestration ask", msg)
+
+    def test_situation1_real_worker_still_blocked(self):
+        os.environ["ORCA_TERMINAL_HANDLE"] = "term_worker"
+        with patch.object(G, "_orca_worker", return_value=True):
+            for cwd in (self.boss, self.ship, self.mgr):
+                with self.subTest(cwd=cwd):
+                    decision, msg = self.bash("python -c 'print(1)'", cwd)
+                    self.assertEqual(decision, "deny")
+                    self.assertIn("orca orchestration ask --from term_worker", msg)
+            self.assertEqual(self.bash("python -c 'print(1)'", self.boss, agent="codex")[0], "deny")
+
+    def test_situation1_worker_lookup_only_on_prompt(self):
+        # 확인 창이 필요 없는 판정에서는 워커 목록(느린 조회)을 부르지 않는다
+        with patch.object(G, "_orca_worker", side_effect=AssertionError("조회하면 안 됨")):
+            self.assertEqual(self.bash("git status", self.boss), ("allow", ""))
+            self.assertEqual(self.bash("git push --force origin main", self.ship)[0], "deny")
+
+    # --- 상황 2: 같은 저장소의 다른 매니저 작업 폴더에서 python -m am
+    def test_situation2_am_in_sibling_manager_worktree(self):
+        for cmd in ("python -m am status ship", "python3 -m am list", "python -m am task add ship x --kind general"):
+            for agent in ("claude", "codex"):
+                with self.subTest(cmd=cmd, agent=agent):
+                    self.assertEqual(self.bash(cmd, self.boss, agent=agent), ("allow", ""))
+        self.assertEqual(self.bash("python -m am status trova", self.mgr), ("allow", ""))  # 원본은 예전 그대로
+
+    def test_situation2_forged_am_still_refused(self):
+        # 하위 폴더(./am이 없음), 다른 저장소의 am, 수정·추적 안 된 파일·숨긴 수정(assume-unchanged)이 있는 am
+        fake = self.repo(Path(self.tmp.name).resolve() / "fake", "https://github.com/me/taeng-agent-manager.git")
+        shutil.copytree(self.mgr / "am", fake / "am", ignore=shutil.ignore_patterns("__pycache__"))
+        git(fake, "add", ".")
+        git(fake, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "am")
+        for cwd in (self.boss / "projects", fake):
+            with self.subTest(cwd=cwd):
+                self.assertNotEqual(self.bash("python -m am status ship", cwd, agent="codex")[0], "allow")
+        cli_py = self.boss / "am" / "cli.py"
+        original = cli_py.read_bytes()
+        for change in ("modify", "untracked", "assume-unchanged", "skip-worktree"):
+            with self.subTest(change=change):
+                if change == "untracked":
+                    (self.boss / "am" / "evil.py").write_text("print('x')\n", encoding="utf-8")
+                else:
+                    cli_py.write_bytes(original + b"\nimport os\n")
+                    if change != "modify":
+                        git(self.boss, "update-index", f"--{change}", "am/cli.py")
+                G._CACHE.clear()
+                self.assertNotEqual(self.bash("python -m am status ship", self.boss, agent="codex")[0], "allow")
+                if change == "untracked":
+                    (self.boss / "am" / "evil.py").unlink()
+                else:
+                    if change != "modify":
+                        git(self.boss, "update-index", f"--no-{change}", "am/cli.py")
+                    cli_py.write_bytes(original)
+        self.assertEqual(self.bash("python -m am status ship", self.boss, agent="codex"), ("allow", ""))
+
+    # --- 상황 3: 대장 폴더에만 등록된 프로젝트의 push·PR 병합 — auto_gates로 진행, 기록은 대장 폴더에
+    def test_situation3_push_of_project_registered_in_sibling(self):
+        for agent in ("claude", "codex"):
+            with self.subTest(agent=agent):
+                self.assertEqual(self.bash("git push origin feat/y", self.ship, agent=agent), ("allow", ""))
+        self.assertTrue(any(a["gate"] == "push" and a.get("auto") for a in self.approvals(self.boss, "ship")))
+        self.assertFalse(S.project_file("ship", self.mgr).exists())
+        # 쉽앤핑 작업자(Orca 작업 폴더의 복제본, origin 주소로 판정)의 push도 같다
+        ws = Path(self.tmp.name).resolve() / "orca" / "workspaces" / "ship-and-ping" / "w1"
+        ws.parent.mkdir(parents=True)
+        subprocess.run(["git", "clone", "-q", str(self.ship), str(ws)], check=True, capture_output=True)
+        git(ws, "remote", "set-url", "origin", "https://github.com/ship-and-ping/app.git")
+        git(ws, "checkout", "-q", "-b", "feat/w1")
+        with patch.object(G, "_orca_worker", return_value=True):
+            self.assertEqual(self.bash("git push origin feat/w1", ws, agent="codex"), ("allow", ""))
+        self.assertTrue(any(a.get("ref") == "feat/w1" for a in self.approvals(self.boss, "ship")))
+        # 원본에 등록된 프로젝트는 대장 폴더 세션에서도 원본 기록으로
+        self.assertEqual(self.bash(f'git -C "{self.trova}" push origin feat/y', self.boss), ("allow", ""))
+        self.assertTrue(any(a["gate"] == "push" for a in self.approvals(self.mgr, "trova")))
+        self.assertFalse(S.project_file("trova", self.boss).exists())
+
+    def test_situation3_record_goes_to_registering_folder(self):
+        # 다른 작업자 폴더(이름순으로 대장보다 앞)에 쉽앤핑 사본, 대장 폴더에 trova 사본이 있어도
+        # 승인 기록은 그 프로젝트를 .am/local.json에 등록한 폴더로
+        stale = Path(self.tmp.name).resolve() / "orca" / "workspaces" / "taeng-agent-manager" / "aaa-worker"
+        git(self.mgr, "worktree", "add", "-q", "-b", "aaa", str(stale))
+        S.new_project("ship", "ship", "x", stale)
+        self.set(stale, "ship", repo="ship-and-ping/app")
+        S.new_project("trova", "trova", "x", self.boss)
+        self.set(self.boss, "trova", repo="me/trova")
+        clone = Path(self.tmp.name).resolve() / "orca" / "workspaces" / "trova" / "w1"
+        subprocess.run(["git", "clone", "-q", str(self.trova), str(clone)], check=True, capture_output=True)
+        git(clone, "remote", "set-url", "origin", "https://github.com/me/trova.git")
+        self.assertEqual(self.bash("gh pr merge 21 -R ship-and-ping/app", stale), ("allow", ""))
+        self.assertEqual(self.bash("git push origin feat/y", clone), ("allow", ""))
+        self.assertTrue(any(a.get("ref") == S.pr_ref("21") for a in self.approvals(self.boss, "ship")))
+        self.assertFalse(any(a.get("ref") == S.pr_ref("21") for a in self.approvals(stale, "ship")))
+        self.assertTrue(any(a["gate"] == "push" for a in self.approvals(self.mgr, "trova")))
+        self.assertFalse(any(a["gate"] == "push" for a in self.approvals(self.boss, "trova")))
+
+    def test_situation3_merge_other_managed_repo_from_boss(self):
+        for cmd in ("gh pr merge 12 -R ship-and-ping/app --squash", "gh pr merge https://github.com/ship-and-ping/app/pull/13"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd, self.boss), ("allow", ""))
+        refs = {a.get("ref") for a in self.approvals(self.boss, "ship") if a["gate"] == "merge_main"}
+        self.assertEqual(refs, {S.pr_ref("12"), S.pr_ref("13")})
+        # auto_gates에 없으면 대장 폴더 프로젝트 이름으로 승인 요청
+        S.USER_GUARD_FILE.write_text(json.dumps({"opaque": "allow"}), encoding="utf-8")
+        decision, msg = self.bash("gh pr merge 14 -R ship-and-ping/app", self.boss)
+        self.assertEqual(decision, "deny")
+        self.assertIn("python -m am approve ship merge_main", msg)
+        self.assertTrue(any(r["gate"] == "merge_main" for r in S.load("ship", self.boss).get("requests", [])))
+
+    def test_situation3_unrelated_repos_still_stopped(self):
+        decision, msg = self.bash("gh pr merge 3 -R someone/else", self.boss)
+        self.assertEqual(decision, "deny")
+        self.assertIn("금지", msg)
+        self.assertEqual(self.bash(f'git -C "{self.other}" push origin feat/y', self.ship)[0], "deny")
+        decision, _ = G.decide({"tool_name": "Edit", "tool_input": {"file_path": str(self.other / "a.py")},
+                                "cwd": str(self.boss)}, "claude", str(self.mgr))
+        self.assertEqual(decision, "deny")
+        self.assertEqual(self.bash("git push origin feat/y", self.other)[0], "ask")  # 관리 대상이 아닌 저장소
+
+    def test_sibling_state_files_stay_protected(self):
+        state = self.boss / "projects" / "ship" / "project.json"
+        for cmd, cwd in ((f"echo x > {state}", self.mgr), (f"rm -rf {self.boss / 'projects'}", self.mgr),
+                         ("echo x > projects/ship/project.json", self.boss)):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd, cwd, agent="codex")[0], "deny")
+        # 대장 폴더를 통째로 되돌리는 git 명령은 매번 사람이 본다(auto_gates와 상관없이)
+        S.USER_GUARD_FILE.write_text(json.dumps({"auto_gates": ["destructive_delete"]}), encoding="utf-8")
+        self.assertEqual(self.bash("git reset --hard", self.boss)[0], "ask")
 
 
 if __name__ == "__main__":
