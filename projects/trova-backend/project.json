@@ -893,7 +893,7 @@
     },
     {
       "gate": "deploy",
-      "ref": "193.123.161.217",
+      "ref": "<운영 서버>",
       "note": "사용자 \"승인\" 2026-12-01(장소 사진 PR #583 운영 배포)과 같은 배포 — 가드가 서버 주소를 ref로 확인해 같은 승인을 서버 주소로도 기록",
       "at": "2026-12-01T21:43:24+09:00"
     },
@@ -2790,23 +2790,23 @@
     },
     {
       "at": "2026-11-18T21:39:25+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://193-123-161-217.sslip.io/api/trips/1"
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://<운영 서버>/api/trips/1"
     },
     {
       "at": "2026-11-18T21:39:28+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://193-123-161-217.sslip.io/api/places/videos/1/trip"
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://<운영 서버>/api/places/videos/1/trip"
     },
     {
       "at": "2026-11-18T21:39:28+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://193-123-161-217.sslip.io/api/trips/1/share-link"
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://<운영 서버>/api/trips/1/share-link"
     },
     {
       "at": "2026-11-18T21:39:28+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://193-123-161-217.sslip.io/api/trip-drafts/auto"
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://<운영 서버>/api/trip-drafts/auto"
     },
     {
       "at": "2026-11-18T21:39:29+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s https://193-123-161-217.sslip.io/actuator/health"
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s https://<운영 서버>/actuator/health"
     },
     {
       "at": "2026-11-18T21:39:43+09:00",
@@ -3146,15 +3146,15 @@
     },
     {
       "at": "2026-11-19T14:57:31+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://193-123-161-217.sslip.io/actuator/health"
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://<운영 서버>/actuator/health"
     },
     {
       "at": "2026-11-19T14:57:33+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://193-123-161-217.sslip.io/api/trips/1"
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://<운영 서버>/api/trips/1"
     },
     {
       "at": "2026-11-19T14:57:34+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://193-123-161-217.sslip.io/api/trip-drafts/1"
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://<운영 서버>/api/trip-drafts/1"
     },
     {
       "at": "2026-11-19T14:57:52+09:00",
@@ -3354,15 +3354,15 @@
     },
     {
       "at": "2026-11-19T18:35:11+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://193-123-161-217.sslip.io/actuator/health"
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://<운영 서버>/actuator/health"
     },
     {
       "at": "2026-11-19T18:35:13+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://193-123-161-217.sslip.io/api/trips/1"
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://<운영 서버>/api/trips/1"
     },
     {
       "at": "2026-11-19T18:35:13+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://193-123-161-217.sslip.[가림]"
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://<운영 서버>.sslip.[가림]"
     },
     {
       "at": "2026-11-19T18:35:31+09:00",
@@ -3458,15 +3458,15 @@
     },
     {
       "at": "2026-11-19T23:10:16+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://193-123-161-217.sslip.io/actuator/health"
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://<운영 서버>/actuator/health"
     },
     {
       "at": "2026-11-19T23:10:19+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://193-123-161-217.sslip.io/api/trips/1"
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://<운영 서버>/api/trips/1"
     },
     {
       "at": "2026-11-19T23:10:19+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://193-123-161-217.sslip.[가림]"
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: curl -s -o /dev/null -w '%{http_code}' https://<운영 서버>.sslip.[가림]"
     },
     {
       "at": "2026-11-19T23:10:33+09:00",
@@ -3910,7 +3910,7 @@
     },
     {
       "at": "2026-11-23T11:18:01+09:00",
-      "event": "작업 T29 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-domain, dispatch=ctx_c8a528ff4612, note=trova.duckdns.org 생성·193.123.161.217 연결(11/23, dig 확인). 조사·PR·Caddy 설정안까지, 운영 반영은 사용자 승인 후"
+      "event": "작업 T29 변경: status=dispatched, worktree=/Users/gimtaehyeong/orca/workspaces/trova-backend/trova-backend-domain, dispatch=ctx_c8a528ff4612, note=trova.duckdns.org 생성·<운영 서버> 연결(11/23, dig 확인). 조사·PR·Caddy 설정안까지, 운영 반영은 사용자 승인 후"
     },
     {
       "at": "2026-11-23T11:29:00+09:00",
@@ -3918,7 +3918,7 @@
     },
     {
       "at": "2026-11-23T11:43:46+09:00",
-      "event": "작업 T29 변경: note=카카오 JS 키 'Trova - local'(앱 .env 지도 키와 앞자리 일치) SDK 도메인에 https://trova.duckdns.org 추가·저장(11/23, 사용자 요청). 참고: 지금 웹 주소 app.193-123-161-217.sslip.io는 그 목록에 없음 — 현재 웹 지도 동작 여부 검증 때 확인"
+      "event": "작업 T29 변경: note=카카오 JS 키 'Trova - local'(앱 .env 지도 키와 앞자리 일치) SDK 도메인에 https://trova.duckdns.org 추가·저장(11/23, 사용자 요청). 참고: 지금 웹 주소 app.<운영 서버>는 그 목록에 없음 — 현재 웹 지도 동작 여부 검증 때 확인"
     },
     {
       "at": "2026-11-23T12:00:41+09:00",
@@ -4706,7 +4706,7 @@
     },
     {
       "at": "2026-12-01T20:10:21+09:00",
-      "event": "승인 요청: deploy (193.123.161.217)"
+      "event": "승인 요청: deploy (<운영 서버>)"
     },
     {
       "at": "2026-12-01T20:17:52+09:00",
@@ -4754,7 +4754,7 @@
     },
     {
       "at": "2026-12-01T21:42:33+09:00",
-      "event": "승인 요청: deploy (193.123.161.217)"
+      "event": "승인 요청: deploy (<운영 서버>)"
     },
     {
       "at": "2026-12-01T21:42:37+09:00",
@@ -4770,15 +4770,15 @@
     },
     {
       "at": "2026-12-01T21:43:24+09:00",
-      "event": "승인 기록: deploy (193.123.161.217)"
+      "event": "승인 기록: deploy (<운영 서버>)"
     },
     {
       "at": "2026-12-01T21:43:38+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-01T21:43:48+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-01T21:45:04+09:00",
@@ -4786,11 +4786,11 @@
     },
     {
       "at": "2026-12-01T21:48:55+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-01T21:48:55+09:00",
-      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: ssh -i ~/.ssh/oracle_buildlog_vm ubuntu@193.123.161.217 \"systemctl is-active trova-backend; journalctl -u trova-backend "
+      "event": "확인 없이 실행: 자동 허용 목록에 없는 프로그램·스크립트 실행(curl); 명령: ssh -i ~/.ssh/oracle_buildlog_vm ubuntu@<운영 서버> \"systemctl is-active trova-backend; journalctl -u trova-backend "
     },
     {
       "at": "2026-12-01T21:53:20+09:00",
@@ -4810,59 +4810,59 @@
     },
     {
       "at": "2026-12-02T14:04:09+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T14:04:21+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T14:04:30+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T14:04:39+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T14:04:50+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T14:05:05+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T14:05:20+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T14:05:27+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T14:05:43+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T14:07:35+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T14:14:08+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T14:14:27+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T14:14:40+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T14:15:08+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T14:21:45+09:00",
@@ -4870,7 +4870,7 @@
     },
     {
       "at": "2026-12-02T14:31:56+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T15:24:58+09:00",
@@ -4958,11 +4958,11 @@
     },
     {
       "at": "2026-12-02T19:17:58+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T19:18:08+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-02T19:20:02+09:00",
@@ -5270,51 +5270,51 @@
     },
     {
       "at": "2026-12-03T17:53:45+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-03T17:54:01+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-03T18:08:58+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-03T18:09:05+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-03T18:09:12+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-03T18:12:55+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-03T18:13:15+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-03T18:13:21+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-03T18:13:32+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-03T18:22:23+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-03T18:22:27+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-03T18:22:51+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-03T18:23:01+09:00",
@@ -5542,27 +5542,27 @@
     },
     {
       "at": "2026-12-04T00:35:31+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-04T00:35:41+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-04T09:54:08+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-04T09:54:24+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-04T09:54:37+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-04T09:54:46+09:00",
-      "event": "승인된 작업 실행: deploy(193.123.161.217)"
+      "event": "승인된 작업 실행: deploy(<운영 서버>)"
     },
     {
       "at": "2026-12-04T10:03:20+09:00",
@@ -5607,10 +5607,22 @@
     {
       "at": "2026-12-04T11:47:23+09:00",
       "event": "작업 T65 변경: status=blocked, note=trova-frontend T1로 옮김(프로젝트 등록 2026-12-04), PR14 병합"
+    },
+    {
+      "at": "2026-12-04T11:53:03+09:00",
+      "event": "개인정보 가림: 13곳"
+    },
+    {
+      "at": "2026-12-04T11:53:03+09:00",
+      "event": "개인정보 가림: 48곳"
+    },
+    {
+      "at": "2026-12-04T11:53:11+09:00",
+      "event": "개인정보 가림: 2곳"
     }
   ],
   "created_at": "2026-11-18T00:32:26+09:00",
-  "updated_at": "2026-12-04T11:47:23+09:00",
+  "updated_at": "2026-12-04T11:53:11+09:00",
   "requests": [
     {
       "gate": "push",
@@ -5718,16 +5730,16 @@
     },
     {
       "gate": "deploy",
-      "ref": "193.123.161.217",
-      "cmd": "ssh -i ~/.ssh/oracle_buildlog_vm ubuntu@193.123.161.217 'systemctl cat trova-backend | grep -i -E \"EnvironmentFile|^Environment\" | sed -E \"s/=.*(PASSWORD|SECRET|KEY)[^ ]*/=<redacted>/\"'",
+      "ref": "<운영 서버>",
+      "cmd": "ssh -i ~/.ssh/oracle_buildlog_vm ubuntu@<운영 서버> 'systemctl cat trova-backend | grep -i -E \"EnvironmentFile|^Environment\" | sed -E \"s/=.*(PASSWORD|SECRET|KEY)[^ ]*/=<redacted>/\"'",
       "impact": "서비스가 실제로 바뀐다",
       "risk": "실제 사용자에게 바로 영향이 가고, 비용이 생길 수 있다",
       "at": "2026-12-01T20:10:21+09:00"
     },
     {
       "gate": "deploy",
-      "ref": "193.123.161.217",
-      "cmd": "ssh -i ~/.ssh/oracle_buildlog_vm ubuntu@193.123.161.217 \"systemctl cat trova-backend | grep -iE 'EnvironmentFile|ExecStart'\"",
+      "ref": "<운영 서버>",
+      "cmd": "ssh -i ~/.ssh/oracle_buildlog_vm ubuntu@<운영 서버> \"systemctl cat trova-backend | grep -iE 'EnvironmentFile|ExecStart'\"",
       "impact": "서비스가 실제로 바뀐다",
       "risk": "실제 사용자에게 바로 영향이 가고, 비용이 생길 수 있다",
       "at": "2026-12-01T21:42:33+09:00"
