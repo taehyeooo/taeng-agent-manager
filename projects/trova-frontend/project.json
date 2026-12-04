@@ -1,0 +1,142 @@
+{
+  "slug": "trova-frontend",
+  "name": "Trova 웹(관리자 웹·웹앱)",
+  "idea": "트루바 웹 프론트엔드: admin-web(관리자 웹, Cloudflare)과 웹앱. 2026-12-04 관리자 웹 개편(T65)부터 매니저 관리 대상으로 등록",
+  "phase": "developing",
+  "repo": "Trovapp/trova-frontend",
+  "test_cmd": "npm test",
+  "approvals": [
+    {
+      "gate": "spec",
+      "ref": null,
+      "note": "기존 서비스 등록, 사용자 지시 2026-12-04 '2'(등록) (auto_gates 사용자 설정)",
+      "at": "2026-12-04T11:35:27+09:00",
+      "auto": true
+    },
+    {
+      "gate": "repo_create",
+      "ref": null,
+      "note": "레포는 이미 있음(PRIVATE), 등록만 (auto_gates 사용자 설정)",
+      "at": "2026-12-04T11:35:27+09:00",
+      "auto": true
+    },
+    {
+      "gate": "repo_create",
+      "ref": "trovapp/trova-frontend",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-04T11:35:27+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "PR#14",
+      "note": "auto_gates 사용자 설정",
+      "at": "2026-12-04T11:35:36+09:00",
+      "auto": true
+    },
+    {
+      "gate": "merge_main",
+      "ref": "pr-14",
+      "note": "auto_gates 2026-12-04 (auto_gates 사용자 설정)",
+      "at": "2026-12-04T11:35:43+09:00",
+      "auto": true
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "관리자 웹을 로컬 관리자 디자인으로 + 지표 메뉴(trova-backend T65에서 옮김)",
+      "agent": "claude",
+      "kind": "design",
+      "status": "done",
+      "branch": "feat/#13-admin-local-design",
+      "worktree": null,
+      "pr": "14",
+      "dispatch": null,
+      "note": "PR14 병합 bda590a2. 배포 대기(백엔드 T64 뒤, wrangler)",
+      "verification": {
+        "tests": "pass",
+        "review": "pass",
+        "security": "pass",
+        "by": "claude:ctx_83ba2e655d51",
+        "summary": "PR14 재검수(835bed5): 높음·중간 0, 낮음4, test 99·lint·build 통과, 실제 주소·번호 0건",
+        "at": "2026-12-04T11:35:43+09:00"
+      },
+      "files": [
+        "admin-web"
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T11:35:27+09:00",
+      "event": "프로젝트 생성 (planning)"
+    },
+    {
+      "at": "2026-12-04T11:35:27+09:00",
+      "event": "repo=Trovapp/trova-frontend"
+    },
+    {
+      "at": "2026-12-04T11:35:27+09:00",
+      "event": "test_cmd=npm test"
+    },
+    {
+      "at": "2026-12-04T11:35:27+09:00",
+      "event": "승인 기록: spec — auto_gates"
+    },
+    {
+      "at": "2026-12-04T11:35:27+09:00",
+      "event": "자동 승인 실행: spec"
+    },
+    {
+      "at": "2026-12-04T11:35:27+09:00",
+      "event": "단계 planning → spec_ready"
+    },
+    {
+      "at": "2026-12-04T11:35:27+09:00",
+      "event": "승인 기록: repo_create — auto_gates"
+    },
+    {
+      "at": "2026-12-04T11:35:27+09:00",
+      "event": "자동 승인 실행: repo_create(trovapp/trova-frontend)"
+    },
+    {
+      "at": "2026-12-04T11:35:27+09:00",
+      "event": "단계 spec_ready → repo_ready"
+    },
+    {
+      "at": "2026-12-04T11:35:27+09:00",
+      "event": "단계 repo_ready → developing"
+    },
+    {
+      "at": "2026-12-04T11:35:31+09:00",
+      "event": "작업 추가 T1 (claude): 관리자 웹을 로컬 관리자 디자인으로 + 지표 메뉴(trova-backend T65에서 옮김)"
+    },
+    {
+      "at": "2026-12-04T11:35:36+09:00",
+      "event": "자동 승인 실행: merge_main(PR#14)"
+    },
+    {
+      "at": "2026-12-04T11:35:43+09:00",
+      "event": "작업 T1 변경: branch=feat/#13-admin-local-design, pr=14"
+    },
+    {
+      "at": "2026-12-04T11:35:43+09:00",
+      "event": "작업 T1 검증(claude:ctx_83ba2e655d51): tests=pass, review=pass, security=pass"
+    },
+    {
+      "at": "2026-12-04T11:35:43+09:00",
+      "event": "승인 기록: merge_main (pr-14) — auto_gates"
+    },
+    {
+      "at": "2026-12-04T11:47:23+09:00",
+      "event": "자동 승인 실행: merge_main(PR#14)"
+    },
+    {
+      "at": "2026-12-04T11:47:23+09:00",
+      "event": "작업 T1 변경: status=done, note=PR14 병합 bda590a2. 배포 대기(백엔드 T64 뒤, wrangler)"
+    }
+  ],
+  "created_at": "2026-12-04T11:35:27+09:00",
+  "updated_at": "2026-12-04T11:47:23+09:00"
+}
