@@ -1081,6 +1081,37 @@ class BuildAllowlistTest(GuardTest):
                     "gradlew.bat test --rerun --no-daemon", "npm ci && npm test", "python -m unittest discover -s tests"):
             self.assertEqual(self.bash(cmd)[0], "allow", cmd)
 
+    def test_android_release_build_tasks(self):
+        """안드로이드 출시·디버그 빌드(bundleRelease 등)는 test·build와 같은 조건에서 허용, 업로드·서명 인수는 계속 확인."""
+        android = self.app / "android"
+        android.mkdir()
+        for name in ("gradlew", "gradlew.bat"):
+            shutil.copyfile(self.app / name, android / name)
+        git(self.app, "add", ".")
+        git(self.app, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "android fixture")
+        fetched_baseline(self.app)
+        for cmd in ("./gradlew bundleRelease", "./gradlew assembleRelease", "gradlew.bat bundleDebug --no-daemon",
+                    "./gradlew.bat assembleDebug --stacktrace", "./gradlew -p android bundleRelease",
+                    "android/gradlew.bat -p android bundleRelease", "cd android; ./gradlew.bat bundleRelease",
+                    "cd android && ./gradlew assembleRelease --console=plain 2>&1 | tail -20"):
+            self.assertEqual(self.bash(cmd)[0], "allow", cmd)
+        if sys.platform == "win32":
+            for cmd in (r".\gradlew.bat bundleRelease", r"android\gradlew.bat -p android bundleRelease"):
+                self.assertEqual(G.decide({"tool_name": "powershell", "cwd": str(self.app), "tool_input": {"command": cmd}},
+                                          "codex", self.root)[0], "allow", cmd)
+        for cmd in ("./gradlew publish", "./gradlew publishBundle", "./gradlew publishReleaseBundle",
+                    "./gradlew bundleRelease publishBundle", "./gradlew uploadReleaseBundle", "./gradlew signingReport",
+                    "./gradlew bundleRelease -Pandroid.injected.signing.store.password=secret",
+                    "./gradlew bundleRelease -P android.injected.signing.key.password=secret",
+                    "./gradlew bundleRelease --project-prop storePassword=secret",
+                    "./gradlew bundleRelease -Dorg.gradle.project.storePassword=secret",
+                    "./gradlew bundleRelease --init-script x.gradle", "./gradlew bundleRelease -I x.gradle",
+                    "./gradlew -p ../other bundleRelease", "../other/gradlew bundleRelease"):
+            self.assertEqual(self.bash(cmd)[0], "ask", cmd)
+            self.assertEqual(self.bash(cmd, agent="codex")[0], "deny", cmd)
+        (android / "gradlew.bat").write_text("@rem changed\n", encoding="utf-8")
+        self.assertNotEqual(self.bash("cd android; ./gradlew.bat bundleRelease")[0], "allow")
+
     def test_script_trust_boundaries(self):
         for suffix, launcher in (("py", "python"), ("sh", "sh")):
             script = self.app / "scripts" / ("check." + suffix)
