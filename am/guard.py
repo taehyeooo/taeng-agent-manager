@@ -949,7 +949,10 @@ def _build_allowed(toks, cwd):
                 i += 1
                 if not _under(_abs(args[i], cwd), _top(cwd)) or excluded.intersection(Path(args[i]).parts):
                     return False
-            elif a in ("test", "build", "check", "compileJava", "compileTestJava", "classes", "testClasses", "assemble"):
+            # 안드로이드 출시·디버그 빌드: 서명은 레포 밖 키와 gitignore된 keystore.properties로 Gradle이 한다 —
+            # 업로드(publish*)·서명 값 인수(-P·-D)·init 스크립트는 아래 else로 계속 확인
+            elif a in ("test", "build", "check", "compileJava", "compileTestJava", "classes", "testClasses", "assemble",
+                       "bundleRelease", "assembleRelease", "bundleDebug", "assembleDebug"):
                 tasks.append(a)
             else:
                 return False
