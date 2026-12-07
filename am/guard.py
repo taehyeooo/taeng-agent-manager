@@ -764,7 +764,9 @@ NO_REPLACE = "--no-replace-objects"  # git show/diff would otherwise follow `git
 # reflog subjects git itself writes when the remote-tracking ref really came from the remote
 # Orca가 작업 폴더를 만들 때 남기는 `fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main: …`도 같은
 # fetch다 — 콜론이 든 인수는 main → origin/main refspec 하나만 받는다(2026-12-07 Windows T109: 이 기록을 못 믿어 빌드 막힘)
-TRUSTED_REFLOG = re.compile(r"^(?:(?:fetch|pull)(?: (?:\+?refs/heads/main:refs/remotes/origin/main|[^\s:/\\.~][^\s:]*))*: "
+# refspec 형태는 remote 이름이 origin일 때만 — 다른 remote에서 받아 origin/main에 쓴 기록은 믿지 않는다(PR #39 재검수)
+TRUSTED_REFLOG = re.compile(r"^(?:(?:fetch|pull)(?: [^\s:/\\.~][^\s:]*)*: "
+                            r"|fetch(?: -[^\s:]*)* origin \+?refs/heads/main:refs/remotes/origin/main: "
                             r"|clone: from (?:https|ssh|git)://|clone: from [\w.-]+@[\w.-]+:|update by push$)")
 
 
@@ -2095,10 +2097,34 @@ ADB_LOG_FILTER = re.compile(r"[\w.][\w.-]*(?::[VDIWEFS*])?|\*:[VDIWEFS*]")
 # 기기 셸이 명령을 나누거나 실행하는 문자 — 따옴표 속 줄바꿈·CR도(인수를 공백으로 다시 나누면 사라진다)
 ADB_SHELL_META = re.compile(r"[\n\r;&|`<>]|\$\(")
 ADB_PACKAGE = re.compile(r"[A-Za-z][\w]*(?:\.[A-Za-z_][\w]*)+")
-# dumpsys 하위 명령 중 기기 상태를 바꾸는 말 — 들어 있으면 에뮬레이터를 지정했을 때만
-ADB_DUMPSYS_WRITES = {"set", "reset", "unplug", "force-idle", "unforce", "step", "enable", "disable", "put", "clear",
-                      "add", "remove", "whitelist", "except-idle-whitelist", "tempwhitelist", "kill", "write"}
-# 대시 형태(--clear·--enable·--write·--reset)는 앞의 '-'를 떼고 같은 목록으로 본다
+# dumpsys는 서비스가 인수를 자기 명령으로 받아 기기 상태를 바꿀 수 있다(deviceidle force-inactive, battery unplug,
+# batterystats --reset-all …). 그래서 금지 목록 대신 허용 목록(PR #39 재검수): 기기 지정 없이는 `dumpsys`, `dumpsys -l`,
+# 서비스 이름 하나, 아래의 알려진 읽기 인수만 — 그 밖의 인수가 붙으면 에뮬레이터(-s emulator-<숫자>) 지정이 필요하다.
+ADB_DUMPSYS_SERVICE = re.compile(r"[A-Za-z][\w.-]*")
+ADB_DUMPSYS_READ_ARGS = {
+    "activity": {"activities", "top", "processes", "services", "broadcasts", "recents", "intents", "providers",
+                 "lastanr", "starter", "containers"},
+    "window": {"windows", "displays", "policy", "tokens", "visible-apps", "lastanr"},
+    "package": {"packages", "permissions", "features", "libraries"},
+}
+# 서비스 이름 뒤에 패키지 이름 하나(gfxinfo는 framestats까지)만 받는 읽기
+ADB_DUMPSYS_PACKAGE_READS = {"package", "meminfo", "gfxinfo"}
+
+
+def _dumpsys_read(rest):
+    """기기 지정 없이도 되는 dumpsys 읽기인가 — 허용 목록 방식."""
+    if len(rest) == 0 or rest == ["-l"]:
+        return True
+    service, args = rest[0], rest[1:]
+    if not ADB_DUMPSYS_SERVICE.fullmatch(service):
+        return False
+    if not args:
+        return True
+    if len(args) == 1 and args[0] in ADB_DUMPSYS_READ_ARGS.get(service, ()):
+        return True
+    if service in ADB_DUMPSYS_PACKAGE_READS and ADB_PACKAGE.fullmatch(args[0]):
+        return args[1:] == [] or service == "gfxinfo" and args[1:] == ["framestats"]
+    return False
 
 
 def _installed_adb(tok, cwd):
@@ -2151,7 +2177,7 @@ def _adb_shell(args):
     if cmd == "getprop":
         return "read" if len(rest) <= 1 else None
     if cmd == "dumpsys":
-        return "emulator" if any(w.lower().lstrip("-") in ADB_DUMPSYS_WRITES for w in rest) else "read"
+        return "read" if _dumpsys_read(rest) else "emulator"
     if cmd == "pm":
         if rest[:1] == ["list"]:
             return "read"
@@ -2174,18 +2200,19 @@ def _adb_shell(args):
 
 
 def _adb_run(word, toks, seg, cwd, root):
-    """설치된 adb로 에뮬레이터(-s emulator-<숫자> 또는 -e)를 다루거나, 기기 지정 없이 읽기만 하는 명령 → 쓰기 판정 목록.
+    """설치된 adb로 에뮬레이터(-s emulator-<숫자>)를 다루거나, 기기 지정 없이(또는 -e로) 읽기만 하는 명령 → 쓰기 판정 목록.
+    -e는 TCP로 붙은 기기 전체(무선 디버깅·mDNS로 붙은 실제 폰 포함)라 에뮬레이터 지정이 아니다 — 읽기만(PR #39 재검수).
     그 밖의 adb(실제 기기 시리얼·-d·원격 연결·push·root·reboot·임의 셸 명령 …)는 False, adb가 아니면 None."""
     if word != "adb":
         return None
     if not _installed_adb(toks[0], cwd):
         return False
-    args, i, emulator = toks[1:], 0, False
+    args, i, emulator, tcp = toks[1:], 0, False, False
     while i < len(args) and args[i].startswith("-"):
-        if args[i] == "-s" and i + 1 < len(args) and re.fullmatch(r"emulator-\d{1,5}", args[i + 1]):
+        if args[i] == "-s" and not tcp and i + 1 < len(args) and re.fullmatch(r"emulator-\d{1,5}", args[i + 1]):
             emulator, i = True, i + 2
-        elif args[i] == "-e":
-            emulator, i = True, i + 1
+        elif args[i] == "-e" and not emulator:
+            tcp, i = True, i + 1  # 읽기 판정만 받는다(emulator는 그대로 False), -s와 함께 쓰면 확인
         else:
             return False  # 다른 시리얼(실제 기기·IP:포트), -d(USB 기기), -t, -H·-P·-L(다른 adb 서버)
     if i >= len(args):

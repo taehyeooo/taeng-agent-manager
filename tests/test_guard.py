@@ -3734,7 +3734,7 @@ class AdbEmulatorTest(GuardTest):
         "adb shell getprop", "adb shell pm list packages", "adb shell pm list packages -3",
         "adb -s emulator-5554 logcat -c", "adb -s emulator-5554 logcat -b crash -d",
         "adb -s emulator-5554 install android/app/build/outputs/apk/release/app-release.apk",
-        "adb -s emulator-5554 install -r app-release.apk", "adb -e install -r -t app-debug.apk",
+        "adb -s emulator-5554 install -r app-release.apk",
         "adb -s emulator-5554 uninstall com.shipandping.app",
         "adb -s emulator-5554 shell am start -n com.shipandping.app/.LauncherActivity",
         "adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d https://shipandping.com/app",
@@ -3795,10 +3795,45 @@ class AdbEmulatorTest(GuardTest):
         "adb logcat -d | findstr /f:files.txt FATAL",
     )
     ALLOWED_EXTRA = (
-        "adb -s emulator-5554 logcat --clear", "adb -e logcat -c",
+        "adb -s emulator-5554 logcat --clear",
         "adb -s emulator-5554 shell dumpsys procstats --clear", "adb -s emulator-5554 shell dumpsys batterystats --enable x",
         "adb logcat -d | findstr /i fatal", "adb logcat -d | findstr /c:\"FATAL EXCEPTION\"",
     )
+
+    # 2026-12-07 PR #39 재검수: -e는 TCP로 붙은 기기 전체(무선 디버깅으로 붙은 실제 폰 포함)라 에뮬레이터 지정이 아니다,
+    # dumpsys는 서비스 이름만·알려진 읽기 인수만 기기 지정 없이 허용(그 밖의 인수는 서비스가 쓰기로 쓸 수 있다)
+    REVIEW2_ALLOWED = (
+        "adb -e devices", "adb -e logcat -d", "adb -e shell getprop ro.product.model", "adb -e shell pm list packages",
+        "adb shell dumpsys", "adb shell dumpsys -l", "adb shell dumpsys battery", "adb shell dumpsys deviceidle",
+        "adb shell dumpsys batterystats", "adb shell dumpsys activity top", "adb shell dumpsys window windows",
+        "adb shell dumpsys package com.shipandping.app", "adb shell dumpsys meminfo com.shipandping.app",
+        "adb shell dumpsys gfxinfo com.shipandping.app", "adb shell dumpsys gfxinfo com.shipandping.app framestats",
+        "adb -s emulator-5554 shell dumpsys deviceidle force-inactive", "adb -s emulator-5554 shell dumpsys battery unplug",
+        "adb -s emulator-5554 shell dumpsys batterystats --reset-all",
+    )
+    REVIEW2_CONFIRM = (
+        "adb -e install -r -t app-debug.apk", "adb -e uninstall com.shipandping.app", "adb -e logcat -c",
+        "adb -e shell pm disable-user --user 0 com.android.chrome", "adb -e shell input tap 1 2",
+        "adb -e shell am start -n com.shipandping.app/.LauncherActivity", "adb -e shell monkey -p com.x.y 1",
+        "adb -e shell dumpsys battery set level 5", "adb -e exec-out screencap -p > shot.png", "adb -e pull /sdcard/x.png",
+        "adb shell dumpsys deviceidle force-inactive", "adb shell dumpsys deviceidle sys-whitelist +com.x.y",
+        "adb shell dumpsys deviceidle motion", "adb shell dumpsys battery suspend_input", "adb shell dumpsys battery unplug",
+        "adb shell dumpsys battery reset", "adb shell dumpsys batterystats --reset-all",
+        "adb shell dumpsys batterystats --new-daily", "adb shell dumpsys gfxinfo com.x.y reset",
+        "adb shell dumpsys activity service com.x.y/.S x", "adb shell dumpsys usagestats flush",
+        "adb shell dumpsys -t 5 battery", "adb shell dumpsys package com.x.y extra",
+        "adb -s R58N12ABCDE shell dumpsys deviceidle force-inactive",
+        "adb -e -s emulator-5554 install app.apk", "adb -s emulator-5554 -e install app.apk",
+    )
+
+    def test_review2_tcp_device_and_dumpsys_allowlist(self):
+        for cmd in self.REVIEW2_ALLOWED:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd)[0], "allow", cmd)
+        for cmd in self.REVIEW2_CONFIRM:
+            with self.subTest(cmd=cmd):
+                self.assertNotEqual(self.bash(cmd)[0], "allow", cmd)
+                self.assertEqual(self.bash(cmd, agent="codex")[0], "deny", cmd)
 
     def test_review_fixes_allowed(self):
         for cmd in self.ALLOWED_EXTRA:
@@ -3866,8 +3901,16 @@ class ReleaseBuildFalseRiskTest(GuardTest):
         self.move_ref("fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main: fast-forward")
         self.assertTrue(G._baseline(str(self.app)))
         self.assertEqual(self.bash("./gradlew assembleRelease --console=plain")[0], "allow")
+        for subject in ("fetch origin +refs/heads/main:refs/remotes/origin/main: fast-forward", "fetch origin: fast-forward",
+                        "fetch: fast-forward", "pull --rebase origin main: fast-forward"):
+            self.move_ref(subject)
+            self.assertTrue(G._baseline(str(self.app)), subject)
         for subject in ("fetch origin +refs/heads/evil:refs/remotes/origin/main: forced-update",
-                        "fetch origin refs/heads/main:refs/remotes/origin/main:x: fast-forward", "manual: set by hand"):
+                        "fetch origin refs/heads/main:refs/remotes/origin/main:x: fast-forward", "manual: set by hand",
+                        # PR #39 재검수: 다른 remote에서 받아 origin/main에 쓴 기록은 믿지 않는다
+                        "fetch --no-tags evil +refs/heads/main:refs/remotes/origin/main: fast-forward",
+                        "fetch evil origin +refs/heads/main:refs/remotes/origin/main: fast-forward",
+                        "fetch https://evil.example/r +refs/heads/main:refs/remotes/origin/main: fast-forward"):
             self.move_ref(subject)
             self.assertFalse(G._baseline(str(self.app)), subject)
 
