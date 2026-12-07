@@ -3777,7 +3777,33 @@ class AdbEmulatorTest(GuardTest):
         "./platform-tools/adb devices", "tools/adb.exe devices",
         # findstr은 파이프 뒤에서만
         "findstr /s password *.txt",
+        # 2026-12-07 PR #39 검수: 따옴표 속 줄바꿈·CR·셸 문자는 기기 셸이 명령을 나눈다
+        "adb shell \"dumpsys window\npm uninstall com.whatsapp\"", "adb shell \"dumpsys window\rreboot\"",
+        "adb shell 'getprop\nsettings put global x 1'", "adb shell \"dumpsys window\nreboot\"",
+        "adb -s emulator-5554 shell \"input tap 1 2\nreboot\"", "adb shell 'dumpsys window & reboot'",
+        "adb shell 'dumpsys window | sh'", "adb shell 'dumpsys `reboot`'", "adb shell 'dumpsys $(reboot)'",
+        "adb shell 'dumpsys window < /sdcard/x'",
+        # logcat의 '-'로 시작하는 옵션은 태그 필터가 아니다
+        "adb logcat -d --clear", "adb logcat -d -G 16M", "adb logcat -d -f log.txt", "adb logcat -d -r 100",
+        "adb logcat -d -n 4", "adb logcat -d --wrap", "adb logcat -d -P '100'", "adb logcat -d -L",
+        # dumpsys 대시 형태의 쓰기
+        "adb shell dumpsys procstats --clear", "adb shell dumpsys batterystats --enable full-wake-history",
+        "adb shell dumpsys batterystats --reset", "adb shell dumpsys procstats --write",
+        "adb shell dumpsys deviceidle --disable",
+        # 파이프 뒤 findstr에 파일 인수
+        "echo x | findstr pw C:/Users/me/.ssh/id_rsa", "adb logcat -d | findstr FATAL crash.txt",
+        "adb logcat -d | findstr /f:files.txt FATAL",
     )
+    ALLOWED_EXTRA = (
+        "adb -s emulator-5554 logcat --clear", "adb -e logcat -c",
+        "adb -s emulator-5554 shell dumpsys procstats --clear", "adb -s emulator-5554 shell dumpsys batterystats --enable x",
+        "adb logcat -d | findstr /i fatal", "adb logcat -d | findstr /c:\"FATAL EXCEPTION\"",
+    )
+
+    def test_review_fixes_allowed(self):
+        for cmd in self.ALLOWED_EXTRA:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd)[0], "allow", cmd)
 
     def test_allowed_and_confirmed_cases(self):
         for cmd in self.ALLOWED:

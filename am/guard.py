@@ -2090,11 +2090,15 @@ ADB_SYSTEM_DIRS = ("/usr/bin/", "/usr/local/bin/", "/opt/homebrew/bin/", "/usr/l
                    "/opt/homebrew/caskroom/android-platform-tools/", "/usr/local/caskroom/android-platform-tools/")
 # 기기 쪽 셸이 다시 읽는 인수(shell·logcat·uninstall …): 셸 문자(; & | < > $ ` ( ) 따옴표 * 역슬래시 줄바꿈)가 없을 때만
 ADB_SAFE_ARG = re.compile(r"[\w.@%+=,:/?#~-]+")
-ADB_LOG_FILTER = re.compile(r"[\w.-]+(?::[VDIWEFS*])?|\*:[VDIWEFS*]")  # logcat 태그 필터(TAG, TAG:E, *:S)
+# logcat 태그 필터(TAG, TAG:E, *:S) — '-'로 시작하면 옵션(--clear·-G·-f …)이지 태그가 아니다(PR #39 검수)
+ADB_LOG_FILTER = re.compile(r"[\w.][\w.-]*(?::[VDIWEFS*])?|\*:[VDIWEFS*]")
+# 기기 셸이 명령을 나누거나 실행하는 문자 — 따옴표 속 줄바꿈·CR도(인수를 공백으로 다시 나누면 사라진다)
+ADB_SHELL_META = re.compile(r"[\n\r;&|`<>]|\$\(")
 ADB_PACKAGE = re.compile(r"[A-Za-z][\w]*(?:\.[A-Za-z_][\w]*)+")
 # dumpsys 하위 명령 중 기기 상태를 바꾸는 말 — 들어 있으면 에뮬레이터를 지정했을 때만
 ADB_DUMPSYS_WRITES = {"set", "reset", "unplug", "force-idle", "unforce", "step", "enable", "disable", "put", "clear",
-                      "add", "remove", "whitelist", "except-idle-whitelist", "tempwhitelist", "kill", "--reset"}
+                      "add", "remove", "whitelist", "except-idle-whitelist", "tempwhitelist", "kill", "write"}
+# 대시 형태(--clear·--enable·--write·--reset)는 앞의 '-'를 떼고 같은 목록으로 본다
 
 
 def _installed_adb(tok, cwd):
@@ -2124,7 +2128,7 @@ def _adb_logcat(args):
         a = args[i]
         if a == "-d":
             dump = True
-        elif a == "-c":
+        elif a in ("-c", "--clear"):
             clear = True
         elif a in ("-b", "-v", "-t", "-T", "-e", "--buffer", "--format", "--pid", "--regex") and i + 1 < len(args):
             i += 1
@@ -2138,6 +2142,8 @@ def _adb_logcat(args):
 
 def _adb_shell(args):
     """adb shell <기기 명령> → 'read'(어느 기기든 읽기만) | 'emulator'(에뮬레이터 지정 필요) | None(사람 확인)."""
+    if any(ADB_SHELL_META.search(a) for a in args):
+        return None  # 따옴표 속 줄바꿈·CR·셸 문자 — 기기 셸이 여러 명령으로 나눈다
     words = " ".join(args).split()
     if not words or not all(ADB_SAFE_ARG.fullmatch(w) for w in words):
         return None  # 대화형 셸, 셸 문자(; | > $ …)가 든 명령
@@ -2145,7 +2151,7 @@ def _adb_shell(args):
     if cmd == "getprop":
         return "read" if len(rest) <= 1 else None
     if cmd == "dumpsys":
-        return "emulator" if any(w.lower() in ADB_DUMPSYS_WRITES for w in rest) else "read"
+        return "emulator" if any(w.lower().lstrip("-") in ADB_DUMPSYS_WRITES for w in rest) else "read"
     if cmd == "pm":
         if rest[:1] == ["list"]:
             return "read"
@@ -2213,6 +2219,15 @@ def _adb_run(word, toks, seg, cwd, root):
     if kind == "read" or kind == "emulator" and emulator:
         return found
     return False
+
+
+def _findstr_filter(args):
+    """findstr이 표준입력만 거르는 형태: 검색어 하나(또는 /c:검색어)와 / 옵션뿐. 파일 인수·/f:·/g:·/d:(파일 읽기)는 아니다."""
+    opts = [a.lower() for a in args if a.startswith("/")]
+    plain = [a for a in args if not a.startswith("/")]
+    if any(re.match(r"/[fgd]:", o) for o in opts):
+        return False
+    return len(plain) == (0 if any(o.startswith("/c:") for o in opts) else 1)
 
 
 def _interpreter_name(tok):
@@ -2654,7 +2669,7 @@ def analyze(seg, cwd, root, depth=0, script_stdin=False, trusted=False, patch_bo
         out += adb
         out.append(_seen("adb", seg))
     # findstr(윈도우의 grep)은 파이프 뒤 읽기 필터로만 — `adb logcat -d | findstr FATAL`
-    filtered = word == "findstr" and piped
+    filtered = word == "findstr" and piped and _findstr_filter(args)
     if filtered:
         out.append(_seen("filter", seg))
     explained = word in KNOWN or word in SHELLS or word in SCRIPTERS or word in ("npm", "pnpm", "yarn", "bun", "gradlew") \
