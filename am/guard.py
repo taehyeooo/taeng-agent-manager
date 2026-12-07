@@ -762,7 +762,10 @@ def _word(tok):
 BASELINE_REF = "refs/remotes/origin/main"
 NO_REPLACE = "--no-replace-objects"  # git show/diff would otherwise follow `git replace` objects
 # reflog subjects git itself writes when the remote-tracking ref really came from the remote
-TRUSTED_REFLOG = re.compile(r"^(?:(?:fetch|pull)(?: [^\s:/\\.~][^\s:]*)*: |clone: from (?:https|ssh|git)://|clone: from [\w.-]+@[\w.-]+:|update by push$)")
+# Orca가 작업 폴더를 만들 때 남기는 `fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main: …`도 같은
+# fetch다 — 콜론이 든 인수는 main → origin/main refspec 하나만 받는다(2026-12-07 Windows T109: 이 기록을 못 믿어 빌드 막힘)
+TRUSTED_REFLOG = re.compile(r"^(?:(?:fetch|pull)(?: (?:\+?refs/heads/main:refs/remotes/origin/main|[^\s:/\\.~][^\s:]*))*: "
+                            r"|clone: from (?:https|ssh|git)://|clone: from [\w.-]+@[\w.-]+:|update by push$)")
 
 
 def _baseline(top):
@@ -2079,6 +2082,139 @@ def _headless_capture(word, toks, seg, cwd, root):
     return [] if _scratchpad(target, cwd) else None
 
 
+# 안드로이드 SDK의 adb(2026-12-07 쉽앤핑 T109): 설치된 adb로 에뮬레이터만 다룰 때 확인 없이 허용한다.
+# 홈 아래 SDK 위치(맥 ~/Library/Android/sdk, 윈도우 ~/AppData/Local/Android/Sdk, 리눅스 ~/Android/Sdk)나 시스템 설치 위치
+ADB_HOME_DIRS = ("library/android/sdk/platform-tools/", "appdata/local/android/sdk/platform-tools/",
+                 "android/sdk/platform-tools/")
+ADB_SYSTEM_DIRS = ("/usr/bin/", "/usr/local/bin/", "/opt/homebrew/bin/", "/usr/lib/android-sdk/platform-tools/",
+                   "/opt/homebrew/caskroom/android-platform-tools/", "/usr/local/caskroom/android-platform-tools/")
+# 기기 쪽 셸이 다시 읽는 인수(shell·logcat·uninstall …): 셸 문자(; & | < > $ ` ( ) 따옴표 * 역슬래시 줄바꿈)가 없을 때만
+ADB_SAFE_ARG = re.compile(r"[\w.@%+=,:/?#~-]+")
+ADB_LOG_FILTER = re.compile(r"[\w.-]+(?::[VDIWEFS*])?|\*:[VDIWEFS*]")  # logcat 태그 필터(TAG, TAG:E, *:S)
+ADB_PACKAGE = re.compile(r"[A-Za-z][\w]*(?:\.[A-Za-z_][\w]*)+")
+# dumpsys 하위 명령 중 기기 상태를 바꾸는 말 — 들어 있으면 에뮬레이터를 지정했을 때만
+ADB_DUMPSYS_WRITES = {"set", "reset", "unplug", "force-idle", "unforce", "step", "enable", "disable", "put", "clear",
+                      "add", "remove", "whitelist", "except-idle-whitelist", "tempwhitelist", "kill", "--reset"}
+
+
+def _installed_adb(tok, cwd):
+    """PATH의 adb, 또는 지금 OS의 절대 경로로 쓴 설치된 SDK의 adb(링크·..를 푼 실제 위치). 작업 폴더 안 adb는 아니다."""
+    if not re.search(r"[/\\]", tok):
+        return True
+    raw = (os.path.expanduser(tok) if tok.startswith("~") else tok).replace("\\", "/")
+    # 맥·리눅스의 C:/…, 윈도우의 /…는 작업 폴더 기준 상대 경로로 풀린다(크롬 캡처와 같은 원칙)
+    if bool(re.match(r"^[A-Za-z]:/", raw)) != (os.name == "nt") or not os.path.isabs(raw):
+        return False
+    real = os.path.realpath(raw).replace("\\", "/").lower()
+    if not re.search(r"/adb(?:\.exe)?$", real):
+        return False
+    top = _repo_top(cwd)
+    if top and _under(real, top):
+        return False
+    home = os.path.realpath(str(Path.home())).replace("\\", "/").lower().rstrip("/") + "/"
+    folder = real.rsplit("/", 1)[0] + "/"
+    return real.startswith(ADB_SYSTEM_DIRS) or any(folder == home + d for d in ADB_HOME_DIRS)
+
+
+def _adb_logcat(args):
+    """logcat은 -d(한 번 출력하고 끝) 필수 → 'read', -c(지우기)가 있으면 'emulator'. -f(기기에 파일 쓰기) 등은 None."""
+    dump = clear = False
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "-d":
+            dump = True
+        elif a == "-c":
+            clear = True
+        elif a in ("-b", "-v", "-t", "-T", "-e", "--buffer", "--format", "--pid", "--regex") and i + 1 < len(args):
+            i += 1
+        elif a == "-s" or re.fullmatch(r"--(?:buffer|format|pid|regex)=.+", a) or ADB_LOG_FILTER.fullmatch(a):
+            pass  # -s TAG …, TAG:LEVEL, *:E
+        else:
+            return None
+        i += 1
+    return "emulator" if clear else "read" if dump else None
+
+
+def _adb_shell(args):
+    """adb shell <기기 명령> → 'read'(어느 기기든 읽기만) | 'emulator'(에뮬레이터 지정 필요) | None(사람 확인)."""
+    words = " ".join(args).split()
+    if not words or not all(ADB_SAFE_ARG.fullmatch(w) for w in words):
+        return None  # 대화형 셸, 셸 문자(; | > $ …)가 든 명령
+    cmd, rest = words[0], words[1:]
+    if cmd == "getprop":
+        return "read" if len(rest) <= 1 else None
+    if cmd == "dumpsys":
+        return "emulator" if any(w.lower() in ADB_DUMPSYS_WRITES for w in rest) else "read"
+    if cmd == "pm":
+        if rest[:1] == ["list"]:
+            return "read"
+        if rest[:1] in (["disable-user"], ["enable"]):
+            tail = rest[3:] if rest[1:2] == ["--user"] and len(rest) > 2 and rest[2].isdigit() else rest[1:]
+            return "emulator" if len(tail) == 1 and ADB_PACKAGE.fullmatch(tail[0]) else None
+        return None
+    if cmd == "am":
+        if rest[:1] == ["start"] and len(rest) > 1:
+            return "emulator"
+        return "emulator" if rest[:1] == ["force-stop"] and len(rest) == 2 and ADB_PACKAGE.fullmatch(rest[1]) else None
+    if cmd == "monkey":
+        plain = [w for w in rest if w != "-v"]  # monkey -p <패키지> 1: 앱 하나를 한 번 띄우기만
+        return "emulator" if len(plain) == 3 and plain[0] == "-p" and ADB_PACKAGE.fullmatch(plain[1]) and plain[2] == "1" else None
+    if cmd == "input":
+        return "emulator" if rest[:1] and rest[0] in ("tap", "swipe", "text", "keyevent", "press", "roll") else None
+    if cmd == "screencap":
+        return "emulator" if all(w == "-p" or w.startswith("/sdcard/") or w.startswith("/data/local/tmp/") for w in rest) else None
+    return None
+
+
+def _adb_run(word, toks, seg, cwd, root):
+    """설치된 adb로 에뮬레이터(-s emulator-<숫자> 또는 -e)를 다루거나, 기기 지정 없이 읽기만 하는 명령 → 쓰기 판정 목록.
+    그 밖의 adb(실제 기기 시리얼·-d·원격 연결·push·root·reboot·임의 셸 명령 …)는 False, adb가 아니면 None."""
+    if word != "adb":
+        return None
+    if not _installed_adb(toks[0], cwd):
+        return False
+    args, i, emulator = toks[1:], 0, False
+    while i < len(args) and args[i].startswith("-"):
+        if args[i] == "-s" and i + 1 < len(args) and re.fullmatch(r"emulator-\d{1,5}", args[i + 1]):
+            emulator, i = True, i + 2
+        elif args[i] == "-e":
+            emulator, i = True, i + 1
+        else:
+            return False  # 다른 시리얼(실제 기기·IP:포트), -d(USB 기기), -t, -H·-P·-L(다른 adb 서버)
+    if i >= len(args):
+        return False
+    sub, rest = args[i], args[i + 1:]
+    found, kind = [], None
+    top = _repo_top(cwd)
+    if sub in ("devices", "version", "get-state", "get-serialno"):
+        kind = "read" if rest in ([], ["-l"]) and (sub == "devices" or not rest) else None
+    elif sub == "logcat":
+        kind = _adb_logcat(rest) if all(ADB_SAFE_ARG.fullmatch(a) or ADB_LOG_FILTER.fullmatch(a) for a in rest) else None
+    elif sub == "shell":
+        kind = _adb_shell(rest)
+    elif sub == "exec-out":
+        kind = "emulator" if rest in (["screencap", "-p"], ["screencap"]) else None
+    elif sub == "install":
+        files = [a for a in rest if not a.startswith("-")]
+        if top and set(rest) - set(files) <= {"-r", "-t", "-g", "-d"} and len(files) == 1 \
+                and files[0].lower().endswith(".apk") and _under(_abs(files[0], cwd), top):
+            kind = "emulator"
+    elif sub == "uninstall":
+        pkgs = [a for a in rest if a != "-k"]
+        kind = "emulator" if len(pkgs) == 1 and ADB_PACKAGE.fullmatch(pkgs[0]) else None
+    elif sub == "pull":
+        paths = [a for a in rest if a != "-a"]
+        if top and 1 <= len(paths) <= 2 and ADB_SAFE_ARG.fullmatch(paths[0]):
+            # 받을 곳을 생략하면 지금 폴더에 기기 파일 이름 그대로
+            target = _abs(paths[1] if len(paths) == 2 else paths[0].rstrip("/").rsplit("/", 1)[-1] or ".", cwd)
+            if _under(target, top) and not _is_user_config(str(target), cwd):
+                found, kind = classify_file("Write", str(target), cwd, root, via=seg), "emulator"
+    if kind == "read" or kind == "emulator" and emulator:
+        return found
+    return False
+
+
 def _interpreter_name(tok):
     """python3.12 → python, php8.3 → php, node22 → node, /usr/bin/bash → bash; 인터프리터·셸이 아니면 None."""
     name = _word(tok)
@@ -2510,8 +2646,20 @@ def analyze(seg, cwd, root, depth=0, script_stdin=False, trusted=False, patch_bo
     if capture is not None:
         out += capture
         out.append(_seen("capture", seg))
+    adb = None if trusted else _adb_run(word, toks, seg, cwd, root)
+    if adb is False:
+        out.append(_finding("opaque", seg, reason="에뮬레이터 대상 adb 허용 형태 밖(실제 기기·원격 연결·push·root·reboot·"
+                                                 "목록 밖 셸 명령·작업 폴더 밖 파일 등) — 사람 확인"))
+    elif adb is not None:
+        out += adb
+        out.append(_seen("adb", seg))
+    # findstr(윈도우의 grep)은 파이프 뒤 읽기 필터로만 — `adb logcat -d | findstr FATAL`
+    filtered = word == "findstr" and piped
+    if filtered:
+        out.append(_seen("filter", seg))
     explained = word in KNOWN or word in SHELLS or word in SCRIPTERS or word in ("npm", "pnpm", "yarn", "bun", "gradlew") \
-        or ctx.get("built") or capture is not None or any(f["kind"] in ("gated", "forbidden", "approve") for f in out)
+        or ctx.get("built") or capture is not None or adb is not None or filtered \
+        or any(f["kind"] in ("gated", "forbidden", "approve") for f in out)
     if not explained and not trusted:
         # PATH의 프로그램(pytest·make …)만 낮은 위험 — 경로로 부른 로컬 파일(./x.sh)은 내용을 모르므로 확인
         local = re.search(r"[/\\]", toks[0]) is not None
@@ -3379,6 +3527,8 @@ def _segment_writes(seg):
     if word == "curl":
         return any(a in ("--output", "--remote-name", "--remote-name-all") or a.startswith("--output=")
                    or re.fullmatch(r"-[a-zA-Z]*[oO].*", a) for a in args)
+    if word == "adb":  # adb pull은 기기 파일을 작업 폴더에 쓴다
+        return "pull" in args
     if word == "tar":
         return any(a in ("--extract", "--get") or re.fullmatch(r"-?[a-zA-Z]*x[a-zA-Z]*", a) for a in args[:1] + [a for a in args if a.startswith("-")])
     return False
@@ -3429,7 +3579,8 @@ TRIPWIRES = [
     (r"push", ("git:push", "cmd:docker", "gh:")),
     (r"merge", ("git:merge", "gh:pr.merge", "gh:api")),
     (r"approve", ("am:approve",)),
-    (r"(vercel|netlify|firebase|wrangler|railway|flyctl|kubectl|eas)",
+    # eas는 낱말로만 — assembleRelease·bundleRelease·Measure-Object 속 글자가 배포 도구로 읽히지 않게(2026-12-07)
+    (r"(vercel|netlify|firebase|wrangler|railway|flyctl|kubectl|\beas\b)",
      ("cmd:vercel", "cmd:netlify", "cmd:firebase", "cmd:wrangler", "cmd:railway", "cmd:flyctl", "cmd:kubectl", "cmd:eas")),
     (r"(environ|printenv|process\.env)", ("script", "cmd:printenv")),
     (r"auth\s+token", ("gh:auth.token",)),
@@ -3764,33 +3915,51 @@ def _append_allowed_log(line):
 
 def _orca_worker():
     """진행 중인 Orca 워커 터미널인가 → True(예) / False(아니오) / None(모름: 시간 초과·CLI 없음·JSON 오류·목록을 끝까지 못 읽음).
-    Orca 터미널이 아니면(ORCA_TERMINAL_HANDLE 없음) 확실히 아니오. 모름은 부하 때 생긴다 — decide가 작업 폴더 경로로 보충한다."""
+    Orca 터미널이 아니면(ORCA_TERMINAL_HANDLE 없음) 확실히 아니오. 묶인 run의 코디네이터 터미널도 아니오(워커 목록과 상관없이).
+    모름은 부하 때 생긴다 — decide가 작업 폴더 경로로 보충한다."""
     terminal = os.environ.get("ORCA_TERMINAL_HANDLE")
     if not terminal:
         return False
     directory = Path(os.environ.get("ORCA_CLI_BIN_DIR", ""))
     if not os.environ.get("ORCA_CLI_BIN_DIR") or not directory.is_absolute():
         return None
-    cli = directory / ("orca.cmd" if os.name == "nt" else "orca")
-    command = [str(cli), "orchestration", "worker-list", "--environment", "local", "--json", "--limit", "100"]
-    cursor = None
-    deadline = time.monotonic() + 2
+    cli = str(directory / ("orca.cmd" if os.name == "nt" else "orca"))
+    deadline = time.monotonic() + 3
+
+    def orca(*args):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired("orca", 0)
+        return json.loads(subprocess.check_output([cli, "orchestration", *args], cwd=directory, stderr=subprocess.DEVNULL,
+                                                  timeout=remaining, encoding="utf-8"))["result"]
+
+    # 코디네이터(매니저) 터미널: 이 터미널이 묶인 run의 coordinator_handle이 자기 자신이면 작업자가 아니다.
+    # Orca 재시작 뒤 매니저 터미널이 run에 다시 묶이거나 워커 목록 조회가 늦어도 확인 창을 유지한다(2026-12-07).
     try:
-        while (remaining := deadline - time.monotonic()) > 0:
-            page = json.loads(subprocess.check_output(command + (["--cursor", cursor] if cursor else []),
-                              cwd=directory, stderr=subprocess.DEVNULL, timeout=remaining, encoding="utf-8"))["result"]
-            if any(row.get("terminal") == terminal and row.get("outcome") == "in_progress"
-                   and row.get("liveness") == "live" and row.get("host", "local") == "local" for row in page["workers"]):
-                return True
-            next_cursor = page.get("nextCursor")
-            if not next_cursor:
-                return False  # 목록을 끝까지 읽었는데 없음
-            if next_cursor == cursor or not re.fullmatch(r"[\w=+/.-]+", next_cursor):
-                return None  # 다음 쪽을 읽을 수 없음
-            cursor = next_cursor
+        run = orca("run-current", "--json", "--full").get("run")
+        if isinstance(run, dict) and run.get("coordinator_handle") == terminal:
+            return False
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
-        return None
-    return None  # 시간 안에 끝까지 못 읽음
+        pass  # 모르면 워커 목록으로 판정한다
+    # 진행 중인 워커의 터미널은 active·retained 상태다 — 끝난 워커 수백 개(released)를 넘기지 않게 상태로 거른다
+    try:
+        for state in ("active", "retained"):
+            cursor = None
+            while True:
+                page = orca("worker-list", "--environment", "local", "--json", "--limit", "100", "--terminal-state", state,
+                            *(["--cursor", cursor] if cursor else []))
+                if any(row.get("terminal") == terminal and row.get("outcome") == "in_progress"
+                       and row.get("liveness") == "live" and row.get("host", "local") == "local" for row in page["workers"]):
+                    return True
+                next_cursor = page.get("nextCursor")
+                if not next_cursor:
+                    break  # 이 상태 목록을 끝까지 읽었는데 없음
+                if next_cursor == cursor or not re.fullmatch(r"[\w=+/.-]+", next_cursor):
+                    return None  # 다음 쪽을 읽을 수 없음
+                cursor = next_cursor
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
+        return None  # 시간 초과·CLI 없음·JSON 오류
+    return False
 
 
 def _orca_workspace(cwd):

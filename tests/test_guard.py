@@ -1473,19 +1473,22 @@ class T7FalsePositiveTest(GuardTest):
         def page(rows=(), cursor=None):
             return json.dumps({"result": {"workers": rows, "nextCursor": cursor}})
 
+        no_run = json.dumps({"result": {"run": None}})  # run-current: 이 터미널은 코디네이터가 아님
         with patch.dict(os.environ, env), patch.object(subprocess, "check_output") as lookup:
-            lookup.side_effect = [page(cursor="next"), page([worker])]
+            lookup.side_effect = [no_run, page(cursor="next"), page([worker])]
             self.assertTrue(G._orca_worker())
             self.assertEqual(lookup.call_args.args[0][-2:], ["--cursor", "next"])
-            for cursor, calls in (("next", 2), ("invalid cursor", 1)):
+            self.assertIn("run-current", lookup.call_args_list[0].args[0])
+            self.assertEqual(lookup.call_args_list[1].args[0][-2:], ["--terminal-state", "active"])
+            for cursor, calls in (("next", 3), ("invalid cursor", 2)):
                 with self.subTest(cursor=cursor):
                     lookup.reset_mock()
-                    lookup.side_effect = [page(cursor=cursor)] * calls
-                    self.assertFalse(G._orca_worker())
+                    lookup.side_effect = [no_run] + [page(cursor=cursor)] * (calls - 1)
+                    self.assertIsNone(G._orca_worker())
                     self.assertEqual(lookup.call_count, calls)
             for key, value in (("host", "remote"), ("outcome", "succeeded"), ("liveness", "exited")):
                 with self.subTest(key=key):
-                    lookup.side_effect = [page([dict(worker, **{key: value})])]
+                    lookup.side_effect = [no_run, page([dict(worker, **{key: value})]), page()]
                     self.assertFalse(G._orca_worker())
             for error in (FileNotFoundError(), subprocess.TimeoutExpired("orca", 2)):
                 with self.subTest(error=type(error).__name__):
@@ -3713,6 +3716,193 @@ class MultiManagerTest(unittest.TestCase):
                                    self.boss), ("allow", ""))
         self.assertTrue(any(a["gate"] == "push" for a in self.approvals(self.mgr, "ship")))
         self.assertTrue(any(a["gate"] == "push" for a in self.approvals(self.boss, "ship")))
+
+
+class AdbEmulatorTest(GuardTest):
+    """2026-12-07 쉽앤핑 T109: 설치된 SDK의 adb로 에뮬레이터만 다룰 때 확인 없이, 실제 기기·위험한 하위 명령은 확인.
+    GuardTest는 opaque 'ask' 모드라 허용 목록 밖은 모두 확인으로 드러난다."""
+
+    WIN = os.name == "nt"
+    SDK_ADB = Path.home() / ("AppData/Local/Android/Sdk/platform-tools/adb.exe" if WIN else "Library/Android/sdk/platform-tools/adb")
+    # 다른 OS 표기의 설치 경로 — 지금 OS에서는 작업 폴더 기준 상대 경로로 풀리므로 허용하지 않는다
+    OTHER_OS_ADB = "/Users/me/Library/Android/sdk/platform-tools/adb" if WIN else \
+        "C:/Users/user/AppData/Local/Android/Sdk/platform-tools/adb.exe"
+    ALLOWED = (
+        "adb devices", "adb devices -l", "adb.exe devices", "adb version",
+        "adb logcat -d", "adb logcat -b crash -d", "adb logcat -d -v time *:E", "adb logcat -d -s ReactNativeJS",
+        "adb shell dumpsys activity activities", "adb shell dumpsys window", "adb shell getprop ro.build.version.sdk",
+        "adb shell getprop", "adb shell pm list packages", "adb shell pm list packages -3",
+        "adb -s emulator-5554 logcat -c", "adb -s emulator-5554 logcat -b crash -d",
+        "adb -s emulator-5554 install android/app/build/outputs/apk/release/app-release.apk",
+        "adb -s emulator-5554 install -r app-release.apk", "adb -e install -r -t app-debug.apk",
+        "adb -s emulator-5554 uninstall com.shipandping.app",
+        "adb -s emulator-5554 shell am start -n com.shipandping.app/.LauncherActivity",
+        "adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d https://shipandping.com/app",
+        "adb -s emulator-5554 shell am force-stop com.shipandping.app",
+        "adb -s emulator-5554 shell monkey -p com.shipandping.app 1",
+        "adb -s emulator-5554 shell pm disable-user --user 0 com.android.chrome",
+        "adb -s emulator-5554 shell pm enable com.android.chrome",
+        "adb -s emulator-5554 shell dumpsys battery set level 5",
+        "adb -s emulator-5554 shell input tap 100 200", "adb -s emulator-5554 shell input keyevent 4",
+        "adb -s emulator-5554 shell screencap -p /sdcard/shot.png",
+        "adb -s emulator-5554 exec-out screencap -p > shot.png",
+        "adb -s emulator-5554 pull /sdcard/shot.png shots/shot.png", "adb -s emulator-5554 pull /sdcard/shot.png",
+        "adb logcat -d | grep FATAL", "adb logcat -b crash -d | findstr FATAL",
+        "adb shell dumpsys window | findstr mResumedActivity",
+        "adb shell dumpsys activity | Select-String mResumedActivity",
+        "adb -s emulator-5554 logcat -d > crash.txt",
+    )
+    CONFIRM = (
+        # 실제 기기·원격 연결·다른 서버
+        "adb -s R58N12ABCDE logcat -d", "adb -s 192.168.0.5:5555 shell getprop", "adb -d logcat -d",
+        "adb -t 3 logcat -d", "adb -H 10.0.0.2 devices", "adb connect 10.0.0.2:5555", "adb tcpip 5555",
+        "adb -s R58N12ABCDE install app.apk",
+        # 에뮬레이터 지정 없이 바꾸는 명령
+        "adb install -r app.apk", "adb uninstall com.shipandping.app", "adb logcat -c",
+        "adb shell am start -n com.shipandping.app/.LauncherActivity", "adb shell input tap 1 2",
+        "adb shell dumpsys battery set level 5", "adb pull /sdcard/x.png", "adb exec-out screencap -p > shot.png",
+        # 위험한 하위 명령
+        "adb -s emulator-5554 push evil /sdcard/evil", "adb -s emulator-5554 root", "adb -s emulator-5554 remount",
+        "adb -s emulator-5554 reboot", "adb -s emulator-5554 backup -all", "adb -s emulator-5554 restore x.ab",
+        "adb -s emulator-5554 shell", "adb -s emulator-5554 shell rm -rf /sdcard/x",
+        "adb -s emulator-5554 shell su -c id", "adb -s emulator-5554 shell settings put global x 1",
+        "adb -s emulator-5554 shell 'screencap -p > /sdcard/a.png'", "adb -s emulator-5554 shell 'getprop; rm -rf /sdcard'",
+        "adb -s emulator-5554 shell am start -n x/.A ';' rm -rf /sdcard", "adb -s emulator-5554 shell pm clear com.x.y",
+        "adb -s emulator-5554 shell setprop a b", "adb -s emulator-5554 shell monkey -p com.x.y 500",
+        "adb logcat", "adb -s emulator-5554 logcat -d -f /sdcard/log.txt", "adb -s emulator-5554 logcat -d -e 'a;b'",
+        # 작업 폴더 밖 파일
+        "adb -s emulator-5554 install ../other/app.apk", "adb -s emulator-5554 install app.zip",
+        "adb -s emulator-5554 pull /sdcard/x ../other/x", "adb -s emulator-5554 exec-out screencap -p > ../other/shot.png",
+        # 작업 폴더 안 adb·다른 OS 경로
+        "./platform-tools/adb devices", "tools/adb.exe devices",
+        # findstr은 파이프 뒤에서만
+        "findstr /s password *.txt",
+    )
+
+    def test_allowed_and_confirmed_cases(self):
+        for cmd in self.ALLOWED:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd)[0], "allow", cmd)
+        for cmd in self.CONFIRM:
+            with self.subTest(cmd=cmd):
+                self.assertNotEqual(self.bash(cmd)[0], "allow", cmd)
+                self.assertEqual(self.bash(cmd, agent="codex")[0], "deny", cmd)
+
+    def test_sdk_paths_by_os(self):
+        sdk = self.SDK_ADB.as_posix()
+        for cmd in (f'"{sdk}" devices', f'"{sdk}" -s emulator-5554 logcat -b crash -d',
+                    f'"{sdk}" shell dumpsys window | findstr mResumedActivity'):
+            self.assertEqual(self.bash(cmd)[0], "allow", cmd)
+        for cmd in (f'"{self.OTHER_OS_ADB}" devices', f'"{sdk}" -s R58N12ABCDE logcat -d', f'"{sdk}" -s emulator-5554 push a /sdcard/a',
+                    f'"{(self.app / "platform-tools" / "adb").as_posix()}" devices'):
+            self.assertNotEqual(self.bash(cmd)[0], "allow", cmd)
+        if self.WIN:  # 2026-12-07 T109가 쓴 형태: PowerShell, 역슬래시 SDK 경로
+            native = str(self.SDK_ADB)
+            for cmd in (f"{native} devices", f"{native} -s emulator-5554 shell dumpsys window | findstr mResumedActivity",
+                        f"& '{native}' -s emulator-5554 logcat -b crash -d"):
+                self.assertEqual(G.decide({"tool_name": "PowerShell", "cwd": str(self.app), "tool_input": {"command": cmd}},
+                                          "claude", self.root)[0], "allow", cmd)
+        else:  # 맥의 홈브루 설치
+            self.assertEqual(self.bash("/opt/homebrew/bin/adb devices")[0], "allow")
+
+    def test_worker_gets_block_instead_of_prompt(self):
+        f = S.user_guard_file()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"opaque": "allow"}), encoding="utf-8")
+        with patch.object(G, "_orca_worker", return_value=True):
+            for cmd in ("adb -s emulator-5554 shell am start -n com.shipandping.app/.LauncherActivity",
+                        f'"{self.SDK_ADB.as_posix()}" logcat -b crash -d'):
+                self.assertEqual(self.bash(cmd)[0], "allow", cmd)
+            for cmd in ("adb -s R58N12ABCDE logcat -d", "adb -s emulator-5554 shell rm -rf /sdcard/x", "adb push a /sdcard/a"):
+                decision, message = self.bash(cmd)
+                self.assertEqual(decision, "deny", cmd)
+                self.assertIn("orca orchestration ask", message)
+
+
+class ReleaseBuildFalseRiskTest(GuardTest):
+    """2026-12-07 Windows T109: `android\\gradlew.bat -p android assembleRelease`가 막힌 두 원인."""
+
+    build = BuildAllowlistTest.__dict__["build"]
+
+    def allow_mode(self):
+        f = S.user_guard_file()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"opaque": "allow"}), encoding="utf-8")
+
+    def move_ref(self, subject):
+        """origin/main을 HEAD로 다시 옮기며 subject를 가장 새 기록으로 남긴다(같은 값이면 git이 기록을 남기지 않는다)."""
+        git(self.app, "update-ref", "-m", "step", "refs/remotes/origin/main", "HEAD~1")
+        git(self.app, "update-ref", "-m", subject, "refs/remotes/origin/main", "HEAD")
+        G._CACHE.clear()
+
+    def test_orca_fetch_reflog_is_trusted(self):
+        # Orca가 작업 폴더를 만들 때 남기는 fetch 기록 — 원격 main을 믿고 빌드 입력을 비교한다
+        self.move_ref("fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main: fast-forward")
+        self.assertTrue(G._baseline(str(self.app)))
+        self.assertEqual(self.bash("./gradlew assembleRelease --console=plain")[0], "allow")
+        for subject in ("fetch origin +refs/heads/evil:refs/remotes/origin/main: forced-update",
+                        "fetch origin refs/heads/main:refs/remotes/origin/main:x: fast-forward", "manual: set by hand"):
+            self.move_ref(subject)
+            self.assertFalse(G._baseline(str(self.app)), subject)
+
+    def test_release_task_is_not_eas(self):
+        # 원격 main을 믿지 못해 허용 목록 밖 빌드(낮은 위험)가 되어도 Release 속 'eas'를 배포 도구로 읽지 않는다
+        self.allow_mode()
+        self.move_ref("manual")
+        self.assertFalse(G._baseline(str(self.app)))
+        for cmd in ("./gradlew assembleRelease --console=plain", "./gradlew bundleRelease"):
+            self.assertEqual(self.bash(cmd)[0], "allow", cmd)
+        for cmd in ("eas build --platform android", "npx eas-cli submit", "eas update"):
+            self.assertNotEqual(self.bash(cmd)[0], "allow", cmd)
+
+
+class CoordinatorTerminalTest(GuardTest):
+    """2026-12-07: Orca 재시작 뒤 매니저(코디네이터) 터미널이 작업자로 판정돼 확인 창 대신 막혔다."""
+
+    TERMINAL = "term_manager"
+
+    def env(self):
+        return patch.dict(os.environ, {"ORCA_TERMINAL_HANDLE": self.TERMINAL, "ORCA_CLI_BIN_DIR": str(self.app)})
+
+    @staticmethod
+    def current(handle):
+        run = {"id": "run_1", "coordinator_handle": handle} if handle else None
+        return json.dumps({"result": {"run": run}})
+
+    @staticmethod
+    def page(rows=(), cursor=None):
+        return json.dumps({"result": {"workers": list(rows), "nextCursor": cursor}})
+
+    def test_coordinator_is_not_worker(self):
+        me = {"terminal": self.TERMINAL, "outcome": "in_progress", "liveness": "live"}  # 자기 터미널에 보낸 작업이 있어도
+        with self.env(), patch.object(subprocess, "check_output") as lookup:
+            lookup.side_effect = [self.current(self.TERMINAL), self.page([me])]
+            self.assertFalse(G._orca_worker())
+            self.assertEqual(lookup.call_count, 1)  # 워커 목록은 보지 않는다
+            lookup.reset_mock()
+            lookup.side_effect = [self.current("term_other"), self.page([me])]  # 다른 터미널이 코디네이터인 run의 워커
+            self.assertTrue(G._orca_worker())
+            lookup.reset_mock()
+            lookup.side_effect = [ValueError("bad json"), self.page([me])]  # run-current를 못 읽으면 워커 목록으로
+            self.assertTrue(G._orca_worker())
+
+    def test_coordinator_in_workspace_keeps_prompt(self):
+        ws = Path(self.tmp.name) / "orca" / "workspaces" / "app" / "boss"
+        ws.mkdir(parents=True)
+        with self.env(), patch.object(subprocess, "check_output") as lookup:
+            # 코디네이터 확인 뒤 워커 목록이 시간 초과(모름)여도 매니저는 확인 창
+            lookup.side_effect = [self.current(self.TERMINAL), subprocess.TimeoutExpired("orca", 3)]
+            self.assertEqual(self.bash("python -c 'print(1)'", cwd=ws)[0], "ask")
+            # 코디네이터가 아니고 목록도 모르면 예전처럼 작업 폴더 경로로 차단 + 안내
+            lookup.side_effect = [self.current(None), subprocess.TimeoutExpired("orca", 3)]
+            self.assertEqual(self.bash("python -c 'print(1)'", cwd=ws)[0], "deny")
+
+    def test_lists_only_live_terminal_states(self):
+        with self.env(), patch.object(subprocess, "check_output") as lookup:
+            lookup.side_effect = [self.current(None), self.page(), self.page(cursor="c2"), self.page()]
+            self.assertFalse(G._orca_worker())
+            states = [c.args[0][c.args[0].index("--terminal-state") + 1] for c in lookup.call_args_list[1:]]
+            self.assertEqual(states, ["active", "retained", "retained"])
 
 
 if __name__ == "__main__":
