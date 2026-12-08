@@ -298,6 +298,8 @@ def merge_auto_ok(p, ref, root=None, head=None, merge=False):
         return False
     if _pr_number(v.get("pr")) != _pr_number(ref) or not verified(t):
         return False
+    if (t.get("verification") or {}).get("head_sha") != v["head_sha"]:
+        return False  # 검증한 커밋과 판정한 커밋이 다르다(검증 뒤 커밋이 올라옴) — 다시 검증하거나 사람
     if merge and head != v["head_sha"]:
         return False
     grade = v.get("grade")
@@ -499,6 +501,18 @@ def check_reviewer(t, by, root=None):
             raise StateError(f"같은 모델로 검증할 때는 다른 세션이어야 합니다: --by {t['agent']}:<검증 워커 dispatch id> (구현 dispatch {t.get('dispatch')}와 달라야 함)")
 
 
+def verification_head(p, t, root=None):
+    """검증을 기록할 때의 head: 그때의 판정 head, 판정이 없으면 작업 브랜치의 GitHub(origin) head. 모르면 None."""
+    got = (t.get("review_verdict") or {}).get("head_sha")
+    if got:
+        return got
+    if not t.get("branch"):
+        return None
+    from . import review
+    repo = local_path(p, root)
+    return review.rev(repo, f"refs/remotes/origin/{t['branch']}") if repo and Path(repo).is_dir() else None
+
+
 def verify_task(p, task_id, by, tests, review, security, summary="", files=None, root=None):
     """Record the verification agent's result. Anything other than pass keeps the task out of review/done."""
     t = next((t for t in p["tasks"] if t["id"] == task_id), None)
@@ -512,6 +526,9 @@ def verify_task(p, task_id, by, tests, review, security, summary="", files=None,
     if t["status"] == "done" and any(v != "pass" for v in vals.values()):
         raise StateError(f"{task_id}는 이미 main에 병합된 작업입니다 — 문제는 새 작업(수정)으로 등록하세요: am task add")
     t["verification"] = {**vals, "by": by, "summary": summary, "at": now()}
+    head = verification_head(p, t, root)
+    if head:
+        t["verification"]["head_sha"] = head  # 어떤 커밋을 검증했는지 — 자동 병합은 판정·검증·병합 명령이 같은 head일 때만
     if t["status"] == "review" and not verified(t):
         t["status"] = "dispatched"  # 검토 대기였는데 검증 실패 → 다시 수정으로
         event(p, f"작업 {task_id} 검증 실패로 review → dispatched")

@@ -97,7 +97,9 @@ def cmd_review_score(a):
     print(f"위험 판정 {a.id}: {R.MARK[res['grade']]} {res['grade']} {res['score']}점 ({res['kind']}) — head {res['head_sha'][:8]}"
           + (f" · {res['pr']}" if res.get("pr") else " · PR 번호 없음(자동 병합 대상 아님 — am task set --pr 후 다시 매기기)"))
     if res.get("pr"):
-        print(f"자동 병합 명령: gh pr merge {S._pr_number(res['pr'])} --match-head-commit {res['head_sha']}")
+        # 가드가 자동 병합으로 인정하는 형태 그대로(위치 인수 PR 하나, -R 대상 레포, 판정 head 고정) — 다른 옵션을 붙이면 사람 확인
+        repo_arg = f" -R {p['repo']}" if "/" in (p.get("repo") or "") else ""
+        print(f"자동 병합 명령: gh pr merge {S._pr_number(res['pr'])}{repo_arg} --match-head-commit {res['head_sha']}")
     for pts, why in res["reasons"]:
         print(f"  {'+' + str(pts) if pts else '  '} {why}")
 

@@ -1,4 +1,4 @@
-REVIEW_VERSION = "2"  # 서비스 레포 복사본과 맞추는 기준 — 점수 규칙을 바꾸면 올린다
+REVIEW_VERSION = "3"  # 서비스 레포 복사본과 맞추는 기준 — 점수 규칙을 바꾸면 올린다
 """리뷰 위험 점수(T19 1단계). 점수는 이 모듈의 score()만 계산한다 — 바깥에서 점수를 넣는 길은 없다.
 
 - 비교 기준은 최신 origin/main과 GitHub에 올라간 작업 브랜치: score()는 먼저 `git fetch origin main <브랜치>`를 부른 뒤

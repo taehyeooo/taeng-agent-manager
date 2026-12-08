@@ -218,8 +218,15 @@ class ScoreTest(RepoCase):
 
     def test_version_first_line(self):
         first = Path(R.__file__).read_text(encoding="utf-8").splitlines()[0]
-        self.assertEqual(first.split("#")[0].strip(), 'REVIEW_VERSION = "2"')
-        self.assertEqual(CFG["version"], "2")
+        self.assertEqual(first.split("#")[0].strip(), 'REVIEW_VERSION = "3"')
+        self.assertEqual(CFG["version"], "3")
+
+    def test_pinned_wins_over_sensitive_overlap(self):
+        """수정 2회차 지적 7: 고정 🔴과 민감이 겹치면(.github/workflows/deploy.yml) 고정 100."""
+        for files in ({".github/workflows/deploy.yml": "x\n"}, {".github/workflows/deploy.yml": "x\n", "src/auth/a.py": "y\n"}):
+            with self.subTest(files=list(files)):
+                res = self.score(files)
+                self.assertEqual((res["score"], res["grade"], res["kind"]), (100, "red", "pinned"))
 
     # ---- 수정 1회차(PR #40 검증 지적) ----
     def test_pinned_rename_and_delete(self):
@@ -289,14 +296,21 @@ class ClassifyTest(unittest.TestCase):
         "requirements.txt": "config", "requirements-dev.txt": "config", "api/requirements/base.txt": "config",
         "package.json": "config", "web/package-lock.json": "config", "pnpm-lock.yaml": "config", "yarn.lock": "config",
         "pyproject.toml": "config",
+        # 수정 2회차 지적 6: 빌드·의존성 파일은 설정 (.txt라도 CMakeLists.txt는 문서가 아님)
+        "CMakeLists.txt": "config", "app/src/main/cpp/CMakeLists.txt": "config", "pom.xml": "config", "api/pom.xml": "config",
+        "gradle/libs.versions.toml": "config", "go.mod": "config", "Cargo.toml": "config", "crates/x/Cargo.toml": "config",
         # 문서는 실행되지 않는 확장자만 — docs/ 아래 실행 파일·.mdx는 일반 코드
         "docs/build.js": "code", "docs/gen.py": "code", "docs/run.sh": "code", "docs/x.ts": "code", "docs/page.mdx": "code",
         "knowledge-base/tool.py": "code", "docs/guide.md": "docs", "notes.txt": "docs", "img/a.png": "docs",
         # 테스트 경로 경계 — Latest.kt·Contest.java는 테스트가 아님
         "app/src/main/java/a/Latest.kt": "code", "src/Contest.java": "code", "src/attest_x.py": "code", "contest/a.py": "code",
-        "app/src/main/java/a/LatestTest.kt": "docs", "src/FooTests.java": "docs", "src/TestFoo.java": "docs",
+        "app/src/main/java/a/LatestTest.kt": "docs", "src/FooTests.java": "docs", "src/FooTest.java": "docs",
         "web/a.test.ts": "docs", "web/a.spec.tsx": "docs", "pkg/a_test.go": "docs", "tests/helpers.py": "docs",
-        "src/test_utils.py": "docs", "app/src/test/java/a/Util.kt": "docs", "web/__tests__/a.js": "docs",
+        "src/test_utils.py": "docs", "app/src/test/java/a/Util.kt": "docs", "__tests__/a.js": "docs",
+        "test/fixtures.js": "docs", "app/src/androidTest/java/a/Ui.kt": "docs", "pkg/tests/test_a.py": "docs",
+        # 수정 2회차 지적 3: 테스트는 테스트 소스 루트와 파일 이름 형태만 — 운영 코드 속 test/ 폴더는 일반 코드
+        "src/main/java/a/test/DebugController.java": "code", "pages/api/test/dump.ts": "code", "lib/test/helper.js": "code",
+        "pkg/tests/helpers.py": "code", "web/__tests__/a.js": "code", "src/TestFoo.java": "code",
         # config/ 아래라도 민감 단어가 들면 민감(설정보다 먼저)
         "config/SecurityConfig.kt": "sensitive", "src/main/java/a/config/SecurityConfig.java": "sensitive",
         "config/site.ts": "config", "src/main/resources/application.yml": "config",

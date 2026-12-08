@@ -1,6 +1,6 @@
 {
   "_설명": "리뷰 위험 점수의 공통 기본값(am/review.py가 가드 위치 레포의 origin/main에서 읽는다). 판정 순서는 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 패턴은 소문자로 바꾼 경로(슬래시 구분)에 대한 정규식이다 — test_paths만 대소문자를 그대로 본다(LatestTest.kt와 Latest.kt를 가르려고). docs_paths는 실행되지 않는 확장자만 둔다. 대상 레포의 .github/review-risk.json(origin/main에서 읽음)은 pinned_paths·sensitive_paths·config_paths를 더할 수만 있고 배점은 바꾸지 못한다. 고정 🔴(pinned_paths)는 보정으로 바꾸지 않는다.",
-  "version": "2",
+  "version": "3",
   "observation_count": 10,
   "pinned_paths": [
     "(^|/)review\\.md$",
@@ -23,15 +23,17 @@
     "(^|/)application[^/]*\\.(ya?ml|properties)$", "(^|/)build\\.gradle(\\.kts)?$", "(^|/)gradle\\.properties$",
     "(^|/)eas\\.json$", "(^|/)app\\.json$", "(^|/)_redirects$", "(^|/)config/",
     "(^|/)requirements[^/]*\\.txt$", "(^|/)requirements/[^/]*\\.txt$","(^|/)package\\.json$", "(^|/)package-lock\\.json$", "(^|/)pnpm-lock\\.yaml$",
-    "(^|/)yarn\\.lock$", "(^|/)pyproject\\.toml$"
+    "(^|/)yarn\\.lock$", "(^|/)pyproject\\.toml$",
+    "(^|/)cmakelists\\.txt$", "(^|/)pom\\.xml$", "(^|/)libs\\.versions\\.toml$", "(^|/)go\\.mod$", "(^|/)cargo\\.toml$"
   ],
   "docs_paths": [
     "\\.(md|txt|rst|adoc)$",
     "\\.(png|jpe?g|gif|svg|webp|ico|mp4|mov)$"
   ],
   "test_paths": [
-    "(^|/)[Tt]ests?/", "(^|/)__tests__/", "(^|/)src/test/", "(^|/)test_[^/]*\\.[A-Za-z]+$", "_test\\.[a-z]+$",
-    "\\.(test|spec)\\.[a-z]+$", "(^|/)[A-Za-z0-9_]*[a-z0-9]Tests?\\.(java|kt|kts)$", "(^|/)Test[A-Z][A-Za-z0-9_]*\\.(java|kt)$"
+    "(^|/)src/(test|androidTest)/", "^(tests|test|__tests__)/",
+    "(^|/)[A-Za-z0-9_]*Test\\.(kt|java)$", "(^|/)[^/]*Tests\\.[A-Za-z]+$", "(^|/)[^/]+_test\\.[A-Za-z]+$",
+    "(^|/)test_[^/]*\\.py$", "(^|/)[^/]+\\.(test|spec)\\.[A-Za-z]+$"
   ],
   "points": {
     "pinned": 100,

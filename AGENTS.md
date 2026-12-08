@@ -74,7 +74,9 @@ UI·UX·화면 구성·사용자 흐름·인터랙션·애니메이션·모션 �
 4. **사용자 리뷰**: 승인 필요 작업과 중요한 변경만.
 
 - **위험 판정**(T19 1단계, 2026-12-09): 검증이 통과하고 PR을 올려 PR 번호가 기록되면 `am review score <slug> <id>` — 최신 origin/main과 GitHub에 올라간 작업 브랜치(`origin/<브랜치>`)를 비교해 점수(🟢·🟠·🔴)를 `review_verdict`(PR 번호·head 커밋 포함)로 남긴다. PR의 head 브랜치·head 커밋·대상(main)이 맞지 않거나 올리지 않은 커밋이 있으면 판정하지 않는다. 점수는 `am/review.py`만 계산하고 넣는 인수는 없다. 병합 직전에 커밋이 더 생겼으면 다시 매긴다(판정 뒤 head가 바뀌면 자동 병합 안 됨).
-  - 자동 병합은 판정이 출력하는 `gh pr merge <번호> --match-head-commit <판정 head>` 형태로만 한다(API는 본문 `sha`). 커밋을 고정하지 않은 병합 명령은 사람이 본다.
+  - 자동 병합은 판정이 출력하는 `gh pr merge <번호> -R <owner/repo> --match-head-commit <판정 head>` 형태로만 한다(API는 본문 `sha`). 셸이 실제로 실행하는 인수(`#` 뒤 주석 제외)가 정확히 이 형태(위치 인수 PR 하나, 고정 커밋 하나, 그 밖은 `--squash`·`--merge`·`--rebase`·`--delete-branch`·`--subject`·`--body`·`--body-file`만)일 때만 자동이고, `--admin`·`--auto` 등 그 밖의 모든 형태는 사람이 본다.
+  - 검증 기록(`am task verify`)은 그때의 판정 head(없으면 작업 브랜치의 origin head)를 남긴다. 판정 head = 검증 head = 병합 명령 head일 때만 자동 — 검증 뒤 커밋이 올라오면 다시 매겨 🟢여도 다시 검증하거나 사람.
+  - main을 바꾸는 다른 경로(`git push … x:main`·main에서 그냥 push·`--all`, `gh api graphql`의 `mergePullRequest`나 본문을 볼 수 없는 요청, `repos/<o>/<r>/merges`, `git/refs/heads/main` 변경)도 main 병합이며, 판정 head 고정을 확인할 수 없어 항상 사람이 본다.
   - 판정 순서: 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 에이전트 규칙 파일(`AGENTS.md`·`CLAUDE.md`·`.claude/`·`.codex/`)은 모든 레포에서 민감, 의존성 목록은 설정, 문서는 실행되지 않는 확장자만.
   - 고정 🔴: `REVIEW.md`·`.github/workflows/`·`CODEOWNERS`·점수 코드(`am/review.py`)·점수 설정(`config/review.json`, `.github/review-risk.json`)·`am/guard.py`. 그 밖의 배점·민감 경로는 `config/review.json`(가드 위치 레포의 origin/main에서 읽음), 레포별 추가는 그 레포 main의 `.github/review-risk.json`(고정 🔴·민감·설정 경로 더하기만).
   - 사용자가 문제 삼은 PR은 `am review flag <slug> --ref PR#n --note "..."`, 판정 기록 표는 `am review log`, 배점 보정은 `am review calibrate`.

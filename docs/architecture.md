@@ -66,6 +66,7 @@ taeng-agent-manager/            ← Orca에서 여는 매니저 레포
   `{version, score, grade(green|orange|red), alt_grade, reasons[[점수, 이유]], pinned, kind(pinned|sensitive|config|code|code-small-tested|docs), base_sha, head_sha, pr, files, lines, at, source:"risk-only"}`.
   비교는 `git fetch origin main <브랜치>` 뒤 `origin/main...origin/<브랜치>`(로컬 브랜치가 GitHub와 다르면 오류). 작업에 PR 번호가 있으면 `gh pr view`로 PR의 head 브랜치·head 커밋·base(main)를 확인하고, 다르면 판정을 남기지 않는다.
   판정 순서는 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 레포 설정(`.github/review-risk.json`)은 origin/main에서만 읽고 고정 🔴·민감·설정 경로를 더하기만 한다. 점수를 넣는 인수는 없다.
+  테스트로 보는 것은 테스트 소스 루트(`src/test/`·`src/androidTest/`, 레포 루트의 `tests/`·`test/`·`__tests__/`)와 파일 이름 형태(`*Test.kt|java`, `*Tests.*`, `*_test.*`, `test_*.py`, `*.test.*`, `*.spec.*`)뿐 — 운영 코드 속 `test/` 폴더는 일반 코드.
   공통 기본값·배점(`config/review.json`)은 가드 위치 레포(`~/.config/agent-manager/home`)의 origin/main, 없으면 HEAD에서 읽는다(작업 트리 파일은 커밋된 적이 없을 때만).
   `review_flags[{note, at}]`: 사용자가 문제 삼은 PR(`am review flag`).
 - 자동 병합: `merge_auto_ok(p, ref, root, head, merge)` 하나로 판단한다(`allow_gate`·`done` 검사·가드의 `gh pr merge`/`pulls/<n>/merge`·`am approve`의 auto 판정).

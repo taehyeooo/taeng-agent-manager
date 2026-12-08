@@ -461,7 +461,12 @@ class ReviewCliTest(unittest.TestCase):
         code, out = self.am("review", "score", "app", "T1")
         self.assertEqual(code, 0, out)
         self.assertIn("green", out)
-        self.assertIn(f"gh pr merge 5 --match-head-commit {self.pr_info['headRefOid']}", out)
+        # 수정 2회차 지적 8: 출력하는 병합 명령에 대상 레포(-R)도 — 가드가 자동으로 인정하는 형태 그대로
+        printed = f"gh pr merge 5 -R me/app --match-head-commit {self.pr_info['headRefOid']}"
+        self.assertIn(printed, out)
+        from am import guard as G
+        f = [x for x in G._analyze_gh(printed.split()[1:], printed, self.repo) if x.get("gate") == "merge_main"][0]
+        self.assertEqual((f["match_head"], f.get("repo"), f.get("ref")), (self.pr_info["headRefOid"], "me/app", "PR#5"))
         v = S.load("app", self.root)["tasks"][0]["review_verdict"]
         self.assertEqual((v["grade"], v["score"], v["kind"], v["source"], v["pr"]), ("green", 5, "docs", "risk-only", "PR#5"))
         self.assertEqual(v["head_sha"], _git(self.repo, "rev-parse", "feat/a"))
