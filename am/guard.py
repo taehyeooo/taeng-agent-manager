@@ -2559,7 +2559,8 @@ def analyze(seg, cwd, root, depth=0, script_stdin=False, trusted=False, patch_bo
         ok, reason = False, "자동 허용 목록 밖 스크립트 실행기"
         if module == "am" and "approve" in margs:
             gate = _approve_gate(margs)
-            out.append(_finding("approve", seg, reason="승인 기록은 사용자만", gate=gate))
+            slug, ref = _approve_target(margs)
+            out.append(_finding("approve", seg, reason="승인 기록은 사용자만", gate=gate, slug=slug, ref=ref, cwd=str(cwd)))
             # without a gate the approve finding already stops it; an auto_gates approve may run, so only our own am
             ok = gate is None or (python and _own_am(cwd))
             reason = _am_refusal(cwd) if python and not ok else AM_NOT_OWN
@@ -2751,6 +2752,38 @@ def _approve_gate(margs):
             pos.append(a)
         i += 1
     return pos[1] if len(pos) == 2 and pos[1] in S.GATES else None
+
+
+def _approve_target(margs):
+    """`am approve … <slug> <gate> --ref R` → (slug, ref). 인수는 소문자로 들어온다 — PR 번호는 PR#n으로 되돌린다."""
+    pos, ref, i = [], None, 1
+    while i < len(margs):
+        a = margs[i]
+        if a in ("--ref", "--note") and i + 1 < len(margs):
+            ref = margs[i + 1] if a == "--ref" else ref
+            i += 2
+            continue
+        if a.startswith("--ref="):
+            ref = a.split("=", 1)[1]
+        elif not a.startswith("-"):
+            pos.append(a)
+        i += 1
+    num = S._pr_number(ref)
+    return (pos[0] if pos else None), (S.pr_ref(num) if num else ref)
+
+
+def _approve_runs_unasked(f, auto):
+    """auto_gates 항목의 am approve는 확인 없이 기록된다 — 단 merge_main은 그 PR이 자동 병합 조건(merge_auto_ok)일 때만.
+    🟢가 아닌 PR의 병합 승인은 사람이 확인하고, 그 기록은 auto가 아닌 진짜 승인으로 남는다(cmd_approve)."""
+    if f.get("gate") not in auto:
+        return False
+    if f["gate"] != "merge_main":
+        return True
+    try:
+        p = S.load(f.get("slug") or "", f.get("cwd"))
+    except (S.StateError, OSError, ValueError):
+        return False
+    return S.merge_auto_ok(p, f.get("ref"), f.get("cwd"))
 
 
 def _own_am(cwd):
@@ -4138,7 +4171,7 @@ def _decide(payload, agent="claude", root=None):
 
     # auto_gates (레포 밖 ~/.config/agent-manager/guard.json, 사용자만 고침): 이 승인 항목은 묻지 않고 진행하고 기록만 남긴다
     auto, _warnings = S.auto_gates(root)
-    if any(f["kind"] == "approve" and f.get("gate") not in auto for f in findings):
+    if any(f["kind"] == "approve" and not _approve_runs_unasked(f, auto) for f in findings):
         msg = "[am guard] 승인 기록은 사용자가 직접 확인해야 합니다. 사용자가 이 대화에서 명시적으로 승인한 게 맞을 때만 허용하세요."
         if agent == "codex":
             return "deny", msg + "\n사용자에게 이 명령을 직접 실행해 달라고 요청하세요: " + (cmd or "")
@@ -4170,7 +4203,9 @@ def _decide(payload, agent="claude", root=None):
         f["key"], f["slug"] = key, key[1] if key else None
         (granted if p and S.has_approval(p, f["gate"], f.get("ref")) else missing).append(f)
     # 관리 중인 프로젝트에만 기록할 수 있다 — 관리 대상이 아닌 저장소는 auto_gates여도 지금처럼 사람이 판단
-    automatic = [f for f in missing if f["key"] and f["gate"] in auto]
+    # merge_main(gh pr merge·pulls/<n>/merge·main에 merge)은 merge_auto_ok(그 PR 판정 🟢·head 그대로)일 때만 자동
+    automatic = [f for f in missing if f["key"] and f["gate"] in auto and (
+        f["gate"] != "merge_main" or S.merge_auto_ok(projects[f["key"]], f.get("ref"), homes[f["key"]]))]
     missing = [f for f in missing if f not in automatic]
     if not missing:  # 묻는 작업이 하나라도 섞이면 자동 작업도 실행하지 않으므로 기록하지 않는다
         for f in automatic:

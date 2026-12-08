@@ -73,6 +73,10 @@ UI·UX·화면 구성·사용자 흐름·인터랙션·애니메이션·모션 �
 3. **AGENTS.md·CLAUDE.md 지침**: 검증 에이전트가 reviewflow 4관점(정확성·테스트·보안/시크릿·프로젝트 규칙)과 검증자 재확인. API가 있으면 qaflow `qa-api` 스모크.
 4. **사용자 리뷰**: 승인 필요 작업과 중요한 변경만.
 
+- **위험 판정**(T19 1단계, 2026-12-09): 검증이 통과하고 PR 브랜치가 정해지면 `am review score <slug> <id>` — 최신 origin/main과 비교해 점수(🟢·🟠·🔴)를 `review_verdict`로 남긴다. 점수는 `am/review.py`만 계산하고 넣는 인수는 없다. 병합 직전에 커밋이 더 생겼으면 다시 매긴다(판정 뒤 head가 바뀌면 자동 병합 안 됨).
+  - 고정 🔴: `REVIEW.md`·`.github/workflows/`·`CODEOWNERS`·점수 코드(`am/review.py`)·점수 설정(`config/review.json`, `.github/review-risk.json`)·`am/guard.py`. 그 밖의 배점·민감 경로는 `config/review.json`, 레포별 추가는 그 레포 main의 `.github/review-risk.json`(더하기만).
+  - 사용자가 문제 삼은 PR은 `am review flag <slug> --ref PR#n --note "..."`, 판정 기록 표는 `am review log`, 배점 보정은 `am review calibrate`.
+- **리뷰어 = 구현자 금지**: `am task verify`의 검증자는 다른 모델(쓸 수 없으면 같은 모델의 다른 세션 `<모델>:ctx_<dispatch>`, 구현 dispatch와 달라야). 매니저 세션은 리뷰어가 될 수 없다(`claude:manager` 거부).
 - 결과 기록: `am task verify <slug> <id> --by <검증자> --tests pass|fail --review pass|fail --security pass|fail --summary "..." --files <파일...>`
   — 셋 다 pass가 아니면 `review`·`done`으로 못 간다. `done`은 그 PR의 `merge_main` 승인도 있어야 한다(CLI가 막음).
 - 실패 → 같은 워커에 `orca orchestration send`로 고치게 한다(`dispatched` 유지). 2번 실패하면 다른 에이전트로.
@@ -84,6 +88,7 @@ UI·UX·화면 구성·사용자 흐름·인터랙션·애니메이션·모션 �
 | **자동 진행** | 코드 읽기·분석, 승인된 작업 범위 안 코드 수정, 격리된 워크트리에서 개발, 테스트·린트·빌드, 코드 리뷰·오류 수정, 로컬 커밋 |
 | **사용자 승인** (gate) | `repo_create` 레포 생성·공개 설정 · `push` 원격 push · `merge_main` main 병합 · `deploy` 배포 · `destructive_delete` 파괴적 삭제 · `db_change` 운영 DB 변경 · `credentials` 인증정보 접근 · `system_permission` 시스템 권한·전역 설치 · `paid_service` 유료 서비스 · `architecture_policy` 주요 아키텍처·서비스 정책 변경(ADR) · `spec` 요구사항 확정 |
 | **자동 승인** (`auto_gates`, 선택) | 사용자가 레포 밖 `~/.config/agent-manager/guard.json`의 `"auto_gates"`에 적은 gate는 묻지 않고 진행하고, `project.json`에 자동 승인(`auto: true`, note "auto_gates 사용자 설정")과 "자동 승인 실행: <gate>(<ref>)" 이벤트를 남긴다. 파일·키가 없거나 빈 목록이면 전부 묻는다(기본). 알 수 없는 이름은 무시하고 경고(`am status <slug>`에 표시, 적용 중인 목록도 함께). 목록에서 빼면 자동 기록 승인은 더 이상 승인으로 치지 않는다 |
+| **병합 등급** (T19, 2026-12-09) | `merge_main`이 `auto_gates`에 있어도 그 PR의 위험 판정으로 나눈다: 🟢 자동 병합 · 🟠 관찰 기간 동안 묻기(사용자가 `merge_auto`에 `"orange"`를 넣으면 자동) · 🔴·판정 없음·판정 뒤 커밋이 바뀜은 항상 사용자. `merge_main`이 `auto_gates`에 없으면 🟢도 묻는다. 🟢가 아닌 PR의 `am approve <slug> merge_main --ref PR#n`은 사람 확인(Claude 확인 창, 작업자 차단+안내, Codex 차단)을 거치고 auto가 아닌 진짜 승인으로 남는다. 판단은 `merge_auto_ok` 하나 |
 | **금지** (승인으로도 불가) | 승인 우회 옵션(`--dangerously-skip-permissions`, `--dangerously-bypass-approvals-and-sandbox`, `--yolo`, `--no-verify`, main 강제 push), 인증정보 노출(`gh auth token`, 비밀값 출력), 관련 없는 프로젝트 무단 수정, 상태 파일 직접 수정, 검증 단계 의도적 생략 — `auto_gates`와 상관없이 금지 |
 
 **사용자 전용 가드 설정 — `~/.config/agent-manager/guard.json`** (레포 밖, 가드 home 파일과 같은 폴더, 기기마다 사용자가 직접 만든다).
@@ -92,6 +97,7 @@ UI·UX·화면 구성·사용자 흐름·인터랙션·애니메이션·모션 �
 {"auto_gates": ["push", "merge_main", "destructive_delete", "db_change", "credentials", "system_permission", "architecture_policy", "repo_create", "spec"]}
 ```
 - `opaque` 키도 여기에 둔다(`{"opaque": "allow", "auto_gates": [...]}`). 이 파일에 `opaque`가 없으면 레포 안 `config/guard.json`의 `opaque`를 하위 호환으로 읽는다.
+- `merge_auto` 키(T19): 묻지 않고 병합할 위험 신호 목록. 없으면 `["green"]`. 관찰 기간(판정 뒤 병합된 코드 PR 10건, `am status`에 표시)이 끝나면 매니저가 `am review log`로 보고하고 🟠 추가를 제안한다 — 넣는 것은 사용자(`{"merge_auto": ["green", "orange"]}`). `"red"`는 넣어도 무시. 레포 안 `config/guard.json`의 `merge_auto`는 읽지 않는다(`auto_gates`와 같은 이유).
 - **레포 안 `config/guard.json`의 `auto_gates`는 무시**하고 `am status`에 경고한다.
   - 왜 레포 밖인가: 레포 안 파일은 `git reset`·`checkout`·`restore` 경로 지정·`stash pop`·`merge`/`rebase --abort`·연결된 작업 폴더 등 끝없는 git 간접 경로로 되돌릴 수 있어 하나씩 막을 수 없다. 레포 밖 파일은 git이 건드리지 못한다.
   - 기기마다 따로라서 새 기기에서는 사용자가 다시 만든다(그 기기에서는 만들기 전까지 전부 묻기 — 안전한 기본값).
@@ -116,7 +122,7 @@ UI·UX·화면 구성·사용자 흐름·인터랙션·애니메이션·모션 �
 - Bash 검증 줄의 모든 단계가 읽기 전용이면 작업 트리 밖의 reviewflow 결과도 확인 없이 읽고 `guard-allowed.log`에 기록한다. 같은 줄에서 대입한 경로 변수, `sed -n`과 `awk`의 단순 필터·집계, 끝의 `docker info >/dev/null 2>&1 && echo docker=yes`만 알아보며 동적 파일명의 실제 값과 복잡한 식은 확인할 수 없다.
 - `run=$(bash …/review.sh collect 1)`은 실행 후에야 결과 경로를 알 수 있어 뒤의 파일 읽기까지 한 번에 허용하지 않는다. collect를 먼저 실행하고 출력된 경로로 읽는다. Orca 작업 목록을 확인할 수 없으면 일반 Claude 확인 창을 사용한다.
 - 디자인 검색은 지정한 Python 소스의 해시와 형제 항목 이름을 검사한다. `__pycache__`와 `tests` 디렉터리 내부의 파일은 검사 범위에 포함하지 않는다.
-- `am task set --status done`의 `merge_main` 요구와 단계 전환의 `spec`·`repo_create` 요구도 목록에 있으면 자동 기록 승인으로 충족된다. `am require <slug> <gate>`도 목록에 있으면 통과(종료 코드 0, 기록은 안 남김).
+- `am task set --status done`의 `merge_main` 요구와 단계 전환의 `spec`·`repo_create` 요구도 목록에 있으면 자동 기록 승인으로 충족된다(`merge_main`은 `merge_auto_ok`일 때만 — 위 '병합 등급'). 판정 뒤 head 비교는 이 기기의 로컬 브랜치와 원격 추적 브랜치만 본다(다른 곳에서 올리고 fetch하지 않은 커밋은 모른다). 대상 PR을 알 수 없는 병합(`gh pr merge` 번호 없음, 로컬 `git merge`로 main에 합치기)은 판정을 찾을 수 없어 항상 묻는다. `am require <slug> <gate>`도 목록에 있으면 통과(종료 코드 0, 기록은 안 남김).
 - **예외 — 승인 기록을 되돌릴 수 있는 git 명령**: 상태 파일(`projects/*/project.json`·`.am/`)을 담은 작업 트리(이 매니저 레포)를 통째로 되돌리는 git 명령(`reset --hard`·`reset --merge/--keep`·`clean -f`·`stash`·`checkout -f`·`switch --discard-changes`·`checkout -- .`)은 `destructive_delete`가 목록에 있어도, 예전 승인 기록이 있어도 매번 사람이 본다(Claude 확인 창, Codex 차단). 서비스 레포에서는 그대로 자동. 사용자 설정 보호는 이 분기에 기대지 않는다(레포 밖이라).
 
 ### 실행 시점 강제 — `am guard`

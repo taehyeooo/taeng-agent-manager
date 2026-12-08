@@ -61,7 +61,86 @@ def cmd_status(a):
         print("묻지 않고 진행(auto_gates): " + ", ".join(g for g in S.GATES if g in auto))
     for w in warnings:
         print(f"⚠ {w}")
+    if "merge_main" in auto:
+        levels, mw = S.merge_auto_levels()
+        print("묻지 않고 병합(merge_auto): " + ", ".join(g for g in ("green", "orange") if g in levels))
+        for w in mw:
+            print(f"⚠ {w}")
+    print(observation_line(a.root))
     print("다음:", S.next_action(p).replace("<slug>", p["slug"]))
+
+
+def observation_line(root=None):
+    n, target = S.observation(root)
+    if n >= target:
+        return f"관찰 기간 끝({n}/{target}) — am review log로 보고, 🟠 자동 병합 여부 제안"
+    return f"관찰 기간 {n}/{target} (판정 뒤 병합된 코드 PR, 모든 프로젝트 합산)"
+
+
+# ---- am review: 위험 점수 계산·기록, 판정 기록 보기, 문제 제기, 보정 ----
+
+def cmd_review_score(a):
+    from . import review as R
+    p = _p(a)
+    t = next((t for t in p["tasks"] if t["id"] == a.id), None)
+    if not t:
+        raise S.StateError(f"작업이 없습니다: {a.id}")
+    if not t.get("branch"):
+        raise S.StateError(f"{a.id}: 작업 브랜치가 기록되지 않았습니다 — am task set {p['slug']} {a.id} --branch <브랜치>")
+    repo = S.local_path(p, a.root)
+    if not repo:
+        raise S.StateError(f"{p['slug']}: 이 기기에 로컬 레포가 없습니다 — am set --local-path 또는 am restore")
+    res = R.score(repo, t["branch"], a.root, repo_name=p.get("repo") or p["slug"])
+    S.record_verdict(p, a.id, R.verdict_record(res))
+    S.save(p, a.root)
+    print(f"위험 판정 {a.id}: {R.MARK[res['grade']]} {res['grade']} {res['score']}점 ({res['kind']}) — head {res['head_sha'][:8]}")
+    for pts, why in res["reasons"]:
+        print(f"  {'+' + str(pts) if pts else '  '} {why}")
+
+
+def cmd_review_log(a):
+    from . import review as R
+    ps = [S.load(a.slug, a.root)] if a.slug else S.all_projects(a.root)
+    print("| 프로젝트 | 작업 | PR | 신호 | 점수 | 종류 | 병합 | 문제 제기 |")
+    print("|---|---|---|---|---|---|---|---|")
+    rows = 0
+    for p in ps:
+        for t in p.get("tasks", []):
+            v = t.get("review_verdict")
+            if not v:
+                continue
+            rows += 1
+            flags = "; ".join(f["note"] for f in t.get("review_flags", [])) or "-"
+            merged = (t.get("merged_at") or "")[:16] if t.get("status") == "done" else "아니오"
+            pr = S.pr_ref(t["pr"]) if t.get("pr") else "-"
+            print(f"| {p['slug']} | {t['id']} | {pr} | {R.MARK.get(v['grade'], '?')} | {v['score']} | {v['kind']} | {merged or '예'} | {flags} |")
+    if not rows:
+        print("| (판정 기록 없음) | | | | | | | |")
+    print(observation_line(a.root))
+
+
+def cmd_review_flag(a):
+    p = _p(a)
+    t = S.flag_review(p, a.ref, a.note)
+    S.save(p, a.root)
+    print(f"문제 제기 기록: {t['id']} ({S.pr_ref(t['pr'])})")
+
+
+def cmd_review_calibrate(a):
+    from . import review as R
+    if bool(a.slug) == bool(a.path):
+        raise S.StateError("프로젝트 이름 또는 --path <레포 경로> 중 하나만 주세요")
+    name = a.name
+    if a.slug:
+        p = _p(a)
+        repo = S.local_path(p, a.root)
+        if not repo:
+            raise S.StateError(f"{p['slug']}: 이 기기에 로컬 레포가 없습니다")
+        name = name or p.get("repo") or p["slug"]
+    else:
+        repo = a.path
+    settings = {"sensitive_paths": a.sensitive or [], "config_paths": a.config or []}
+    print(R.calibrate_tables(R.calibrate(repo, a.last, a.root, repo_name=name, settings=settings)))
 
 
 def cmd_phase(a):
@@ -78,7 +157,8 @@ def cmd_approve(a):
         print("경고: " + w, file=sys.stderr)
     # auto_gates에 있는 항목은 가드가 확인 창 없이 이 명령을 통과시킨다 — 사용자 확인 없는 기록이므로 auto로 남겨
     # 사용자가 설정에서 빼면 더 이상 승인으로 치지 않는다
-    is_auto = a.gate in auto
+    # merge_main은 그 PR이 자동 병합 조건(merge_auto_ok: 판정 🟢 등)일 때만 — 아니면 가드가 사람 확인을 거쳤으므로 진짜 승인
+    is_auto = a.gate in auto and (a.gate != "merge_main" or S.merge_auto_ok(p, a.ref, a.root))
     note = f"{a.note} ({S.AUTO_NOTE})".strip() if is_auto else a.note
     S.approve(p, a.gate, a.ref, note, auto=is_auto)
     S.save(p, a.root)
@@ -91,7 +171,7 @@ def cmd_require(a):
     if S.has_approval(p, a.gate, a.ref):
         print(f"승인 있음: {a.gate}")
         return
-    if a.gate in S.auto_gates(a.root)[0]:  # 확인만 한다 — 자동 승인 기록은 실제 작업이 가드를 지날 때 남는다
+    if a.gate in S.GATES and S.gate_auto_ok(p, a.gate, a.ref, a.root):  # 확인만 한다 — 자동 승인 기록은 실제 작업이 가드를 지날 때 남는다
         print(f"승인 있음: {a.gate} — auto_gates(사용자 설정)")
         return
     print(f"승인 없음: {a.gate}" + (f" ({a.ref})" if a.ref else "") + f" — {S.GATES.get(a.gate, '?')}. 사용자에게 물어보세요.")
@@ -331,6 +411,21 @@ def build_parser():
         s.add_argument(f"--{k}", required=True, choices=["pass", "fail", "skip"])
     s.add_argument("--summary", default=""); s.add_argument("--files", nargs="*")
     s.set_defaults(fn=cmd_task_verify)
+
+    r = sub.add_parser("review", help="리뷰 위험 판정").add_subparsers(dest="rcmd", required=True)
+    s = r.add_parser("score", help="작업 브랜치를 최신 origin/main과 비교해 위험 점수를 계산·기록 (점수를 넣는 인수 없음)")
+    s.add_argument("slug"); s.add_argument("id"); s.set_defaults(fn=cmd_review_score)
+    s = r.add_parser("log", help="판정·병합 여부·문제 제기 표")
+    s.add_argument("--slug"); s.set_defaults(fn=cmd_review_log)
+    s = r.add_parser("flag", help="사용자가 문제 삼은 PR 기록")
+    s.add_argument("slug"); s.add_argument("--ref", required=True); s.add_argument("--note", required=True)
+    s.set_defaults(fn=cmd_review_flag)
+    s = r.add_parser("calibrate", help="main의 최근 병합에 점수를 다시 매겨 보정 표 (읽기만)")
+    s.add_argument("slug", nargs="?"); s.add_argument("--path"); s.add_argument("--last", type=int, default=40)
+    s.add_argument("--name", help="레포 이름 (레포별 기본값을 찾을 때)")
+    s.add_argument("--sensitive", action="append", help="보정용 추가 민감 경로 정규식 (여러 번)")
+    s.add_argument("--config", action="append", help="보정용 추가 설정 경로 정규식 (여러 번)")
+    s.set_defaults(fn=cmd_review_calibrate)
 
     s = sub.add_parser("request", help="승인 요청 기록 (명령·영향 범위·위험)")
     s.add_argument("slug"); s.add_argument("gate", choices=list(S.GATES)); s.add_argument("--ref")

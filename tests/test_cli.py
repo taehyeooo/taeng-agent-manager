@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -364,6 +365,105 @@ class HookCommandTest(unittest.TestCase):
             with self.subTest(tool='Write'):
                 self.assertEqual(run(mgr, 'python -m am setup', tool='Write').returncode, 2)
             self.assertFalse(ran.exists(), '위조 가드가 실행됨')
+
+
+def _git(cwd, *args):
+    return subprocess.run(["git", "-C", str(cwd), "-c", "user.email=t@t", "-c", "user.name=t", *args],
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
+class ReviewCliTest(unittest.TestCase):
+    """T19: am review score·log·flag·calibrate와 am status의 관찰 기간."""
+    am = CliTest.am
+    tearDown = CliTest.tearDown
+
+    def setUp(self):
+        CliTest.setUp(self)
+        base = Path(self.root)
+        self.origin, self.repo = base / "origin.git", base / "repo"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.origin)], check=True, capture_output=True)
+        subprocess.run(["git", "clone", "-q", str(self.origin), str(self.repo)], check=True, capture_output=True)
+        _git(self.repo, "checkout", "-q", "-b", "main")
+        (self.repo / "README.md").write_text("hi\n", encoding="utf-8")
+        _git(self.repo, "add", "-A")
+        _git(self.repo, "commit", "-q", "-m", "init")
+        _git(self.repo, "push", "-q", "-u", "origin", "main")
+        _git(self.repo, "checkout", "-q", "-b", "feat/a")
+        (self.repo / "docs").mkdir()
+        (self.repo / "docs" / "a.md").write_text("doc\n", encoding="utf-8")
+        _git(self.repo, "add", "-A")
+        _git(self.repo, "commit", "-q", "-m", "docs")
+        _git(self.repo, "checkout", "-q", "main")
+        self.am("new", "app", "--idea", "x")
+        self.am("set", "app", "--repo", "me/app", "--local-path", str(self.repo))
+        self.am("task", "add", "app", "문서", "--agent", "codex")
+
+    def test_score_records_verdict_and_has_no_score_argument(self):
+        code, out = self.am("review", "score", "app", "T1")
+        self.assertEqual(code, 2, out)  # 브랜치가 없으면 오류
+        self.assertIn("브랜치", out)
+        self.am("task", "set", "app", "T1", "--branch", "feat/a", "--pr", "5")
+        code, out = self.am("review", "score", "app", "T1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("green", out)
+        v = S.load("app", self.root)["tasks"][0]["review_verdict"]
+        self.assertEqual((v["grade"], v["score"], v["kind"], v["source"]), ("green", 5, "docs", "risk-only"))
+        self.assertEqual(v["head_sha"], _git(self.repo, "rev-parse", "feat/a"))
+        self.assertEqual(v["base_sha"], _git(self.repo, "rev-parse", "origin/main"))
+        self.assertTrue(v["at"])
+        for extra in (["--score", "0"], ["--grade", "green"], ["0"]):
+            with self.subTest(extra=extra):
+                self.assertEqual(self.am("review", "score", "app", "T1", *extra)[0], 2)
+        options = {o for a in cli.build_parser()._subparsers._group_actions[0].choices["review"]
+                   ._subparsers._group_actions[0].choices["score"]._actions for o in a.option_strings}
+        self.assertEqual(options, {"-h", "--help"})
+        self.assertIn("🟢", self.am("report", "app")[1])
+
+    def test_log_flag_calibrate(self):
+        self.am("task", "set", "app", "T1", "--branch", "feat/a", "--pr", "5")
+        self.am("review", "score", "app", "T1")
+        code, out = self.am("review", "flag", "app", "--ref", "PR#5", "--note", "문서인데 설정이 바뀜")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.am("review", "flag", "app", "--ref", "PR#9", "--note", "x")[0], 2)
+        code, out = self.am("review", "log")
+        self.assertEqual(code, 0)
+        for part in ("| app | T1 | PR#5 | 🟢 | 5 | docs | 아니오 | 문서인데 설정이 바뀜 |", "관찰 기간 0/10"):
+            self.assertIn(part, out)
+        self.assertIn("PR#5", self.am("review", "log", "--slug", "app")[1])
+        _git(self.repo, "merge", "-q", "--no-ff", "feat/a", "-m", "Merge pull request #5 from me/feat/a")
+        _git(self.repo, "push", "-q", "origin", "main")
+        for args in (["app"], ["--path", str(self.repo), "--name", "me/app", "--last", "5"]):
+            with self.subTest(args=args):
+                code, out = self.am("review", "calibrate", *args)
+                self.assertEqual(code, 0, out)
+                for part in ("표 1", "표 2", "표 3", "| me/app | 1 | 1 | 0 | 0 | 0% | 0 |"):
+                    self.assertIn(part, out)
+        self.assertEqual(self.am("review", "calibrate")[0], 2)
+        self.assertEqual(self.am("review", "calibrate", "app", "--path", str(self.repo))[0], 2)
+
+    def done_task(self, p, tid, kind, verdict_at, merged_at):
+        p["tasks"].append({"id": tid, "title": tid, "agent": "codex", "kind": "general", "status": "done", "pr": tid,
+                           "merged_at": merged_at, "review_verdict": {"grade": "green", "score": 5, "kind": kind, "at": verdict_at}})
+
+    def test_observation_counts_merged_code_prs_only(self):
+        p = S.load("app", self.root)
+        self.done_task(p, "D1", "docs", "2026-12-09T10:00", "2026-12-09T11:00")  # 문서 PR은 세지 않는다
+        self.done_task(p, "C1", "code", "2026-12-09T10:00", "2026-12-09T11:00")
+        self.done_task(p, "C2", "code-small-tested", "2026-12-09T10:00", "2026-12-09T11:00")
+        self.done_task(p, "C3", "code", "2026-12-09T12:00", "2026-12-09T11:00")  # 병합 뒤에 매긴 판정은 세지 않는다
+        p["tasks"].append({"id": "C4", "title": "C4", "agent": "codex", "kind": "general", "status": "review", "pr": "C4",
+                           "review_verdict": {"grade": "green", "score": 5, "kind": "code", "at": "2026-12-09T10:00"}})
+        S.save(p, self.root)
+        self.assertEqual(S.observation(self.root), (2, 10))
+        self.assertIn("관찰 기간 2/10", self.am("status", "app")[1])
+        S.new_project("other", "other", "x", self.root)  # 모든 프로젝트 합산
+        q = S.load("other", self.root)
+        for i in range(8):
+            self.done_task(q, f"O{i}", "sensitive", "2026-12-09T10:00", "2026-12-09T11:00")
+        S.save(q, self.root)
+        out = self.am("status", "app")[1]
+        self.assertIn("관찰 기간 끝(10/10)", out)
+        self.assertIn("am review log", out)
 
 
 if __name__ == "__main__":

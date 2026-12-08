@@ -100,6 +100,29 @@ class RoutingTest(unittest.TestCase):
             with self.assertRaises(S.StateError):  # done 뒤 승인 없는 PR로 바꾸기
                 S.update_task(self.p, "T1", root=self.root, pr="4")
 
+    def test_done_check_uses_merge_auto_ok(self):
+        """T19: 사람 승인이 없을 때 done 검사는 merge_auto_ok 하나로 자동 병합 여부를 본다(바뀐 뒤의 작업 상태로)."""
+        with self.at(date(2026, 11, 20)):
+            S.add_task(self.p, "x", "codex", root=self.root)
+            S.verify_task(self.p, "T1", "claude", "pass", "pass", "pass", root=self.root)
+            S.update_task(self.p, "T1", root=self.root, status="review", pr="3")
+            seen = []
+            with mock.patch.object(S, "merge_auto_ok", side_effect=lambda p, ref, root=None: seen.append(ref) or False):
+                with self.assertRaises(S.StateError):
+                    S.update_task(self.p, "T1", root=self.root, status="done")
+            self.assertEqual(seen, ["PR#3"])
+            with mock.patch.object(S, "merge_auto_ok", return_value=True):
+                S.update_task(self.p, "T1", root=self.root, status="done")
+            self.assertEqual(self.p["tasks"][0]["status"], "done")
+            self.assertTrue(self.p["tasks"][0]["merged_at"])
+            self.assertTrue(any(a["gate"] == "merge_main" and a.get("auto") for a in self.p["approvals"]))
+            # 사람 승인이 있으면 merge_auto_ok를 보지 않는다
+            S.add_task(self.p, "y", "codex", root=self.root)
+            S.verify_task(self.p, "T2", "claude", "pass", "pass", "pass", root=self.root)
+            S.approve(self.p, "merge_main", "PR#4")
+            with mock.patch.object(S, "merge_auto_ok", side_effect=AssertionError("should not be asked")):
+                S.update_task(self.p, "T2", root=self.root, status="done", pr="4")
+
 
 if __name__ == "__main__":
     unittest.main()

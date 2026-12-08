@@ -4,16 +4,28 @@ from . import state as S
 AUTO_PREFIXES = ("작업 추가", "작업 ", "단계 ", "승인된 작업 실행", "test_cmd=", "repo=")
 
 
+MARK = {"green": "🟢", "orange": "🟠", "red": "🔴"}
+
+
+def verdict_cell(t):
+    v = t.get("review_verdict")
+    if not v:
+        return "-"
+    flags = len(t.get("review_flags") or [])
+    return f"{MARK.get(v.get('grade'), '?')} {v.get('score')}점 {v.get('kind')}" + (f" · 문제 제기 {flags}" if flags else "")
+
+
 def render(p):
     L = [f"# 보고 — {p['name']} ({p['slug']})", f"단계: {p['phase']} · 레포: {p.get('repo') or '-'} · 갱신 {p.get('updated_at', '-')}", ""]
 
-    L += ["## 작업별 결과", "| 작업 | 수행 에이전트 | 상태 | 변경 파일·기능 | 테스트 | 리뷰 | 보안 | 검증자 |", "|---|---|---|---|---|---|---|---|"]
+    L += ["## 작업별 결과", "| 작업 | 수행 에이전트 | 상태 | 변경 파일·기능 | 테스트 | 리뷰 | 보안 | 검증자 | 위험 판정 |",
+          "|---|---|---|---|---|---|---|---|---|"]
     for t in p["tasks"]:
         v = t.get("verification") or {}
         files = ", ".join(t.get("files") or []) or "-"
-        L.append(f"| {t['id']} {t['title']} | {t['agent']} | {t['status']} | {files} | {v.get('tests', '-')} | {v.get('review', '-')} | {v.get('security', '-')} | {v.get('by', '-')} |")
+        L.append(f"| {t['id']} {t['title']} | {t['agent']} | {t['status']} | {files} | {v.get('tests', '-')} | {v.get('review', '-')} | {v.get('security', '-')} | {v.get('by', '-')} | {verdict_cell(t)} |")
     if not p["tasks"]:
-        L.append("| (작업 없음) | | | | | | | |")
+        L.append("| (작업 없음) | | | | | | | | |")
 
     L += ["", "## 실패·미해결"]
     bad = [t for t in p["tasks"] if t["status"] in ("failed", "blocked") or

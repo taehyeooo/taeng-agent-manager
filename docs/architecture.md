@@ -60,6 +60,14 @@ taeng-agent-manager/            ← Orca에서 여는 매니저 레포
 - approvals: `{gate, ref, note, at}` 누적. 다른 세션·다른 에이전트가 "이미 승인됐나"를 대화 기억 없이 안다.
 - tasks: `{id, title, agent, status(todo|dispatched|review|done|failed|blocked), branch, worktree, pr, dispatch, note, files, verification}`.
   `review`·`done`은 `verification`(tests·review·security 모두 pass, 구현 모델과 다른 검증자)이 있어야 하고, `done`은 그 PR의 `merge_main` 승인도 있어야 한다.
+  사람 승인이 없으면 `merge_auto_ok`(아래 판정 🟢 등)일 때만 자동 승인으로 `done`이 된다. `done`으로 바뀔 때 `merged_at`을 남긴다.
+- tasks[].review_verdict (T19 1단계, 2026-12-09): `am review score <slug> <작업id>`가 `am/review.py`로 계산해 남긴 위험 판정
+  `{version, score, grade(green|orange|red), alt_grade, reasons[[점수, 이유]], pinned, kind(pinned|sensitive|config|code|code-small-tested|docs), base_sha, head_sha, files, lines, at, source:"risk-only"}`.
+  비교는 `git fetch origin main` 뒤 `origin/main...<브랜치>`, 레포 설정(`.github/review-risk.json`)은 origin/main에서만 읽는다. 점수를 넣는 인수는 없다. 공통 기본값·배점은 `config/review.json`.
+  `review_flags[{note, at}]`: 사용자가 문제 삼은 PR(`am review flag`).
+- 자동 병합: `merge_auto_ok(p, ref, root)` 하나로 판단한다(`allow_gate`·`done` 검사·가드의 `gh pr merge`/`pulls/<n>/merge`·`am approve`의 auto 판정).
+  `merge_main`이 사용자 `auto_gates`에 있고, 그 PR 작업의 판정이 🟢(사용자 `merge_auto`에 `"orange"`가 있으면 🟠도)이고, 판정 뒤 작업 브랜치 head(로컬·원격 추적)가 그대로일 때만 자동. 🔴·판정 없음·head 바뀜 → 사람. 자동 병합 기록에는 판정 head를 남겨, 병합 뒤 브랜치를 지워도 `done` 검사가 같은 판정임을 안다.
+- 관찰 기간: 판정 뒤 병합된 PR 중 코드가 바뀐 것(kind가 docs가 아님)을 모든 프로젝트 합산으로 센다(`config/review.json`의 `observation_count`, 기본 10). `am status`에 "관찰 기간 n/10", 다 차면 "관찰 기간 끝 — am review log로 보고, 🟠 자동 병합 여부 제안".
 - requests: 가드가 막은 승인 요청 `{gate, ref, cmd, impact, risk}` — 승인이 기록되면 대기 목록에서 빠진다(`am report`).
 - `am status <slug>`의 "다음:" 줄이 이어하기 힌트.
 

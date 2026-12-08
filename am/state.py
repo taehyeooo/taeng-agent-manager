@@ -188,20 +188,130 @@ def auto_gates(root=None):
 
 
 def auto_approve(p, gate, ref=None):
-    """Record that a gated action ran without asking because the user listed the gate in auto_gates."""
-    if not any(a["gate"] == gate and a.get("auto") and a.get("ref") == ref for a in p["approvals"]):
-        p["approvals"].append({"gate": gate, "ref": ref, "note": AUTO_NOTE, "at": now(), "auto": True})
+    """Record that a gated action ran without asking because the user listed the gate in auto_gates.
+    merge_main은 그때의 판정 head 커밋도 남긴다(병합 뒤 브랜치가 지워져도 done 검사가 같은 판정임을 알 수 있게)."""
+    head = None
+    if gate == "merge_main":
+        head = ((task_for_pr(p, ref) or {}).get("review_verdict") or {}).get("head_sha")
+    if not any(a["gate"] == gate and a.get("auto") and a.get("ref") == ref and a.get("head") == head for a in p["approvals"]):
+        rec = {"gate": gate, "ref": ref, "note": AUTO_NOTE, "at": now(), "auto": True}
+        if head:
+            rec["head"] = head
+        p["approvals"].append(rec)
     event(p, f"자동 승인 실행: {gate}" + (f"({ref})" if ref else ""))
 
 
+def gate_auto_ok(p, gate, ref=None, root=None):
+    """묻지 않고 진행해도 되는가 — auto_gates에 있고, merge_main이면 merge_auto_ok까지."""
+    if gate == "merge_main":
+        return merge_auto_ok(p, ref, root)
+    return gate in auto_gates(root)[0]
+
+
 def allow_gate(p, gate, ref=None, root=None):
-    """has_approval, or the gate is in auto_gates (then the automatic approval is recorded)."""
+    """has_approval, or the gate may run without asking (then the automatic approval is recorded)."""
     if has_approval(p, gate, ref):
         return True
-    if gate in auto_gates(root)[0]:
+    if gate_auto_ok(p, gate, ref, root):
         auto_approve(p, gate, ref)
         return True
     return False
+
+
+# ---- 리뷰 위험 판정(review_verdict)과 자동 병합 (T19) ----
+# 사용자 설정 "merge_auto": 묻지 않고 병합할 신호 목록. 기본 ["green"]. "orange"는 사용자가 넣을 때만, "red"는 넣어도 무시.
+# 레포 안 config/guard.json에서는 읽지 않는다(auto_gates와 같은 이유 — git 명령으로 되돌릴 수 있다).
+MERGE_AUTO_DEFAULT = ("green",)
+MERGE_AUTO_ALLOWED = ("green", "orange")
+
+
+def merge_auto_levels():
+    """→ (set of grades that merge without asking, warnings)."""
+    cfg, warnings = _read_config(user_guard_file(), USER_GUARD_LABEL)
+    if cfg is None or "merge_auto" not in cfg:
+        return set(MERGE_AUTO_DEFAULT), warnings
+    names = cfg["merge_auto"]
+    if not isinstance(names, list):
+        return set(MERGE_AUTO_DEFAULT), warnings + [f"{USER_GUARD_LABEL}의 merge_auto는 목록이어야 합니다 — 기본값(green)만"]
+    levels = set()
+    for n in names:
+        if n in MERGE_AUTO_ALLOWED:
+            levels.add(n)
+        else:
+            warnings.append(f"{USER_GUARD_LABEL} merge_auto의 {n!r}는 쓸 수 없어 무시합니다 (가능: {', '.join(MERGE_AUTO_ALLOWED)})")
+    return levels, warnings
+
+
+def _pr_number(ref):
+    m = re.fullmatch(r"(?i)(?:pr)?#?(\d+)", str(ref or "").strip())
+    return m.group(1) if m else None
+
+
+def task_for_pr(p, ref):
+    num = _pr_number(ref)
+    if not num:
+        return None
+    return next((t for t in p.get("tasks", []) if t.get("pr") and _pr_number(t["pr"]) == num), None)
+
+
+def local_path(p, root=None):
+    return load_local(root)["paths"].get(p["slug"])
+
+
+def merge_auto_ok(p, ref, root=None):
+    """그 PR을 사람에게 묻지 않고 main에 합쳐도 되는가 — 자동 병합 판단은 모두 이것 하나로 한다.
+    merge_main이 auto_gates에 없으면 항상 묻기. 있으면 그 PR 작업의 판정(review_verdict)이
+    🟢(또는 사용자 merge_auto에 있는 🟠)이고, 판정한 뒤 작업 브랜치 head가 바뀌지 않았을 때만 자동.
+    🔴·판정 없음·head 바뀜·브랜치를 확인할 수 없음 → 묻기."""
+    from . import review  # review가 state를 쓰므로 여기서 불러온다
+    if "merge_main" not in auto_gates(root)[0]:
+        return False
+    t = task_for_pr(p, ref)
+    v = (t or {}).get("review_verdict")
+    if not v or v.get("version") != review.REVIEW_VERSION or not v.get("head_sha"):
+        return False
+    grade = v.get("grade")
+    if grade == "red" or grade not in merge_auto_levels()[0]:
+        return False
+    heads = review.branch_heads(local_path(p, root), t.get("branch"))
+    if heads:
+        return heads == {v["head_sha"]}
+    # 브랜치가 지워짐(병합 뒤 정리): 병합할 때 이 판정 그대로 자동 진행한 기록이 있어야 한다
+    return any(a["gate"] == "merge_main" and a.get("auto") and _pr_number(a.get("ref")) == _pr_number(ref)
+               and a.get("head") == v["head_sha"] for a in p.get("approvals", []))
+
+
+def record_verdict(p, task_id, verdict):
+    t = next((t for t in p["tasks"] if t["id"] == task_id), None)
+    if not t:
+        raise StateError(f"작업이 없습니다: {task_id}")
+    t["review_verdict"] = verdict
+    event(p, f"작업 {task_id} 위험 판정: {verdict['grade']} {verdict['score']}점 ({verdict['kind']})")
+    return t
+
+
+def flag_review(p, ref, note):
+    t = task_for_pr(p, ref)
+    if not t:
+        raise StateError(f"{ref}에 해당하는 작업이 없습니다 (am task set --pr)")
+    t.setdefault("review_flags", []).append({"note": note, "at": now()})
+    event(p, f"작업 {t['id']} 리뷰 문제 제기: {note}")
+    return t
+
+
+def observation(root=None, target=None):
+    """관찰 기간: 판정이 기록된 뒤 병합된 PR 중 코드가 바뀐 것(kind != docs)의 수, 모든 프로젝트 합산. → (n, target)"""
+    if target is None:
+        from . import review
+        target = review.load_config(root).get("observation_count", 10)
+    n = 0
+    for p in all_projects(root):
+        for t in p.get("tasks", []):
+            v = t.get("review_verdict") or {}
+            if (t.get("status") == "done" and v and v.get("kind") != "docs" and t.get("merged_at")
+                    and v.get("at", "") <= t["merged_at"]):
+                n += 1
+    return n, target
 
 
 def add_request(p, gate, ref=None, cmd="", impact="", risk="", project_scope=""):
@@ -268,8 +378,14 @@ def check_task_invariants(p, t, root=None):
     if st == "done":
         if not t.get("pr"):
             raise StateError(f"{t['id']}: PR 번호가 기록돼야 done으로 갈 수 있습니다 (am task set --pr <번호>)")
-        if not allow_gate(p, "merge_main", pr_ref(t["pr"]), root):
-            raise StateError(f"{t['id']}: {pr_ref(t['pr'])} main 병합 승인이 기록되지 않았습니다")
+        ref = pr_ref(t["pr"])
+        if has_approval(p, "merge_main", ref):
+            return
+        # 자동 병합 판단은 merge_auto_ok 하나로 (판정 🟢 등) — 판정 대상 작업은 바뀐 뒤의 상태(t)로 본다
+        probe = {**p, "tasks": [t if x["id"] == t["id"] else x for x in p["tasks"]]}
+        if not merge_auto_ok(probe, ref, root):
+            raise StateError(f"{t['id']}: {ref} main 병합 승인이 기록되지 않았습니다 (자동 병합 조건도 아님: 위험 판정 🟢·판정 뒤 커밋 그대로)")
+        auto_approve(p, "merge_main", ref)
 
 
 def update_task(p, task_id, root=None, **fields):
@@ -284,6 +400,8 @@ def update_task(p, task_id, root=None, **fields):
     if changed.get("agent") and changed["agent"] != t["agent"] and not routing(root)["available"].get(changed["agent"], True):
         raise StateError(f"{changed['agent']}는 사용 기간이 끝났습니다(config/agents.json) — 다른 에이전트로 배정하세요")
     check_task_invariants(p, {**t, **changed}, root)  # 바뀐 뒤의 상태로 검사 (에이전트·PR을 나중에 바꿔도 빠져나가지 못하게)
+    if changed.get("status") == "done" and t.get("status") != "done":
+        t["merged_at"] = now()  # 관찰 기간 계산용: 판정 시각보다 뒤에 병합됐는지
     t.update(changed)
     event(p, f"작업 {task_id} 변경: " + ", ".join(f"{k}={v}" for k, v in changed.items()))
     return t
@@ -298,6 +416,28 @@ def verified(t):
     return all(v.get(k) == "pass" for k in VERIFY_KEYS)
 
 
+MANAGER_REVIEWERS = ("manager", "매니저")
+
+
+def check_reviewer(t, by, root=None):
+    """리뷰어 ≠ 구현자 (2단계 review.json에서도 쓴다). 다른 모델을 쓸 수 있으면 모델로, 못 쓰면 세션으로 가른다.
+    매니저 세션은 리뷰어가 될 수 없다. 맞지 않으면 StateError."""
+    model, _, session = str(by or "").partition(":")
+    # 교차 검증: 구현한 모델과 다른 모델이 검증한다 (예: codex 구현 → claude:reviewflow, claude 구현 → codex:review)
+    if model not in AGENTS:
+        raise StateError(f"검증자는 {AGENTS} 중 하나로 시작해야 합니다 (예: claude:reviewflow, codex:review)")
+    if session.lower() in MANAGER_REVIEWERS:
+        raise StateError("매니저 세션은 리뷰어가 될 수 없습니다 — 검증 워커에게 맡기세요")
+    # 다른 모델을 쓸 수 없을 때(예: Codex 사용 기간 끝)만 같은 모델의 다른 세션이 검증해도 된다 —
+    # 그때는 검증 세션을 `<모델>:<dispatch id>`로 적고, 구현 dispatch와 달라야 한다
+    other_available = any(ok for a, ok in routing(root)["available"].items() if a != t["agent"])
+    if model == t["agent"]:
+        if other_available:
+            raise StateError(f"검증은 구현한 에이전트({t['agent']})와 다른 에이전트가 해야 합니다 (예: claude:reviewflow, codex:review)")
+        if not re.fullmatch(r"ctx_[0-9a-f]+", session) or session == t.get("dispatch"):
+            raise StateError(f"같은 모델로 검증할 때는 다른 세션이어야 합니다: --by {t['agent']}:<검증 워커 dispatch id> (구현 dispatch {t.get('dispatch')}와 달라야 함)")
+
+
 def verify_task(p, task_id, by, tests, review, security, summary="", files=None, root=None):
     """Record the verification agent's result. Anything other than pass keeps the task out of review/done."""
     t = next((t for t in p["tasks"] if t["id"] == task_id), None)
@@ -307,18 +447,7 @@ def verify_task(p, task_id, by, tests, review, security, summary="", files=None,
     for k, v in vals.items():
         if v not in ("pass", "fail", "skip"):
             raise StateError(f"{k}는 pass|fail|skip")
-    # 교차 검증: 구현한 모델과 다른 모델이 검증한다 (예: codex 구현 → claude:reviewflow, claude 구현 → codex:review)
-    if by.split(":")[0] not in AGENTS:
-        raise StateError(f"검증자는 {AGENTS} 중 하나로 시작해야 합니다 (예: claude:reviewflow, codex:review)")
-    # 다른 모델을 쓸 수 없을 때(예: Codex 사용 기간 끝)만 같은 모델의 다른 세션이 검증해도 된다 —
-    # 그때는 검증 세션을 `<모델>:<dispatch id>`로 적고, 구현 dispatch와 달라야 한다
-    other_available = any(ok for a, ok in routing(root)["available"].items() if a != t["agent"])
-    if by.split(":")[0] == t["agent"]:
-        if other_available:
-            raise StateError(f"검증은 구현한 에이전트({t['agent']})와 다른 에이전트가 해야 합니다 (예: claude:reviewflow, codex:review)")
-        session = by.partition(":")[2]
-        if not re.fullmatch(r"ctx_[0-9a-f]+", session) or session == t.get("dispatch"):
-            raise StateError(f"같은 모델로 검증할 때는 다른 세션이어야 합니다: --by {t['agent']}:<검증 워커 dispatch id> (구현 dispatch {t.get('dispatch')}와 달라야 함)")
+    check_reviewer(t, by, root)
     if t["status"] == "done" and any(v != "pass" for v in vals.values()):
         raise StateError(f"{task_id}는 이미 main에 병합된 작업입니다 — 문제는 새 작업(수정)으로 등록하세요: am task add")
     t["verification"] = {**vals, "by": by, "summary": summary, "at": now()}
