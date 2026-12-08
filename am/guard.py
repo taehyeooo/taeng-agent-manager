@@ -1442,6 +1442,43 @@ def _push(args, seg, where):
     return out
 
 
+SHA_RE = re.compile(r"[0-9a-f]{40}")
+
+
+def _api_merge_sha(args):
+    """gh api … pulls/<n>/merge의 본문 sha(-f/-F/--field/--raw-field sha=…). 하나로 정해지지 않으면 None
+    (--input 본문 파일·sha 여러 개·형식이 다르면 확인할 수 없음 → 사람)."""
+    if any(a == "--input" or a.startswith("--input=") for a in args):
+        return None
+    found, i = [], 0
+    while i < len(args):
+        a, val = args[i], None
+        if a in ("-f", "-F", "--field", "--raw-field") and i + 1 < len(args):
+            val, i = args[i + 1], i + 1
+        elif a.startswith(("--field=", "--raw-field=")):
+            val = a.split("=", 1)[1]
+        elif a.startswith(("-f", "-F")) and len(a) > 2:
+            val = a[2:]
+        if val is not None and val.partition("=")[0] == "sha":
+            found.append(val.partition("=")[2].lower())
+        i += 1
+    return found[0] if len(found) == 1 and SHA_RE.fullmatch(found[0]) else None
+
+
+def _pr_merge_head(rest):
+    """gh pr merge의 --match-head-commit 값(하나·40자리 커밋)만. 없거나 여럿이거나 형식이 다르면 None."""
+    found, i = [], 0
+    while i < len(rest):
+        a = rest[i]
+        if a == "--match-head-commit" and i + 1 < len(rest):
+            found.append(rest[i + 1].lower())
+            i += 1
+        elif a.startswith("--match-head-commit="):
+            found.append(a.split("=", 1)[1].lower())
+        i += 1
+    return found[0] if len(found) == 1 and SHA_RE.fullmatch(found[0]) else None
+
+
 def _gh_api(args, seg, where, repo):
     method = "GET"
     for i, a in enumerate(args):
@@ -1474,7 +1511,9 @@ def _gh_api(args, seg, where, repo):
         return []
     m = re.search(r"pulls/(\d+)/merge", endpoint)
     if m:
-        return [_gated("merge_main", seg, ref=S.pr_ref(m.group(1)), where=where, repo=repo)]
+        f = _gated("merge_main", seg, ref=S.pr_ref(m.group(1)), where=where, repo=repo)
+        f["match_head"] = _api_merge_sha(args)  # 본문 sha가 판정 head와 같을 때만 자동 (확인할 수 없으면 사람)
+        return [f]
     if method == "POST" and re.search(r"(^|/)(user|orgs/[^/]+)/repos/?$", endpoint):
         return [_gated("repo_create", seg, where=where)]
     if method == "DELETE":
@@ -3267,7 +3306,9 @@ def _analyze_gh(args, seg, cwd):
             m = re.match(r"https?://[^/]+/([^/]+/[^/]+)/pull/(\d+)", a)
             if m:
                 repo, num = repo or m.group(1), m.group(2)
-        out.append(_gated("merge_main", seg, ref=S.pr_ref(num) if num else None, repo=repo))
+        f = _gated("merge_main", seg, ref=S.pr_ref(num) if num else None, repo=repo)
+        f["match_head"] = _pr_merge_head(rest)  # 자동 병합은 --match-head-commit <판정 head>일 때만
+        out.append(f)
     elif pos[:1] == ["api"]:
         idx = low.index("api")
         out += _gh_api(rest[idx + 1:], seg, cwd, repo)
@@ -4201,11 +4242,13 @@ def _decide(payload, agent="claude", root=None):
             if owner[0]:
                 key, p = owner  # 예정이 없으면 지금 작업 폴더 프로젝트 기준 그대로 → 차단 + 승인 요청
         f["key"], f["slug"] = key, key[1] if key else None
-        (granted if p and S.has_approval(p, f["gate"], f.get("ref")) else missing).append(f)
+        (granted if p and S.has_approval(p, f["gate"], f.get("ref"), homes.get(key), f.get("match_head")) else missing).append(f)
     # 관리 중인 프로젝트에만 기록할 수 있다 — 관리 대상이 아닌 저장소는 auto_gates여도 지금처럼 사람이 판단
-    # merge_main(gh pr merge·pulls/<n>/merge·main에 merge)은 merge_auto_ok(그 PR 판정 🟢·head 그대로)일 때만 자동
+    # merge_main(gh pr merge·pulls/<n>/merge·main에 merge)은 merge_auto_ok(그 PR 판정 🟢·head 그대로)이고
+    # 명령이 판정 head를 고정할 때(--match-head-commit, API 본문 sha)만 자동
     automatic = [f for f in missing if f["key"] and f["gate"] in auto and (
-        f["gate"] != "merge_main" or S.merge_auto_ok(projects[f["key"]], f.get("ref"), homes[f["key"]]))]
+        f["gate"] != "merge_main" or S.merge_auto_ok(projects[f["key"]], f.get("ref"), homes[f["key"]],
+                                                     head=f.get("match_head"), merge=True))]
     missing = [f for f in missing if f not in automatic]
     if not missing:  # 묻는 작업이 하나라도 섞이면 자동 작업도 실행하지 않으므로 기록하지 않는다
         for f in automatic:

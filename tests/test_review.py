@@ -10,12 +10,36 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from am import review as R, state as S  # noqa: E402
 
-CFG = R.load_config()  # 이 레포의 config/review.json (공통 기본값)
+CONFIG_FILE = Path(__file__).resolve().parent.parent / "config" / "review.json"
+CFG = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))  # 이 작업 폴더의 config/review.json (공통 기본값)
+_HOME = tempfile.TemporaryDirectory()
 
 
 def git(cwd, *args):
     return subprocess.run(["git", "-C", str(cwd), "-c", "user.email=t@t", "-c", "user.name=t", *args],
                           check=True, capture_output=True, text=True).stdout.strip()
+
+
+def make_home(base, text):
+    """가드 위치 레포(임시)에 config/review.json을 커밋한다 → 레포 경로."""
+    home = Path(base)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(home)], check=True, capture_output=True)
+    (home / "config").mkdir(exist_ok=True)
+    (home / "config" / "review.json").write_text(text, encoding="utf-8")
+    git(home, "add", "-A")
+    git(home, "commit", "-q", "-m", "config")
+    return home
+
+
+def setUpModule():
+    # 공통 기본값은 가드 위치 레포의 커밋된 파일에서 읽는다 — 테스트는 이 작업 폴더의 파일을 커밋한 임시 가드 위치를 쓴다
+    home = make_home(Path(_HOME.name) / "home", CONFIG_FILE.read_text(encoding="utf-8"))
+    pointer = Path(_HOME.name) / "pointer"
+    pointer.write_text(str(home), encoding="utf-8")
+    for p in (patch.object(R, "HOME_POINTER", pointer), patch.object(R, "gh_json", return_value=None)):
+        p.start()
+        unittest.addModuleCleanup(p.stop)
+    unittest.addModuleCleanup(_HOME.cleanup)
 
 
 def write(repo, rel, text):
@@ -60,6 +84,7 @@ class RepoCase(unittest.TestCase):
             else:
                 write(self.work, rel, text)
         self.commit(name)
+        git(self.work, "push", "-q", "-f", "origin", name)  # 판정은 GitHub에 올라간 브랜치(origin/<브랜치>) 기준
         git(self.work, "checkout", "-q", "main")
         return name
 
@@ -96,8 +121,9 @@ class ScoreTest(RepoCase):
         mod_sens = self.score({"src/auth/login.py": "changed\n" + lines(20)})
         self.assertEqual((new_sens["score"], new_sens["grade"]), (60, "orange"))
         self.assertEqual((mod_sens["score"], mod_sens["grade"], mod_sens["kind"]), (70, "red", "sensitive"))
-        # 민감 단어가 있어도 테스트·문서는 동작 코드가 아니다
-        self.assertEqual(self.score({"tests/test_auth_token.py": "x\n"})["kind"], "docs")
+        # 판정 순서는 민감이 문서·테스트보다 먼저 — 민감 단어가 든 테스트도 민감, 그 밖의 테스트는 문서·테스트
+        self.assertEqual(self.score({"tests/test_auth_token.py": "x\n"})["kind"], "sensitive")
+        self.assertEqual(self.score({"tests/test_other.py": "x\n"})["kind"], "docs")
 
     def test_test_deletion_bonus(self):
         res = self.score({"src/app.py": "y\n" + lines(20), "tests/test_app.py": lines(5, "t")})  # -25 +0 (남은 5줄은 같음)
@@ -128,7 +154,8 @@ class ScoreTest(RepoCase):
         write(self.work, ".github/review-risk.json", json.dumps({"points": {"pinned": 0}, "pinned_paths": [], "sensitive_paths": ["^lib/"]}))
         self.commit("try to weaken")
         git(self.work, "push", "-q", "origin", "main")
-        self.assertEqual(R.repo_settings(str(self.work)), {"sensitive_paths": ["^lib/"]})
+        # 고정 🔴는 더하기만 할 수 있다 — 빈 목록은 아무것도 내리지 못한다
+        self.assertEqual(R.repo_settings(str(self.work)), {"pinned_paths": [], "sensitive_paths": ["^lib/"]})
         self.assertEqual(self.score({"am/guard.py": "x\n"})["score"], 100)
 
     def test_same_input_same_score(self):
@@ -154,7 +181,7 @@ class ScoreTest(RepoCase):
         self.assertEqual(git(self.work, "rev-parse", "origin/main"), new_main)
         # fetch가 실패하면 점수를 내지 않는다(예전 main 기준 비교 금지)
         calls = []
-        with patch.object(R, "fetch_main", side_effect=lambda repo: (calls.append(repo), (_ for _ in ()).throw(R.ReviewError("x")))):
+        with patch.object(R, "fetch_main", side_effect=lambda repo, branch=None: (calls.append(repo), (_ for _ in ()).throw(R.ReviewError("x")))):
             with patch.object(R, "diff_files", side_effect=AssertionError("diff before fetch")):
                 with self.assertRaises(R.ReviewError):
                     R.score(str(self.work), "feat/f")
@@ -175,7 +202,11 @@ class ScoreTest(RepoCase):
             with self.subTest(rel=rel):
                 res = self.score({rel: "x\n"}, repo_name="taehyeooo/taeng-agent-manager")
                 self.assertEqual(res["kind"], "sensitive")
-        self.assertEqual(self.score({"AGENTS.md": "x\n"}, repo_name="me/trova-app")["kind"], "docs")
+        # 에이전트 규칙 파일은 모든 레포에서 민감 (지적 2)
+        for rel in ("AGENTS.md", "CLAUDE.md", "web/CLAUDE.md", ".claude/settings.json", ".codex/config.toml"):
+            with self.subTest(rel=rel):
+                self.assertEqual(self.score({rel: "x\n"}, repo_name="me/trova-app")["kind"], "sensitive")
+        self.assertEqual(self.score({"config/agents.json": "x\n"}, repo_name="me/trova-app")["kind"], "config")
 
     def test_missing_branch_or_repo_is_an_error(self):
         with self.assertRaises(R.ReviewError):
@@ -187,7 +218,147 @@ class ScoreTest(RepoCase):
 
     def test_version_first_line(self):
         first = Path(R.__file__).read_text(encoding="utf-8").splitlines()[0]
-        self.assertEqual(first.split("#")[0].strip(), 'REVIEW_VERSION = "1"')
+        self.assertEqual(first.split("#")[0].strip(), 'REVIEW_VERSION = "2"')
+        self.assertEqual(CFG["version"], "2")
+
+    # ---- 수정 1회차(PR #40 검증 지적) ----
+    def test_pinned_rename_and_delete(self):
+        """빠진 테스트: 고정 🔴 파일을 지우거나 옮겨도 고정 🔴."""
+        write(self.work, ".github/workflows/ci.yml", "on: push\n")
+        write(self.work, "am/guard.py", "x\n")
+        self.commit("pinned files")
+        git(self.work, "push", "-q", "origin", "main")
+        for files in ({".github/workflows/ci.yml": None}, {"am/guard.py": None, "am/guard_old.py": "x\n"},
+                      {".github/workflows/ci.yml": None, ".github/ci-moved.yml": "on: push\n"}):
+            with self.subTest(files=files):
+                res = self.score(files)
+                self.assertEqual((res["score"], res["kind"], res["pinned"]), (100, "pinned", True))
+
+    def test_score_uses_pushed_head_and_checks_pr(self):
+        """지적 1: 작업 브랜치도 fetch해 origin/<브랜치>를 head로, PR 번호가 있으면 gh로 브랜치·head·base 확인."""
+        self.branch("feat/p", {"docs/a.md": "x\n"})
+        head = git(self.work, "rev-parse", "origin/feat/p")
+        # 다른 복제본이 브랜치에 커밋을 더 올림 → score는 새로 가져온 origin/feat/p를 본다(로컬이 뒤처지면 오류)
+        other = Path(self.tmp.name) / "other2"
+        subprocess.run(["git", "clone", "-q", "-b", "feat/p", str(self.origin), str(other)], check=True, capture_output=True)
+        write(other, "src/new.py", "x\n")
+        git(other, "add", "-A")
+        git(other, "commit", "-q", "-m", "more")
+        git(other, "push", "-q", "origin", "feat/p")
+        new_head = git(other, "rev-parse", "HEAD")
+        git(self.work, "branch", "-D", "feat/p")  # 로컬 브랜치 없음 → GitHub 것만 본다
+        res = R.score(str(self.work), "feat/p")
+        self.assertEqual((res["head_sha"], res["kind"], res["pr"]), (new_head, "code", None))
+        git(self.work, "branch", "feat/p", head)  # 로컬이 GitHub와 다름(뒤처지거나 올리지 않은 커밋)
+        with self.assertRaises(R.ReviewError):
+            R.score(str(self.work), "feat/p")
+        git(self.work, "branch", "-f", "feat/p", new_head)
+        ok = {"headRefName": "feat/p", "headRefOid": new_head, "baseRefName": "main"}
+        for info, word in (({**ok, "headRefName": "feat/q"}, "브랜치"), ({**ok, "headRefOid": head}, "head"),
+                           ({**ok, "baseRefName": "dev"}, "main"), (None, "읽지 못")):
+            with self.subTest(info=info), patch.object(R, "pr_view", return_value=info):
+                with self.assertRaises(R.ReviewError) as e:
+                    R.score(str(self.work), "feat/p", pr="7")
+                self.assertIn(word, str(e.exception))
+        with patch.object(R, "pr_view", return_value=ok) as view:
+            res = R.score(str(self.work), "feat/p", repo_name="me/app", pr="7")
+        view.assert_called_once_with(str(self.work), "me/app", "7")
+        self.assertEqual((res["pr"], res["head_sha"]), ("PR#7", new_head))
+        self.assertEqual(R.verdict_record(res)["pr"], "PR#7")
+        with self.assertRaises(R.ReviewError):  # 브랜치 이름에 옵션·경로 조작
+            R.score(str(self.work), "--upload-pack=x")
+
+    def test_pr_view_calls_gh_with_repo(self):
+        calls = []
+        with patch.object(R, "gh_json", side_effect=lambda args, cwd=None: calls.append((args, cwd)) or {"mergedAt": "2026-12-08T00:00:00Z"}):
+            R.pr_view(str(self.work), "me/app", "PR#7")
+            self.assertEqual(R.pr_merged_at(str(self.work), "me/app", "7"), "2026-12-08T00:00:00Z")
+            self.assertIsNone(R.pr_view(str(self.work), "me/app", None))
+        self.assertEqual(calls[0][0], ["pr", "view", "7", "-R", "me/app", "--json", "headRefName,headRefOid,baseRefName"])
+        self.assertEqual(calls[1][0], ["pr", "view", "7", "-R", "me/app", "--json", "mergedAt"])
+        self.assertEqual(len(calls), 2)
+
+
+class ClassifyTest(unittest.TestCase):
+    """지적 2·3·5: 판정 순서(고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트)와 테스트 경로 경계."""
+    TABLE = {
+        # 에이전트 규칙 파일은 모든 레포에서 민감
+        "AGENTS.md": "sensitive", "CLAUDE.md": "sensitive", "sub/AGENTS.md": "sensitive", ".claude/settings.json": "sensitive",
+        ".codex/config.toml": "sensitive",
+        # 의존성 목록은 설정
+        "requirements.txt": "config", "requirements-dev.txt": "config", "api/requirements/base.txt": "config",
+        "package.json": "config", "web/package-lock.json": "config", "pnpm-lock.yaml": "config", "yarn.lock": "config",
+        "pyproject.toml": "config",
+        # 문서는 실행되지 않는 확장자만 — docs/ 아래 실행 파일·.mdx는 일반 코드
+        "docs/build.js": "code", "docs/gen.py": "code", "docs/run.sh": "code", "docs/x.ts": "code", "docs/page.mdx": "code",
+        "knowledge-base/tool.py": "code", "docs/guide.md": "docs", "notes.txt": "docs", "img/a.png": "docs",
+        # 테스트 경로 경계 — Latest.kt·Contest.java는 테스트가 아님
+        "app/src/main/java/a/Latest.kt": "code", "src/Contest.java": "code", "src/attest_x.py": "code", "contest/a.py": "code",
+        "app/src/main/java/a/LatestTest.kt": "docs", "src/FooTests.java": "docs", "src/TestFoo.java": "docs",
+        "web/a.test.ts": "docs", "web/a.spec.tsx": "docs", "pkg/a_test.go": "docs", "tests/helpers.py": "docs",
+        "src/test_utils.py": "docs", "app/src/test/java/a/Util.kt": "docs", "web/__tests__/a.js": "docs",
+        # config/ 아래라도 민감 단어가 들면 민감(설정보다 먼저)
+        "config/SecurityConfig.kt": "sensitive", "src/main/java/a/config/SecurityConfig.java": "sensitive",
+        "config/site.ts": "config", "src/main/resources/application.yml": "config",
+        # 민감이 문서·테스트보다 먼저
+        "docs/deploy.md": "sensitive", "src/test/java/a/AuthServiceTest.kt": "sensitive",
+        # 고정 🔴가 가장 먼저
+        "am/guard.py": "pinned", ".github/workflows/x.yml": "pinned", "config/review.json": "pinned",
+    }
+
+    def test_table(self):
+        for path, kind in self.TABLE.items():
+            with self.subTest(path=path):
+                self.assertEqual(R.classify(path, CFG), kind)
+
+    def test_repo_settings_only_add(self):
+        """레포 설정은 더하기만 — 설정 경로로 민감을 내릴 수 없고, 고정 🔴·민감을 더할 수 있다."""
+        lower = {"config_paths": ["auth", "agents\\.md$"], "sensitive_paths": [], "pinned_paths": []}
+        self.assertEqual(R.classify("src/auth/login.py", CFG, lower), "sensitive")
+        self.assertEqual(R.classify("AGENTS.md", CFG, lower), "sensitive")
+        add = {"pinned_paths": ["^infra/"], "sensitive_paths": ["^src/admin/"], "config_paths": ["\\.md$"]}
+        self.assertEqual(R.classify("infra/main.tf", CFG, add), "pinned")
+        self.assertEqual(R.classify("src/admin/users.py", CFG, add), "sensitive")
+        self.assertEqual(R.classify("README.md", CFG, add), "config")
+
+
+class ConfigHomeTest(unittest.TestCase):
+    """지적 6: 공통 기본값은 작업 트리가 아니라 가드 위치 레포의 origin/main(없으면 HEAD)에서 읽는다."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.pointer = Path(self.tmp.name) / "pointer"
+
+    def use(self, home):
+        self.pointer.write_text(str(home), encoding="utf-8")
+        p = patch.object(R, "HOME_POINTER", self.pointer)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_origin_main_then_head_never_the_working_file(self):
+        base = Path(self.tmp.name)
+        origin = base / "origin.git"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True, capture_output=True)
+        home = make_home(base / "home", json.dumps({"version": "main", "observation_count": 3}))
+        git(home, "remote", "add", "origin", str(origin))
+        git(home, "push", "-q", "-u", "origin", "main")
+        self.use(home)
+        (home / "config" / "review.json").write_text(json.dumps({"version": "weak"}), encoding="utf-8")  # 작업 트리만 바꿈
+        self.assertEqual(R.load_config()["version"], "main")
+        git(home, "checkout", "-q", "-b", "feat/weak")  # 작업 브랜치에 약한 설정을 커밋해도 origin/main 그대로
+        git(home, "commit", "-q", "-am", "weak")
+        self.assertEqual(R.load_config()["version"], "main")
+        git(home, "remote", "remove", "origin")  # origin/main이 없으면 HEAD
+        self.assertEqual(R.load_config()["version"], "weak")
+
+    def test_pointer_missing_falls_back_to_this_package(self):
+        self.pointer = Path(self.tmp.name) / "none"
+        p = patch.object(R, "HOME_POINTER", self.pointer)
+        p.start()
+        self.addCleanup(p.stop)
+        self.assertEqual(R.guard_home(), S.ROOT)
+        self.assertIn("pinned_paths", R.load_config())
 
 
 class CalibrateTest(RepoCase):

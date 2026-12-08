@@ -90,10 +90,14 @@ def cmd_review_score(a):
     repo = S.local_path(p, a.root)
     if not repo:
         raise S.StateError(f"{p['slug']}: 이 기기에 로컬 레포가 없습니다 — am set --local-path 또는 am restore")
-    res = R.score(repo, t["branch"], a.root, repo_name=p.get("repo") or p["slug"])
+    # PR 번호가 있으면 그 PR의 head 브랜치·head 커밋·base(main)가 맞는지 확인하고, 아니면 판정을 남기지 않는다
+    res = R.score(repo, t["branch"], a.root, repo_name=p.get("repo") or p["slug"], pr=t.get("pr"))
     S.record_verdict(p, a.id, R.verdict_record(res))
     S.save(p, a.root)
-    print(f"위험 판정 {a.id}: {R.MARK[res['grade']]} {res['grade']} {res['score']}점 ({res['kind']}) — head {res['head_sha'][:8]}")
+    print(f"위험 판정 {a.id}: {R.MARK[res['grade']]} {res['grade']} {res['score']}점 ({res['kind']}) — head {res['head_sha'][:8]}"
+          + (f" · {res['pr']}" if res.get("pr") else " · PR 번호 없음(자동 병합 대상 아님 — am task set --pr 후 다시 매기기)"))
+    if res.get("pr"):
+        print(f"자동 병합 명령: gh pr merge {S._pr_number(res['pr'])} --match-head-commit {res['head_sha']}")
     for pts, why in res["reasons"]:
         print(f"  {'+' + str(pts) if pts else '  '} {why}")
 
@@ -160,7 +164,9 @@ def cmd_approve(a):
     # merge_main은 그 PR이 자동 병합 조건(merge_auto_ok: 판정 🟢 등)일 때만 — 아니면 가드가 사람 확인을 거쳤으므로 진짜 승인
     is_auto = a.gate in auto and (a.gate != "merge_main" or S.merge_auto_ok(p, a.ref, a.root))
     note = f"{a.note} ({S.AUTO_NOTE})".strip() if is_auto else a.note
-    S.approve(p, a.gate, a.ref, note, auto=is_auto)
+    # merge_main 승인은 그때의 판정 head를 함께 남긴다 — 승인 뒤 커밋이 더해지면 그 승인은 쓰지 않는다(has_approval)
+    head = S.verdict_head(p, a.ref) if a.gate == "merge_main" and a.ref else None
+    S.approve(p, a.gate, a.ref, note, auto=is_auto, head=head)
     S.save(p, a.root)
     print(f"승인 기록: {a.gate}" + (f" ({a.ref})" if a.ref else "") + (" — auto_gates" if is_auto else ""))
 
@@ -168,7 +174,7 @@ def cmd_approve(a):
 def cmd_require(a):
     """Exit 0 if the approval exists, 1 otherwise — call this before any gated action."""
     p = _p(a)
-    if S.has_approval(p, a.gate, a.ref):
+    if S.has_approval(p, a.gate, a.ref, a.root):
         print(f"승인 있음: {a.gate}")
         return
     if a.gate in S.GATES and S.gate_auto_ok(p, a.gate, a.ref, a.root):  # 확인만 한다 — 자동 승인 기록은 실제 작업이 가드를 지날 때 남는다

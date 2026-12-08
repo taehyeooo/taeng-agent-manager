@@ -1,9 +1,13 @@
-REVIEW_VERSION = "1"  # 서비스 레포 복사본과 맞추는 기준 — 점수 규칙을 바꾸면 올린다
+REVIEW_VERSION = "2"  # 서비스 레포 복사본과 맞추는 기준 — 점수 규칙을 바꾸면 올린다
 """리뷰 위험 점수(T19 1단계). 점수는 이 모듈의 score()만 계산한다 — 바깥에서 점수를 넣는 길은 없다.
 
-- 비교 기준은 항상 최신 origin/main: score()는 먼저 `git fetch origin main`을 부른 뒤 origin/main...<브랜치>(merge-base 기준)를 읽는다.
+- 비교 기준은 최신 origin/main과 GitHub에 올라간 작업 브랜치: score()는 먼저 `git fetch origin main <브랜치>`를 부른 뒤
+  origin/main...origin/<브랜치>(merge-base 기준)를 읽는다. PR 번호가 있으면 그 PR의 head 브랜치·head 커밋·base(main)가
+  계산한 것과 같은지 gh로 확인하고, 다르면 판정을 남기지 않는다(--pr 오타, 아직 올리지 않은 커밋).
+- 판정 순서: 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 문서는 실행되지 않는 확장자만.
+- 공통 기본값(config/review.json)은 작업 트리가 아니라 가드 위치 레포의 origin/main(없으면 HEAD)에서 읽는다.
 - 레포별 설정(.github/review-risk.json)은 작업 브랜치가 아니라 origin/main에서 읽는다 — 작업자가 자기 PR에서 약하게 고쳐도 효과가 없다.
-  레포 설정은 민감·설정 경로를 더할 수만 있고, 고정 🔴·배점은 공통 기본값(config/review.json)만 쓴다.
+  레포 설정은 고정 🔴·민감·설정 경로를 더할 수만 있고(내리는 길 없음), 배점은 공통 기본값만 쓴다.
 """
 import json
 import re
@@ -16,7 +20,10 @@ REPO_SETTINGS = ".github/review-risk.json"
 GRADES = ("green", "orange", "red")
 MARK = {"green": "🟢", "orange": "🟠", "red": "🔴"}
 KINDS = ("pinned", "sensitive", "config", "code", "code-small-tested", "docs")
-EXTRA_KEYS = ("sensitive_paths", "config_paths")  # 레포 설정이 더할 수 있는 것
+EXTRA_KEYS = ("pinned_paths", "sensitive_paths", "config_paths")  # 레포 설정이 더할 수 있는 것 (더하기만)
+HOME_POINTER = Path.home() / ".config" / "agent-manager" / "home"  # 가드 위치 기록(읽기만). 테스트는 이 값을 바꾼다
+CONFIG_REL = "config/review.json"
+BRANCH_RE = re.compile(r"[A-Za-z0-9._/-]+")
 
 
 class ReviewError(S.StateError):
@@ -24,16 +31,31 @@ class ReviewError(S.StateError):
 
 
 def config_file(root=None):
-    return Path(root or S.ROOT) / "config" / "review.json"
+    return Path(root or S.ROOT) / CONFIG_REL
+
+
+def guard_home():
+    """가드 위치(~/.config/agent-manager/home에 적힌 매니저 레포). 기록이 없으면 이 am 패키지의 레포."""
+    try:
+        text = Path(HOME_POINTER).read_text(encoding="utf-8").strip()
+    except OSError:
+        text = ""
+    return Path(text) if text and Path(text).is_dir() else S.ROOT
 
 
 def load_config(root=None):
-    f = config_file(root)
-    if not f.exists():
-        f = config_file()  # --root(테스트 임시 폴더)에 없으면 이 레포의 기본값
-    if not f.exists():
-        raise ReviewError(f"점수 기본값 파일이 없습니다: {f}")
-    return json.loads(f.read_text(encoding="utf-8"))
+    """공통 기본값 — 가드 위치 레포의 origin/main, 없으면 HEAD에 커밋된 config/review.json.
+    작업 트리 파일은 쓰지 않는다(작업 중인 브랜치에서 배점을 약하게 고쳐도 판정에 효과가 없게).
+    git에 아직 한 번도 커밋되지 않은 경우(새 기기·임시 폴더)에만 파일을 읽는다. root는 쓰지 않는다(하위 호환)."""
+    home = guard_home()
+    for ref in ("origin/main", "HEAD"):
+        out = _git(home, "show", f"{ref}:{CONFIG_REL}", check=False)
+        if out:
+            return json.loads(out)
+    for f in (config_file(home), config_file()):
+        if f.exists():
+            return json.loads(f.read_text(encoding="utf-8"))
+    raise ReviewError(f"점수 기본값 파일이 없습니다: {config_file(home)}")
 
 
 def _git(repo, *args, check=True):
@@ -43,9 +65,51 @@ def _git(repo, *args, check=True):
     return r.stdout if not r.returncode else None
 
 
-def fetch_main(repo):
-    """비교 전에 origin/main을 최신으로."""
-    _git(repo, "fetch", "--quiet", "origin", "main")
+def fetch_main(repo, branch=None):
+    """비교 전에 origin/main과 (주면) 작업 브랜치를 GitHub에서 새로 가져온다. 브랜치가 올라가 있지 않으면 실패."""
+    specs = ["+refs/heads/main:refs/remotes/origin/main"]
+    if branch:
+        if not BRANCH_RE.fullmatch(branch) or branch.startswith("-") or ".." in branch:
+            raise ReviewError(f"브랜치 이름을 쓸 수 없습니다: {branch}")
+        specs.append(f"+refs/heads/{branch}:refs/remotes/origin/{branch}")
+    _git(repo, "fetch", "--quiet", "--no-tags", "origin", *specs)
+
+
+def gh_json(args, cwd=None):
+    """gh … --json 결과(dict). 실패하면 None. 테스트는 이 함수를 바꾼다."""
+    try:
+        r = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           cwd=str(cwd) if cwd and Path(cwd).is_dir() else None, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode:
+        return None
+    try:
+        out = json.loads(r.stdout)
+    except ValueError:
+        return None
+    return out if isinstance(out, dict) else None
+
+
+def _repo_args(repo_name):
+    return ["-R", repo_name] if repo_name and re.fullmatch(r"[\w.-]+/[\w.-]+", repo_name) else []
+
+
+def pr_view(repo, repo_name, pr):
+    """그 PR의 head 브랜치·head 커밋·base 브랜치(dict). 읽지 못하면 None."""
+    num = S._pr_number(pr)
+    if not num:
+        return None
+    return gh_json(["pr", "view", num, *_repo_args(repo_name), "--json", "headRefName,headRefOid,baseRefName"], cwd=repo)
+
+
+def pr_merged_at(repo, repo_name, pr):
+    """PR이 실제로 병합된 시각(GitHub mergedAt). 읽지 못하면 None."""
+    num = S._pr_number(pr)
+    if not num:
+        return None
+    out = gh_json(["pr", "view", num, *_repo_args(repo_name), "--json", "mergedAt"], cwd=repo)
+    return (out or {}).get("mergedAt") or None
 
 
 def rev(repo, name):
@@ -98,28 +162,33 @@ def _merge_extra(*extras):
     return out
 
 
-def _match(path, patterns):
-    low = path.replace("\\", "/").lower()
-    return any(re.search(p, low) for p in patterns)
+def _match(path, patterns, lower=True):
+    norm = path.replace("\\", "/")
+    norm = norm.lower() if lower else norm
+    return any(re.search(p, norm) for p in patterns)
 
 
 def is_test(path, cfg):
-    return _match(path, cfg["test_paths"])
+    """테스트 경로 — 대소문자를 그대로 본다(LatestTest.kt는 테스트, Latest.kt·Contest.java는 아님)."""
+    return _match(path, cfg["test_paths"], lower=False)
+
+
+def is_docs(path, cfg):
+    """문서는 실행되지 않는 확장자만 — docs/ 아래라도 .js·.py 같은 실행 파일은 일반 코드."""
+    return _match(path, cfg["docs_paths"])
 
 
 def classify(path, cfg, extra=None):
-    """pinned → 레포 지정 민감 → 문서·테스트·이미지 → 설정 → 민감(동작 코드) → 일반 코드."""
+    """고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 레포 설정(extra)은 각 단계에 더하기만 한다."""
     extra = extra or {}
-    if _match(path, cfg["pinned_paths"]):
+    if _match(path, cfg["pinned_paths"] + extra.get("pinned_paths", [])):
         return "pinned"
-    if _match(path, extra.get("sensitive_paths", [])):
+    if _match(path, cfg["sensitive_paths"] + extra.get("sensitive_paths", [])):
         return "sensitive"
-    if _match(path, cfg["docs_paths"]) or is_test(path, cfg):
-        return "docs"
     if _match(path, cfg["config_paths"] + extra.get("config_paths", [])):
         return "config"
-    if _match(path, cfg["sensitive_paths"]):
-        return "sensitive"
+    if is_test(path, cfg) or is_docs(path, cfg):
+        return "docs"
     return "code"
 
 
@@ -185,26 +254,47 @@ def extra_for(cfg, repo_name=None, repo_cfg=None, settings=None):
     return _merge_extra(named, repo_cfg, settings)
 
 
-def score(repo, branch, root=None, repo_name=None):
-    """origin/main을 최신으로 맞춘 뒤 origin/main...<branch>를 점수로. 바깥에서 점수를 넣는 인수는 없다."""
+def check_pr(repo, repo_name, pr, branch, head):
+    """PR의 head 브랜치 = 작업 브랜치, head 커밋 = 계산한 head, base = main. 아니면 ReviewError(판정을 남기지 않음)."""
+    ref = S.pr_ref(pr)
+    info = pr_view(repo, repo_name, pr)
+    if not info:
+        raise ReviewError(f"{ref} 정보를 GitHub에서 읽지 못했습니다(gh pr view) — 판정을 남기지 않습니다")
+    if info.get("headRefName") != branch:
+        raise ReviewError(f"{ref}의 브랜치({info.get('headRefName')})가 작업 브랜치({branch})와 다릅니다 — PR 번호를 확인하세요")
+    if info.get("baseRefName") != "main":
+        raise ReviewError(f"{ref}는 main이 아니라 {info.get('baseRefName')}에 합치는 PR입니다")
+    if info.get("headRefOid") != head:
+        raise ReviewError(f"{ref}의 head 커밋({str(info.get('headRefOid'))[:8]})이 GitHub 작업 브랜치({head[:8]})와 다릅니다 — "
+                          "올리지 않은 커밋이 있거나 다른 PR입니다")
+
+
+def score(repo, branch, root=None, repo_name=None, pr=None):
+    """origin/main과 작업 브랜치를 새로 가져온 뒤 origin/main...origin/<branch>를 점수로.
+    PR 번호를 주면 그 PR이 이 브랜치·이 head·main 대상인지 확인한다. 바깥에서 점수를 넣는 인수는 없다."""
     if not repo or not Path(repo).is_dir():
         raise ReviewError(f"로컬 레포가 없습니다: {repo}")
     if not branch:
         raise ReviewError("작업 브랜치가 기록되지 않았습니다 — am task set --branch")
-    cfg = load_config(root)
-    fetch_main(repo)
-    head = rev(repo, f"refs/heads/{branch}") or rev(repo, f"refs/remotes/origin/{branch}")
+    cfg = load_config()
+    fetch_main(repo, branch)
+    head = rev(repo, f"refs/remotes/origin/{branch}")
     if not head:
-        raise ReviewError(f"브랜치를 찾지 못했습니다: {branch}")
+        raise ReviewError(f"GitHub에서 브랜치를 찾지 못했습니다: {branch}")
+    local = rev(repo, f"refs/heads/{branch}")
+    if local and local != head:
+        raise ReviewError(f"로컬 {branch}({local[:8]})가 GitHub({head[:8]})와 다릅니다 — 올리지 않은 커밋이 있으면 먼저 올리세요")
+    if pr:
+        check_pr(repo, repo_name, pr, branch, head)
     base = (_git(repo, "merge-base", "origin/main", head) or "").strip()
     res = score_changes(diff_files(repo, "origin/main", head), cfg, extra_for(cfg, repo_name, repo_settings(repo)))
-    res.update(base_sha=base, head_sha=head)
+    res.update(base_sha=base, head_sha=head, pr=S.pr_ref(pr) if pr else None)
     return res
 
 
 def verdict_record(res):
     """작업에 남길 판정(review_verdict). source: risk-only — 2단계(review.json) 전까지는 위험 점수만."""
-    keep = ("version", "score", "grade", "alt_grade", "reasons", "pinned", "kind", "base_sha", "head_sha", "files", "lines")
+    keep = ("version", "score", "grade", "alt_grade", "reasons", "pinned", "kind", "base_sha", "head_sha", "pr", "files", "lines")
     return {**{k: res[k] for k in keep if k in res}, "at": S.now(), "source": "risk-only"}
 
 
@@ -255,7 +345,7 @@ def calibrate(repo, last=40, root=None, repo_name=None, settings=None):
     """→ {name, ref, rows:[{sha, subject, result, orange_type}]}"""
     if not repo or not Path(repo).is_dir():
         raise ReviewError(f"로컬 레포가 없습니다: {repo}")
-    cfg = load_config(root)
+    cfg = load_config()
     ref = _main_ref(repo)
     extra = extra_for(cfg, repo_name, repo_settings(repo, ref), settings)
     near = _sensitive_dirs(repo, ref, cfg, extra)

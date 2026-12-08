@@ -7,9 +7,17 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from am import cli, state as S  # noqa: E402
+from am import cli, review as R, state as S  # noqa: E402
+
+
+def setUpModule():
+    # 작업을 done으로 바꿀 때 GitHub에서 병합 시각을 읽는다(gh) — 테스트에서는 부르지 않는다
+    gh = patch.object(R, "gh_json", return_value=None)
+    gh.start()
+    unittest.addModuleCleanup(gh.stop)
 
 # 이 기기의 실제 사용자 설정(~/.config/agent-manager/guard.json, auto_gates)이 결과를 바꾸지 않게
 S.USER_GUARD_FILE = Path(tempfile.mkdtemp()) / "agent-manager" / "guard.json"
@@ -393,10 +401,57 @@ class ReviewCliTest(unittest.TestCase):
         (self.repo / "docs" / "a.md").write_text("doc\n", encoding="utf-8")
         _git(self.repo, "add", "-A")
         _git(self.repo, "commit", "-q", "-m", "docs")
+        _git(self.repo, "push", "-q", "origin", "feat/a")
         _git(self.repo, "checkout", "-q", "main")
         self.am("new", "app", "--idea", "x")
         self.am("set", "app", "--repo", "me/app", "--local-path", str(self.repo))
         self.am("task", "add", "app", "문서", "--agent", "codex")
+        # GitHub의 PR 정보(gh pr view) — 기본은 PR #5가 feat/a의 지금 head, main 대상
+        self.pr_info = {"headRefName": "feat/a", "headRefOid": _git(self.repo, "rev-parse", "feat/a"), "baseRefName": "main"}
+        self.gh_calls = []
+        gh = patch.object(R, "gh_json", side_effect=lambda args, cwd=None: self.gh_calls.append(args) or (
+            dict(self.pr_info) if self.pr_info and "headRefOid" in ",".join(args) else None))
+        gh.start()
+        self.addCleanup(gh.stop)
+
+    def test_score_checks_the_pr_head(self):
+        """지적 1: 판정은 PR의 실제 head에 묶는다 — --pr 오타·올리지 않은 커밋·main이 아닌 대상이면 기록하지 않는다."""
+        head = self.pr_info["headRefOid"]
+        self.am("task", "set", "app", "T1", "--branch", "feat/a", "--pr", "5")
+        cases = (({"headRefName": "feat/other"}, "브랜치"), ({"headRefOid": "9" * 40}, "head 커밋"),
+                 ({"baseRefName": "develop"}, "main"))
+        for change, word in cases:
+            with self.subTest(change=change):
+                self.pr_info = {"headRefName": "feat/a", "headRefOid": head, "baseRefName": "main", **change}
+                code, out = self.am("review", "score", "app", "T1")
+                self.assertEqual(code, 2, out)
+                self.assertIn(word, out)
+                self.assertNotIn("review_verdict", S.load("app", self.root)["tasks"][0])
+        self.pr_info = None  # gh가 실패(읽지 못함)
+        self.assertEqual(self.am("review", "score", "app", "T1")[0], 2)
+        self.assertNotIn("review_verdict", S.load("app", self.root)["tasks"][0])
+        self.assertEqual(self.gh_calls[-1][:3], ["pr", "view", "5"])
+        self.assertIn("me/app", self.gh_calls[-1])
+        # 올리지 않은 커밋: 로컬 브랜치가 GitHub보다 앞서면 판정하지 않는다
+        self.pr_info = {"headRefName": "feat/a", "headRefOid": head, "baseRefName": "main"}
+        _git(self.repo, "checkout", "-q", "feat/a")
+        _git(self.repo, "commit", "-q", "--allow-empty", "-m", "not pushed")
+        _git(self.repo, "checkout", "-q", "main")
+        code, out = self.am("review", "score", "app", "T1")
+        self.assertEqual(code, 2, out)
+        self.assertIn("올리지 않은 커밋", out)
+        self.assertNotIn("review_verdict", S.load("app", self.root)["tasks"][0])
+        # GitHub에 없는 브랜치
+        self.am("task", "set", "app", "T1", "--branch", "feat/never-pushed")
+        self.assertEqual(self.am("review", "score", "app", "T1")[0], 2)
+
+    def test_score_without_pr_records_no_pr(self):
+        self.am("task", "set", "app", "T1", "--branch", "feat/a")
+        code, out = self.am("review", "score", "app", "T1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("PR 번호 없음", out)
+        self.assertIsNone(S.load("app", self.root)["tasks"][0]["review_verdict"]["pr"])
+        self.assertEqual(self.gh_calls, [])
 
     def test_score_records_verdict_and_has_no_score_argument(self):
         code, out = self.am("review", "score", "app", "T1")
@@ -406,8 +461,9 @@ class ReviewCliTest(unittest.TestCase):
         code, out = self.am("review", "score", "app", "T1")
         self.assertEqual(code, 0, out)
         self.assertIn("green", out)
+        self.assertIn(f"gh pr merge 5 --match-head-commit {self.pr_info['headRefOid']}", out)
         v = S.load("app", self.root)["tasks"][0]["review_verdict"]
-        self.assertEqual((v["grade"], v["score"], v["kind"], v["source"]), ("green", 5, "docs", "risk-only"))
+        self.assertEqual((v["grade"], v["score"], v["kind"], v["source"], v["pr"]), ("green", 5, "docs", "risk-only", "PR#5"))
         self.assertEqual(v["head_sha"], _git(self.repo, "rev-parse", "feat/a"))
         self.assertEqual(v["base_sha"], _git(self.repo, "rev-parse", "origin/main"))
         self.assertTrue(v["at"])

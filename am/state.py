@@ -100,21 +100,41 @@ def _ref_covers(approved, ref, gate):
             and re.fullmatch(r"[\w./-]+", ref) is not None and ref not in ("main", "master"))
 
 
-def has_approval(p, gate, ref=None):
+def has_approval(p, gate, ref=None, root=None, head=None):
     """An approval without ref covers every instance of the gate; one with ref covers only that ref.
     An action whose target is unknown (ref=None) needs a ref-less (blanket) approval.
     ref "work-branches" (push only) covers every branch except main/master — never API changes or unknown targets.
     Approvals recorded under auto_gates ("auto": true) are only a log: while the gate is listed it passes anyway
-    (allow_gate), and once the user takes it out of config/guard.json they must not keep approving it."""
-    return any(a["gate"] == gate and not a.get("auto") and _ref_covers(a.get("ref"), ref, gate) for a in p["approvals"])
+    (allow_gate), and once the user takes it out of config/guard.json they must not keep approving it.
+    merge_main 승인에 그때의 판정 head가 적혀 있으면 지금도 그 head일 때만 쓴다(승인 뒤 커밋이 더해지면 무효).
+    head: 병합 명령이 고정한 커밋(--match-head-commit) — 주면 승인 head와도 같아야 한다."""
+    return any(a["gate"] == gate and not a.get("auto") and _ref_covers(a.get("ref"), ref, gate)
+               and (gate != "merge_main" or _merge_approval_current(p, a, ref, root, head)) for a in p["approvals"])
 
 
-def approve(p, gate, ref=None, note="", auto=False):
+def _merge_approval_current(p, a, ref, root=None, head=None):
+    approved = a.get("head")
+    if not approved:
+        return True  # 판정이 없던 때(T19 이전 등)의 승인 — 지금처럼
+    if head and head != approved:
+        return False
+    t = task_for_pr(p, ref or a.get("ref"))
+    if not t or (t.get("review_verdict") or {}).get("head_sha") != approved:
+        return False  # 승인 뒤 다시 판정했다(커밋이 바뀜)
+    from . import review
+    heads = review.branch_heads(local_path(p, root), t.get("branch"))
+    return not heads or heads == {approved}  # 브랜치가 지워졌으면(병합 뒤 정리) 판정 head로만 본다
+
+
+def approve(p, gate, ref=None, note="", auto=False, head=None):
+    """head: merge_main 승인일 때 그때의 판정 head 커밋 — 승인 뒤 head가 바뀌면 그 승인은 쓰지 않는다."""
     if gate not in GATES:
         raise StateError(f"알 수 없는 승인 항목: {gate} (가능: {', '.join(GATES)})")
     rec = {"gate": gate, "ref": ref, "note": note, "at": now()}
     if auto:
         rec["auto"] = True
+    if head:
+        rec["head"] = head
     p["approvals"].append(rec)
     event(p, f"승인 기록: {gate}" + (f" ({ref})" if ref else "") + (" — auto_gates" if auto else ""))
 
@@ -258,17 +278,27 @@ def local_path(p, root=None):
     return load_local(root)["paths"].get(p["slug"])
 
 
-def merge_auto_ok(p, ref, root=None):
+def verdict_head(p, ref):
+    """그 PR 작업의 판정 head 커밋(없으면 None)."""
+    return ((task_for_pr(p, ref) or {}).get("review_verdict") or {}).get("head_sha")
+
+
+def merge_auto_ok(p, ref, root=None, head=None, merge=False):
     """그 PR을 사람에게 묻지 않고 main에 합쳐도 되는가 — 자동 병합 판단은 모두 이것 하나로 한다.
-    merge_main이 auto_gates에 없으면 항상 묻기. 있으면 그 PR 작업의 판정(review_verdict)이
-    🟢(또는 사용자 merge_auto에 있는 🟠)이고, 판정한 뒤 작업 브랜치 head가 바뀌지 않았을 때만 자동.
-    🔴·판정 없음·head 바뀜·브랜치를 확인할 수 없음 → 묻기."""
+    merge_main이 auto_gates에 없으면 항상 묻기. 있으면 그 PR 작업이 검증 통과(verified)이고, 판정(review_verdict)이
+    이 PR 번호·이 버전으로 매겨졌고 🟢(또는 사용자 merge_auto에 있는 🟠)이고, 판정한 뒤 작업 브랜치 head가 바뀌지 않았을 때만 자동.
+    merge=True(실제 병합 명령): 명령이 판정 head를 고정해야 한다(gh pr merge --match-head-commit <판정 head>,
+    API는 본문 sha) — head가 없거나 다르면 묻기. 🔴·판정 없음·head 바뀜·브랜치를 확인할 수 없음 → 묻기."""
     from . import review  # review가 state를 쓰므로 여기서 불러온다
     if "merge_main" not in auto_gates(root)[0]:
         return False
     t = task_for_pr(p, ref)
     v = (t or {}).get("review_verdict")
     if not v or v.get("version") != review.REVIEW_VERSION or not v.get("head_sha"):
+        return False
+    if _pr_number(v.get("pr")) != _pr_number(ref) or not verified(t):
+        return False
+    if merge and head != v["head_sha"]:
         return False
     grade = v.get("grade")
     if grade == "red" or grade not in merge_auto_levels()[0]:
@@ -279,6 +309,26 @@ def merge_auto_ok(p, ref, root=None):
     # 브랜치가 지워짐(병합 뒤 정리): 병합할 때 이 판정 그대로 자동 진행한 기록이 있어야 한다
     return any(a["gate"] == "merge_main" and a.get("auto") and _pr_number(a.get("ref")) == _pr_number(ref)
                and a.get("head") == v["head_sha"] for a in p.get("approvals", []))
+
+
+def _local_time(text):
+    """ISO 시각(GitHub의 ...Z 포함) → now()와 같은 형식(로컬 시간대). 읽지 못하면 None."""
+    try:
+        t = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if t.tzinfo is None:
+        t = t.astimezone()
+    return t.astimezone().isoformat(timespec="seconds")
+
+
+def _pr_merged_at(p, pr, root=None):
+    """GitHub에 적힌 그 PR의 실제 병합 시각(로컬 시간대). 읽지 못하면 None."""
+    if not pr:
+        return None
+    from . import review
+    got = review.pr_merged_at(local_path(p, root), p.get("repo"), pr)
+    return _local_time(got) if got else None
 
 
 def record_verdict(p, task_id, verdict):
@@ -309,7 +359,7 @@ def observation(root=None, target=None):
         for t in p.get("tasks", []):
             v = t.get("review_verdict") or {}
             if (t.get("status") == "done" and v and v.get("kind") != "docs" and t.get("merged_at")
-                    and v.get("at", "") <= t["merged_at"]):
+                    and (_local_time(v.get("at", "")) or "") <= (_local_time(t["merged_at"]) or "")):
                 n += 1
     return n, target
 
@@ -379,10 +429,10 @@ def check_task_invariants(p, t, root=None):
         if not t.get("pr"):
             raise StateError(f"{t['id']}: PR 번호가 기록돼야 done으로 갈 수 있습니다 (am task set --pr <번호>)")
         ref = pr_ref(t["pr"])
-        if has_approval(p, "merge_main", ref):
+        probe = {**p, "tasks": [t if x["id"] == t["id"] else x for x in p["tasks"]]}
+        if has_approval(probe, "merge_main", ref, root):
             return
         # 자동 병합 판단은 merge_auto_ok 하나로 (판정 🟢 등) — 판정 대상 작업은 바뀐 뒤의 상태(t)로 본다
-        probe = {**p, "tasks": [t if x["id"] == t["id"] else x for x in p["tasks"]]}
         if not merge_auto_ok(probe, ref, root):
             raise StateError(f"{t['id']}: {ref} main 병합 승인이 기록되지 않았습니다 (자동 병합 조건도 아님: 위험 판정 🟢·판정 뒤 커밋 그대로)")
         auto_approve(p, "merge_main", ref)
@@ -399,9 +449,20 @@ def update_task(p, task_id, root=None, **fields):
     changed = {k: v for k, v in fields.items() if v is not None and k in TASK_FIELDS}
     if changed.get("agent") and changed["agent"] != t["agent"] and not routing(root)["available"].get(changed["agent"], True):
         raise StateError(f"{changed['agent']}는 사용 기간이 끝났습니다(config/agents.json) — 다른 에이전트로 배정하세요")
-    check_task_invariants(p, {**t, **changed}, root)  # 바뀐 뒤의 상태로 검사 (에이전트·PR을 나중에 바꿔도 빠져나가지 못하게)
+    # 바뀐 뒤의 상태로 검사 (에이전트·PR을 나중에 바꿔도 빠져나가지 못하게). 이미 done인 작업에서 --note 같은
+    # 다른 필드만 고치면 검사하지 않는다 — done 검사는 done으로 바뀔 때만(T19 이전에 병합돼 판정이 없는 작업이 막히지 않게).
+    # 단 done 작업의 PR 번호를 바꾸는 것은 승인 없는 PR로 바꿔치기가 되므로 그대로 검사한다
+    stays_done = t.get("status") == "done" and changed.get("status", "done") == "done"
+    if not stays_done or str(changed.get("pr", t.get("pr"))) != str(t.get("pr")):
+        check_task_invariants(p, {**t, **changed}, root)
     if changed.get("status") == "done" and t.get("status") != "done":
-        t["merged_at"] = now()  # 관찰 기간 계산용: 판정 시각보다 뒤에 병합됐는지
+        # 관찰 기간 계산용: 판정 시각보다 뒤에 병합됐는지 — GitHub의 실제 병합 시각, 못 읽으면 기록 시각(추정 표시)
+        merged = _pr_merged_at(p, changed.get("pr") or t.get("pr"), root)
+        t["merged_at"] = merged or now()
+        if merged:
+            t.pop("merged_at_estimated", None)
+        else:
+            t["merged_at_estimated"] = True
     t.update(changed)
     event(p, f"작업 {task_id} 변경: " + ", ".join(f"{k}={v}" for k, v in changed.items()))
     return t

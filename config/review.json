@@ -1,6 +1,6 @@
 {
-  "_설명": "리뷰 위험 점수의 공통 기본값(am/review.py가 읽는다). 패턴은 소문자로 바꾼 경로(슬래시 구분)에 대한 정규식이다. 대상 레포의 .github/review-risk.json(origin/main에서 읽음)은 sensitive_paths·config_paths를 더할 수만 있고 고정 🔴·배점은 바꾸지 못한다. 고정 🔴(pinned_paths)는 보정으로 바꾸지 않는다.",
-  "version": "1",
+  "_설명": "리뷰 위험 점수의 공통 기본값(am/review.py가 가드 위치 레포의 origin/main에서 읽는다). 판정 순서는 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 패턴은 소문자로 바꾼 경로(슬래시 구분)에 대한 정규식이다 — test_paths만 대소문자를 그대로 본다(LatestTest.kt와 Latest.kt를 가르려고). docs_paths는 실행되지 않는 확장자만 둔다. 대상 레포의 .github/review-risk.json(origin/main에서 읽음)은 pinned_paths·sensitive_paths·config_paths를 더할 수만 있고 배점은 바꾸지 못한다. 고정 🔴(pinned_paths)는 보정으로 바꾸지 않는다.",
+  "version": "2",
   "observation_count": 10,
   "pinned_paths": [
     "(^|/)review\\.md$",
@@ -15,20 +15,23 @@
   "sensitive_paths": [
     "auth", "login", "oauth", "jwt", "token", "security", "permission",
     "payment", "billing", "checkout", "refund", "purchase", "(^|[/_.-])iap([/_.-]|$)", "subscription",
-    "migration", "\\.sql$", "deploy", "secret", "keystore", "credential"
+    "migration", "\\.sql$", "deploy", "secret", "keystore", "credential",
+    "(^|/)agents\\.md$", "(^|/)claude\\.md$", "(^|/)\\.claude/", "(^|/)\\.codex/"
   ],
   "config_paths": [
     "(^|/)\\.env", "(^|/)dockerfile", "(^|/)docker-compose[^/]*$", "(^|/)compose\\.ya?ml$",
     "(^|/)application[^/]*\\.(ya?ml|properties)$", "(^|/)build\\.gradle(\\.kts)?$", "(^|/)gradle\\.properties$",
-    "(^|/)eas\\.json$", "(^|/)app\\.json$", "(^|/)_redirects$", "(^|/)config/"
+    "(^|/)eas\\.json$", "(^|/)app\\.json$", "(^|/)_redirects$", "(^|/)config/",
+    "(^|/)requirements[^/]*\\.txt$", "(^|/)requirements/[^/]*\\.txt$","(^|/)package\\.json$", "(^|/)package-lock\\.json$", "(^|/)pnpm-lock\\.yaml$",
+    "(^|/)yarn\\.lock$", "(^|/)pyproject\\.toml$"
   ],
   "docs_paths": [
-    "\\.(md|mdx|txt|rst|adoc)$", "(^|/)docs?/", "(^|/)knowledge-base/",
+    "\\.(md|txt|rst|adoc)$",
     "\\.(png|jpe?g|gif|svg|webp|ico|mp4|mov)$"
   ],
   "test_paths": [
-    "(^|/)tests?/", "(^|/)__tests__/", "(^|/)src/test/", "(^|/)test_[^/]*$", "_test\\.[a-z]+$",
-    "\\.(test|spec)\\.[a-z]+$", "tests?\\.(java|kt|kts)$"
+    "(^|/)[Tt]ests?/", "(^|/)__tests__/", "(^|/)src/test/", "(^|/)test_[^/]*\\.[A-Za-z]+$", "_test\\.[a-z]+$",
+    "\\.(test|spec)\\.[a-z]+$", "(^|/)[A-Za-z0-9_]*[a-z0-9]Tests?\\.(java|kt|kts)$", "(^|/)Test[A-Z][A-Za-z0-9_]*\\.(java|kt)$"
   ],
   "points": {
     "pinned": 100,
@@ -44,7 +47,7 @@
   "alternative": {"max_lines": 50},
   "repos": {
     "taeng-agent-manager": {
-      "sensitive_paths": ["^am/state\\.py$", "^am/cli\\.py$", "^config/", "^\\.claude/", "(^|/)agents\\.md$", "(^|/)claude\\.md$"]
+      "sensitive_paths": ["^am/state\\.py$", "^am/cli\\.py$", "^config/"]
     }
   }
 }
