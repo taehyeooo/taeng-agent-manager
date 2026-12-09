@@ -1,12 +1,13 @@
 {
   "_설명": "리뷰 위험 점수의 공통 기본값(am/review.py가 가드 위치 레포의 origin/main에서 읽는다). 판정 순서는 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 패턴은 소문자로 바꾼 경로(슬래시 구분)에 대한 정규식이다 — test_paths·test_name_paths만 대소문자를 그대로 본다(LatestTest.kt와 Latest.kt를 가르려고). docs_paths는 실행되지 않는 확장자만 둔다. 실행되지 않는 문서는 sensitive_paths(민감 단어)에 걸려도 민감으로 보지 않고, sensitive_docs에 나열된 문서만 민감이다. 규칙 파일 — agent_rule_paths(CLAUDE.md·.claude/)와 origin/main의 rule_entry_files(CLAUDE.md·.claude/CLAUDE.md)가 @경로로 불러오는 파일(T21, 이름이 AGENTS.md라는 것만으로는 아님) — 을 바꾼 PR은 points.agent_rules(🔴 기준 이상). runtime_text_paths(실행 중 읽는 리소스) 아래의 .txt·.md는 문서가 아니라 코드. test_name_paths(파일 이름 형태)는 prod_source_paths(운영 소스 루트) 아래에서는 테스트로 보지 않는다. small_tested_green이 true면 대안 기준(민감·설정 아님, 50줄 이하, 테스트 함께)을 🟢로 쓴다. 대상 레포의 .github/review-risk.json(origin/main에서 읽음)은 pinned_paths·sensitive_paths·config_paths·sensitive_docs를 더할 수만 있고 배점은 바꾸지 못한다. repos.<이름>.points는 이 공통 파일에서만 레포별 배점을 바꾼다. 고정 🔴(pinned_paths)는 보정으로 바꾸지 않는다.",
-  "version": "5",
+  "version": "6",
   "observation_count": 10,
   "pinned_paths": [
     "(^|/)review\\.md$",
     "^\\.github/workflows/",
     "(^|/)codeowners$",
     "^am/review\\.py$",
+    "^am/review_core\\.py$",
     "^am/verification\\.py$",
     "(^|/)review_risk\\.py$",
     "^config/review\\.json$",

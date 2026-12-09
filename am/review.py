@@ -1,38 +1,29 @@
-REVIEW_VERSION = "6"  #서비스 레포 복사본과 맞추는 기준 — 점수 규칙을 바꾸면 올린다
 """리뷰 위험 점수(T19 1단계)와 review.json 판정(T21 2단계). 점수는 이 모듈의 score()만 계산한다 — 바깥에서 점수를 넣는 길은 없다.
 
+- (T23) 순수 계산(분류·점수·등급·규칙 파일 판정·레포 설정 병합)은 am/review_core.py에 있다 — 이 모듈은 git·gh·가드 위치로
+  입력을 모아 그 함수들을 부르고, 상태 기록·review.json·보정·복사본 내보내기(export)·버전 확인(copy-check)을 맡는다.
 - 비교 기준은 최신 origin/main과 GitHub에 올라간 작업 브랜치: score()는 먼저 `git fetch origin main <브랜치>`를 부른 뒤
   origin/main...origin/<브랜치>(merge-base 기준)를 읽는다. PR 번호가 있으면 그 PR의 head 브랜치·head 커밋·base(main)가
   계산한 것과 같은지 gh로 확인하고, 다르면 판정을 남기지 않는다(--pr 오타, 아직 올리지 않은 커밋).
-- 판정 순서: 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 문서는 실행되지 않는 확장자만.
-- (T20) 실행되지 않는 문서는 민감 단어가 있어도 민감이 아니다(sensitive_docs만 민감).
-- (T21) 규칙 파일 = Claude가 실제로 읽는 파일: CLAUDE.md(어디든)·.claude/, 그리고 origin/main의 CLAUDE.md(T22: 하위 폴더 포함)·
-  .claude/CLAUDE.md가 `@경로` 줄로 불러오는 파일(불러온 파일 안의 `@경로`도 5단계까지). 이름이 AGENTS.md라는 것만으로는 규칙 파일이 아니다.
-  (T22) 규칙 파일이 심볼릭 링크(git 모드 120000)면 링크 대상도 규칙 파일(레포 밖·`..` 탈출은 거부), 경로는 git의 실제 경로로 맞춘다.
-  규칙 파일을 바꾼 PR은 🔴 기준 이상. PR에서 CLAUDE.md를 바꿔도 불러오기 목록은 main 기준.
-- (T21) 실행 중 읽는 리소스(src/main/resources/ 등) 아래의 .txt·.md는 문서가 아니라 코드.
-  파일 이름 형태의 테스트(*Test.java, test_*.py …)는 운영 소스 루트에서는 코드. 대안 기준은 small_tested_green으로 켠다.
+- 판정 순서·규칙 파일·레포 설정의 규칙은 am/review_core.py의 설명을 본다.
 - 공통 기본값(config/review.json)은 작업 트리가 아니라 가드 위치 레포의 origin/main(없으면 HEAD)에서 읽는다.
 - 레포별 설정(.github/review-risk.json)은 작업 브랜치가 아니라 origin/main에서 읽는다 — 작업자가 자기 PR에서 약하게 고쳐도 효과가 없다.
-  레포 설정은 고정 🔴·민감·설정 경로·민감 문서를 더할 수만 있고(내리는 길 없음), 배점은 공통 기본값(과 그 안의 repos.<이름>.points)만 쓴다.
-- 서비스 레포에 둘 점수 코드 복사본의 이름은 review_risk.py(위치는 4단계에서 .github/review/) — 어디에 있든 고정 🔴.
+- 서비스 레포에 둘 점수 코드 복사본은 .github/review/review_risk.py(`am review export`로 만든다) — 어디에 있든 고정 🔴.
+  (T23) PR에 Actions가 붙인 risk:* 라벨이 있으면 매니저 위험 등급과 비교해 높은 쪽을 쓴다.
 """
 import hashlib
 import json
-import posixpath
 import re
 import subprocess
 from pathlib import Path
 
+from . import review_core as C
 from . import state as S
+from .review_core import (  # noqa: F401 — 예전처럼 review.<이름>으로 쓰는 곳(테스트·state)을 위해 다시 내보낸다
+    COMMENT_MARK, COPY_PATH, EXTRA_KEYS, GRADES, IMPORT_DEPTH, IMPORT_RE, KINDS, LABELS, LINK_DEPTH, MARK, REPO_SETTINGS,
+    REVIEW_VERSION, TEXT_DOC_RE, _imports, _match, _merge_extra, _rank, _tree_paths, classify, extra_for, grade_of,
+    is_docs, is_rule_file, is_sensitive, is_test, points_for, score_changes, worst)
 
-REPO_SETTINGS = ".github/review-risk.json"
-GRADES = ("green", "orange", "red")
-MARK = {"green": "🟢", "orange": "🟠", "red": "🔴"}
-KINDS = ("pinned", "sensitive", "config", "code", "code-small-tested", "docs")
-EXTRA_KEYS = ("pinned_paths", "sensitive_paths", "config_paths", "sensitive_docs")  # 레포 설정이 더할 수 있는 것 (더하기만)
-TEXT_DOC_RE = r"\.(md|txt|rst|adoc)$"
-IMPORT_DEPTH = 5  # Claude Code의 @불러오기 최대 단계
 HOME_POINTER = Path.home() / ".config" / "agent-manager" / "home"  # 가드 위치 기록(읽기만). 테스트는 이 값을 바꾼다
 CONFIG_REL = "config/review.json"
 BRANCH_RE = re.compile(r"[A-Za-z0-9._/-]+")
@@ -124,6 +115,33 @@ def pr_merged_at(repo, repo_name, pr):
     return (out or {}).get("mergedAt") or None
 
 
+def pr_risk_label(repo, repo_name, pr):
+    """(T23) PR에 Actions가 붙인 risk:low|medium|high 라벨 → 등급(green|orange|red). 읽지 못했거나 없으면 None.
+    여러 개면 가장 높은 것."""
+    num = S._pr_number(pr)
+    if not num:
+        return None
+    out = gh_json(["pr", "view", num, *_repo_args(repo_name), "--json", "labels"], cwd=repo)
+    labels = (out or {}).get("labels")
+    names = {x.get("name") for x in labels if isinstance(x, dict)} if isinstance(labels, list) else set()
+    found = [g for g, label in LABELS.items() if label in names]
+    return worst(*found) if found else None
+
+
+def apply_label(res, label_grade):
+    """(T23) 매니저 위험 등급과 Actions 라벨 등급 중 높은 쪽을 위험 등급으로. 둘 다 결과에 남긴다(점수 숫자는 매니저 계산 그대로)."""
+    res["manager_grade"] = res["grade"]
+    res["actions_grade"] = label_grade
+    if label_grade is None:
+        res["warnings"] = res.get("warnings", []) + ["PR에 risk:* 라벨이 없어(또는 읽지 못해) 매니저 위험 점수만 씁니다"]
+        return res
+    if _rank(label_grade) > _rank(res["grade"]):
+        res["grade"] = label_grade
+        res["reasons"] = res["reasons"] + [[0, f"Actions 라벨 {LABELS[label_grade]}가 매니저 판정({res['manager_grade']})보다 "
+                                               "높아 높은 쪽을 씀"]]
+    return res
+
+
 def rev(repo, name):
     out = _git(repo, "rev-parse", "--verify", "--quiet", f"{name}^{{commit}}", check=False)
     return out.strip() if out else None
@@ -136,166 +154,25 @@ def branch_heads(repo, branch):
     return {h for h in (rev(repo, f"refs/heads/{branch}"), rev(repo, f"refs/remotes/origin/{branch}")) if h}
 
 
+def _reader(repo, ref):
+    """기준 ref의 파일 하나를 읽는 함수(review_core에 넘김) — 링크면 대상 글자. 없으면 None."""
+    return lambda path: _git(repo, "show", f"{ref}:{path}", check=False)
+
+
 def repo_settings(repo, ref="origin/main"):
     """대상 레포의 .github/review-risk.json — 기준 ref(origin/main)에서만. 없거나 읽지 못하면 {}(공통 기본값만)."""
-    out = _git(repo, "show", f"{ref}:{REPO_SETTINGS}", check=False)
-    if not out:
-        return {}
-    try:
-        cfg = json.loads(out)
-    except ValueError:
-        return {}
-    if not isinstance(cfg, dict):
-        return {}
-    return {k: [x for x in cfg.get(k, []) if isinstance(x, str)] for k in EXTRA_KEYS if isinstance(cfg.get(k), list)}
-
-
-IMPORT_RE = re.compile(r"(?<![\w`@])@([^\s`'\"<>()\[\]]+)")
-
-
-def _imports(text, origin):
-    """CLAUDE.md 본문의 `@경로` 불러오기 → 레포 루트 기준 경로들. 코드 블록·인라인 코드 안, 홈(~)·절대 경로, 레포 밖은 뺀다."""
-    out, fenced = [], False
-    base = posixpath.dirname(origin)
-    for line in text.splitlines():
-        if line.lstrip().startswith(("```", "~~~")):
-            fenced = not fenced
-            continue
-        if fenced:
-            continue
-        line = re.sub(r"`[^`]*`", "", line)
-        for m in IMPORT_RE.finditer(line):
-            ref = m.group(1).rstrip(".,;:")
-            if ref.startswith(("~", "/")) or re.match(r"[A-Za-z]:", ref):
-                continue
-            path = posixpath.normpath(posixpath.join(base, ref))
-            if path.startswith("..") or path == ".":
-                continue
-            out.append(path)
-    return out
-
-
-LINK_DEPTH = 5  # 심볼릭 링크를 따라가는 최대 단계
+    return C.parse_settings(_reader(repo, ref)(REPO_SETTINGS))
 
 
 def _tree(repo, ref):
     """ref의 파일 목록 → {경로: git 모드}. 읽지 못하면 {}."""
-    out = _git(repo, "ls-tree", "-r", "-z", ref, check=False) or ""
-    tree = {}
-    for entry in out.split("\0"):
-        meta, _, path = entry.partition("\t")
-        if path and meta:
-            tree[path] = meta.split(" ", 1)[0]
-    return tree
-
-
-def _tree_paths(tree, path):
-    """경로를 git의 실제 경로로 — 그대로 있으면 그것, 없으면 대소문자만 다른 경로들(맥·윈도우의 Claude는 읽는다).
-    둘 다 없으면 받은 경로 그대로(아직 없는 파일·폴더도 규칙으로 남긴다). 비교는 이 git 경로로 대소문자를 구분한다."""
-    if path in tree:
-        return [path]
-    low = path.lower()
-    return sorted(p for p in tree if p.lower() == low) or [path]
-
-
-def _link_target(repo, ref, link):
-    """링크(git 모드 120000) 하나의 대상 → 레포 루트 기준 경로. 절대 경로·홈·드라이브·레포 밖(`..` 탈출)·루트 자신이면 None."""
-    target = (_git(repo, "show", f"{ref}:{link}", check=False) or "").strip()
-    if not target or target.startswith(("/", "~", "\\")) or re.match(r"[A-Za-z]:", target):
-        return None
-    nxt = posixpath.normpath(posixpath.join(posixpath.dirname(link), target))
-    if nxt == ".." or nxt.startswith("../") or nxt == ".":
-        return None
-    return nxt
-
-
-def _resolve_dirs(repo, ref, tree, path):
-    """경로의 중간 폴더가 링크면(T22 수정 4: `.claude -> tools/agent`, `@shared/rules.md`의 shared) 따라가 실제 경로로.
-    마지막 이름은 그대로 둔다(파일 링크는 _follow_link가 맡는다). 레포 밖·LINK_DEPTH 초과(순환 포함)면 None."""
-    parts, i, hops = path.split("/"), 0, 0
-    while i < len(parts) - 1:
-        prefix = _tree_paths(tree, "/".join(parts[:i + 1]))[0]
-        if tree.get(prefix) != "120000":
-            i += 1
-            continue
-        hops += 1
-        nxt = _link_target(repo, ref, prefix) if hops <= LINK_DEPTH else None
-        if nxt is None:
-            return None
-        parts, i = nxt.split("/") + parts[i + 1:], 0  # 대상 안에도 링크가 있을 수 있어 처음부터 다시
-    return "/".join(parts)
-
-
-def _follow_link(repo, ref, tree, path):
-    """git 모드 120000(심볼릭 링크)이면 링크 대상을 따라간다 → 거쳐 간 경로들(처음 것 포함, 마지막이 실제 파일).
-    대상의 중간 폴더가 링크여도 따라간다. 레포 밖(`..` 탈출)·절대 경로·너무 깊은 링크·순환은 거기서 멈춘다(그 대상은 읽지 않는다)."""
-    chain = [path]
-    while tree.get(chain[-1]) == "120000":
-        if len(chain) > LINK_DEPTH:
-            return chain + [None]
-        nxt = _link_target(repo, ref, chain[-1])
-        nxt = nxt and _resolve_dirs(repo, ref, tree, nxt)
-        if not nxt or nxt in chain:
-            return chain + [None]
-        chain.append(_tree_paths(tree, nxt)[0])
-    return chain
-
-
-def _rule_dir_links(repo, cfg, ref, tree):
-    """agent_rule_paths의 폴더(.claude/)가 링크면 그 대상 폴더 — 그 아래 파일도 Claude가 읽는 규칙 파일(T22 수정 4)."""
-    pats = cfg.get("agent_rule_paths", [])
-    dirs = set()
-    for link, mode in tree.items():
-        if mode == "120000" and not _match(link, pats) and _match(link + "/", pats):
-            real = _resolve_dirs(repo, ref, tree, link + "/_")  # 폴더 링크를 중간 폴더로 보고 풀기(연쇄·탈출 검사 포함)
-            if real:
-                dirs.add(posixpath.dirname(real) + "/")
-    return dirs
+    return C.parse_tree(_git(repo, "ls-tree", "-r", "-z", ref, check=False))
 
 
 def rule_sets(repo, cfg, ref="origin/main"):
-    """Claude가 실제로 읽는 규칙 파일 중 불러오기·링크로 들어오는 것 → {"files", "dirs", "missing"}(각각 정렬된 목록).
-    files: ref(main)의 CLAUDE.md(T22: 하위 폴더 포함 어디든)·.claude/CLAUDE.md가 `@경로`로 불러오는 파일(불러온 파일 안의
-    불러오기도 IMPORT_DEPTH단계까지)과, 규칙 파일이 심볼릭 링크(git 모드 120000)면 그 링크 대상(T22, 레포 밖·`..` 탈출은 거부).
-    중간 폴더가 링크면 실제 경로로 푼다(T22 수정 4). dirs: .claude/ 같은 규칙 폴더가 링크면 그 대상 폴더("경로/").
-    missing: main에 아직 없는 불러오기 대상 — 대소문자 무시로 비교한다(T22 수정 5, 맥·윈도우의 Claude는 읽는다).
-    CLAUDE.md 자신·.claude/는 agent_rule_paths가 맡는다. 작업 브랜치가 아니라 main 기준 — PR에서 CLAUDE.md의 불러오기를
-    지워도 그 PR의 판정은 바뀌지 않는다. 있는 파일은 git의 실제 경로로 맞춘다(대소문자만 다른 불러오기 → 실제 경로)."""
-    tree = _tree(repo, ref)
-    entries = list(cfg.get("rule_entry_files", ["CLAUDE.md", ".claude/CLAUDE.md"]))
-    entries += sorted(p for p in tree if posixpath.basename(p).lower() == "claude.md")
-    found, seen = set(), set()
-    todo = [(f, 0) for f in entries]
-    while todo:
-        name, depth = todo.pop(0)
-        name = _resolve_dirs(repo, ref, tree, name)
-        if name is None:
-            continue
-        for actual in _tree_paths(tree, name):
-            if actual in seen:
-                continue
-            seen.add(actual)
-            chain = _follow_link(repo, ref, tree, actual)
-            real = chain[-1]
-            found.update(p for p in chain[1:] if p)  # 링크 대상도 Claude가 읽는 규칙 파일
-            if real is None:
-                continue
-            seen.add(real)
-            text = _git(repo, "show", f"{ref}:{real}", check=False)
-            if not text:
-                continue
-            # 링크를 거쳤으면 불러오기의 기준 폴더가 링크 위치인지 대상 위치인지 모호하다 — 둘 다 규칙으로(안전한 쪽)
-            imports = set(_imports(text, actual)) | set(_imports(text, real))
-            for path in sorted(imports):
-                path = _resolve_dirs(repo, ref, tree, path)
-                if path is None:
-                    continue
-                for hit in _tree_paths(tree, path):
-                    found.add(hit)
-                    if depth + 1 < IMPORT_DEPTH:
-                        todo.append((hit, depth + 1))
-    return {"files": sorted(p for p in found if p in tree), "dirs": sorted(_rule_dir_links(repo, cfg, ref, tree)),
-            "missing": sorted(p for p in found if p not in tree)}
+    """Claude가 실제로 읽는 규칙 파일 중 불러오기·링크로 들어오는 것 → {"files", "dirs", "missing"} — review_core.rule_sets_from.
+    작업 브랜치가 아니라 main 기준 — PR에서 CLAUDE.md의 불러오기를 지워도 그 PR의 판정은 바뀌지 않는다."""
+    return C.rule_sets_from(_tree(repo, ref), _reader(repo, ref), cfg)
 
 
 def rule_files(repo, cfg, ref="origin/main"):
@@ -304,182 +181,11 @@ def rule_files(repo, cfg, ref="origin/main"):
     return sorted(sets["files"] + sets["missing"])
 
 
-def is_rule_file(path, cfg, extra=None):
-    """규칙 파일인가: agent_rule_paths, main에 있는 불러오기·링크 대상(git 경로 그대로), 규칙 폴더 링크의 대상 폴더 아래,
-    main에 아직 없는 불러오기 대상(대소문자 무시)."""
-    norm = path.replace("\\", "/")
-    extra = extra or {}
-    if _match(norm, cfg.get("agent_rule_paths", [])) or norm in extra.get("rule_files", []):
-        return True
-    low = norm.lower()
-    if any(low.startswith(d.lower()) for d in extra.get("rule_dirs", [])):
-        return True
-    return low in {m.lower() for m in extra.get("rule_missing", [])}
-
-
 def diff_files(repo, base, head):
     """base...head(merge-base 기준) 변경 → [{path, added, deleted, new}]. 바이너리는 0줄."""
     common = ["--no-renames", "--no-ext-diff", "--no-textconv", "-z", f"{base}...{head}"]
-    numstat = _git(repo, "diff", "--numstat", *common) or ""
-    added_files = set(filter(None, (_git(repo, "diff", "--name-only", "--diff-filter=A", *common) or "").split("\0")))
-    files = []
-    for entry in numstat.split("\0"):
-        parts = entry.split("\t", 2)
-        if len(parts) != 3:
-            continue
-        a, d, path = parts
-        files.append({"path": path, "added": int(a) if a.isdigit() else 0, "deleted": int(d) if d.isdigit() else 0,
-                      "new": path in added_files})
-    return files
-
-
-def _merge_extra(*extras):
-    out = {k: [] for k in EXTRA_KEYS}
-    for e in extras:
-        for k in EXTRA_KEYS:
-            out[k] += list((e or {}).get(k, []))
-    return out
-
-
-def points_for(cfg, extra=None):
-    """배점: 공통 기본값 + 공통 파일의 repos.<이름>.points(레포별 배점 — 대상 레포 설정에서는 오지 않는다)."""
-    return {**cfg["points"], **((extra or {}).get("points") or {})}
-
-
-def _match(path, patterns, lower=True):
-    norm = path.replace("\\", "/")
-    norm = norm.lower() if lower else norm
-    return any(re.search(p, norm) for p in patterns)
-
-
-def is_test(path, cfg):
-    """테스트 경로 — 대소문자를 그대로 본다(LatestTest.kt는 테스트, Latest.kt·Contest.java는 아님).
-    테스트 소스 루트(src/test/ 등)·*.test.*·*.spec.*는 어디서나 테스트. 파일 이름 형태(*Test.java, test_*.py …)는
-    운영 소스 루트(src/main/, app/, src/ 아래 테스트 루트가 아닌 곳)에서는 코드다(src/main/…/ABTest.java, app/test_mode.py)."""
-    if _match(path, cfg["test_paths"], lower=False):
-        return True
-    return _match(path, cfg.get("test_name_paths", []), lower=False) and not _match(path, cfg.get("prod_source_paths", []))
-
-
-def is_docs(path, cfg):
-    """문서는 실행되지 않는 확장자만 — docs/ 아래라도 .js·.py 같은 실행 파일은 일반 코드.
-    실행 중 읽는 리소스(runtime_text_paths, 예: src/main/resources/) 아래의 .txt·.md도 문서가 아니다(프롬프트·템플릿)."""
-    if not _match(path, cfg["docs_paths"]):
-        return False
-    return not (_match(path, cfg.get("runtime_text_paths", [])) and _match(path, [TEXT_DOC_RE]))
-
-
-def is_sensitive(path, cfg, extra=None):
-    """민감 경로. 실행되지 않는 문서(.md·.txt·이미지 등)는 경로에 민감 단어가 있어도 민감이 아니다 — 예외는
-    규칙 파일(CLAUDE.md·.claude/·main의 CLAUDE.md가 불러오는 파일)과 sensitive_docs(.codex/, 레포 설정이 나열한 문서)."""
-    extra = extra or {}
-    if is_rule_file(path, cfg, extra):
-        return True
-    if is_docs(path, cfg):
-        return _match(path, cfg.get("sensitive_docs", []) + extra.get("sensitive_docs", []))
-    return _match(path, cfg["sensitive_paths"] + extra.get("sensitive_paths", []))
-
-
-def classify(path, cfg, extra=None):
-    """고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 레포 설정(extra)은 각 단계에 더하기만 한다."""
-    extra = extra or {}
-    if _match(path, cfg["pinned_paths"] + extra.get("pinned_paths", [])):
-        return "pinned"
-    if is_sensitive(path, cfg, extra):
-        return "sensitive"
-    if _match(path, cfg["config_paths"] + extra.get("config_paths", [])):
-        return "config"
-    if is_test(path, cfg) or is_docs(path, cfg):
-        return "docs"
-    return "code"
-
-
-def grade_of(score, cfg):
-    g = cfg["grades"]
-    return "red" if score >= g["red"] else "orange" if score >= g["orange"] else "green"
-
-
-def score_changes(files, cfg, extra=None):
-    """순수 계산: 같은 입력 → 같은 결과. → {score, grade, alt_grade, reasons, pinned, kind, files, lines}"""
-    pts = points_for(cfg, extra)
-    cats = {}
-    for f in files:
-        cats.setdefault(classify(f["path"], cfg, extra), []).append(f)
-    lines = sum(f["added"] + f["deleted"] for f in files)
-    tests = [f for f in files if is_test(f["path"], cfg)]
-    reasons = []
-    if cats.get("pinned"):
-        names = ", ".join(sorted(f["path"] for f in cats["pinned"]))
-        reasons.append([pts["pinned"], f"고정 🔴 경로: {names}"])
-        score = pts["pinned"]
-        kind = "pinned"
-    else:
-        candidates = []
-        if cats.get("sensitive"):
-            rules = [f["path"] for f in cats["sensitive"] if is_rule_file(f["path"], cfg, extra)]
-            # 기존 파일 수정 가산은 실행되는 파일(또는 규칙 파일)을 고쳤을 때만 — 명시적 민감 문서만 고치면 60(🟠).
-            # 이유 문구의 '(기존 파일 수정)'도 가산이 붙었을 때만(T21: 민감 문서만 고친 PR이 '기존 파일 수정'으로 보이지 않게)
-            modified = any(not f["new"] and (not is_docs(f["path"], cfg) or f["path"] in rules) for f in cats["sensitive"])
-            s_pts = pts["sensitive"] + (pts["sensitive_modified"] if modified else 0)
-            if rules:  # 규칙 파일을 바꾼 PR은 새 파일이어도 🔴 기준 이상
-                s_pts = max(s_pts, pts.get("agent_rules", 0))
-            candidates.append(("sensitive", s_pts,
-                               ("에이전트 규칙 파일" if rules else "민감 경로") + (" (기존 파일 수정)" if modified else "") + ": " +
-                               ", ".join(sorted(f["path"] for f in cats["sensitive"]))))
-        if cats.get("config"):
-            candidates.append(("config", pts["config"], "설정 파일: " + ", ".join(sorted(f["path"] for f in cats["config"]))))
-        if cats.get("code"):
-            modified = any(not f["new"] for f in cats["code"])
-            candidates.append(("code", pts["code"] + (pts["code_modified"] if modified else 0),
-                               "일반 코드" + (" (기존 파일 수정)" if modified else "")))
-        if cats.get("docs") or not files:
-            candidates.append(("docs", pts["docs"], "문서·테스트·이미지만" if files else "변경 없음"))
-        kind, score, why = max(candidates, key=lambda c: c[1])
-        reasons.append([score, why])
-        reasons += [[0, f"(참고) {w}"] for k, _s, w in candidates if k != kind and k != "docs"]
-        if lines > pts["big_lines_over"]:
-            score += pts["big_lines"]
-            reasons.append([pts["big_lines"], f"큰 변경: {lines}줄 > {pts['big_lines_over']}줄"])
-        if len(files) > pts["many_files_over"]:
-            score += pts["many_files"]
-            reasons.append([pts["many_files"], f"파일 많음: {len(files)}개 > {pts['many_files_over']}개"])
-        t_add, t_del = sum(f["added"] for f in tests), sum(f["deleted"] for f in tests)
-        net = pts.get("test_net_deleted", 0)
-        if net and t_del - t_add > pts.get("test_net_deleted_over", 50):
-            # 레포별(매니저 레포): 지운 테스트 줄이 더한 줄보다 크게 많으면 +20, 최소 🟠 (+15 규칙 대신)
-            score = max(score + net, cfg["grades"]["orange"])
-            reasons.append([net, f"테스트 줄 크게 감소: -{t_del} +{t_add} (최소 🟠)"])
-        elif t_del > t_add and t_del > pts["test_deleted_over"]:
-            score += pts["test_deleted"]
-            reasons.append([pts["test_deleted"], f"테스트 줄 감소: -{t_del} +{t_add}"])
-    grade = grade_of(score, cfg)
-    alt_grade = grade
-    # 대안 기준: 민감·설정이 아니고, 변경이 작고, 테스트가 함께 바뀐 일반 코드는 🟢.
-    # 표에는 늘 함께 보이고, 판정에 쓰는 것은 config의 small_tested_green이 true일 때만
-    if kind == "code" and tests and lines <= cfg["alternative"]["max_lines"] and not any(
-            r[1].startswith("테스트 줄") for r in reasons):
-        kind, alt_grade = "code-small-tested", "green"
-        if cfg.get("small_tested_green"):
-            grade = "green"
-            reasons.append([0, "대안 기준 적용(small_tested_green): 작은 일반 코드 + 테스트 → 🟢"])
-    touched_rules = any(is_rule_file(f["path"], cfg, extra) for f in files)
-    return {"version": REVIEW_VERSION, "score": score, "grade": grade, "alt_grade": alt_grade,
-            "reasons": reasons, "pinned": kind == "pinned", "kind": kind, "files": len(files), "lines": lines,
-            "agent_rules": touched_rules}
-
-
-def extra_for(cfg, repo_name=None, repo_cfg=None, settings=None, rules=None):
-    """공통 기본값의 레포 이름별 추가(매니저 레포 자신) + 대상 레포 origin/main의 설정 + 보정용 인수.
-    rules: main의 CLAUDE.md가 불러오는 규칙 파일 — rule_sets의 결과(dict) 또는 파일 목록(list, 있는 파일로 본다)."""
-    named = cfg.get("repos", {}).get((repo_name or "").split("/")[-1].lower(), {})
-    out = _merge_extra(named, repo_cfg, settings)
-    sets = rules if isinstance(rules, dict) else {"files": list(rules or [])}
-    out["rule_files"] = list(sets.get("files", [])) + list(sets.get("missing", []))
-    out["rule_dirs"] = list(sets.get("dirs", []))
-    out["rule_missing"] = list(sets.get("missing", []))
-    if isinstance(named.get("points"), dict):  # 레포별 배점은 공통 파일(가드 위치 origin/main)에서만
-        out["points"] = dict(named["points"])
-    return out
+    return C.parse_numstat(_git(repo, "diff", "--numstat", *common) or "",
+                           _git(repo, "diff", "--name-only", "--diff-filter=A", *common) or "")
 
 
 def check_pr(repo, repo_name, pr, branch, head):
@@ -515,9 +221,11 @@ def score(repo, branch, root=None, repo_name=None, pr=None):
     if pr:
         check_pr(repo, repo_name, pr, branch, head)
     base = (_git(repo, "merge-base", "origin/main", head) or "").strip()
-    extra = extra_for(cfg, repo_name, repo_settings(repo), rules=rule_sets(repo, cfg))
-    res = score_changes(diff_files(repo, "origin/main", head), cfg, extra)
+    res = C.score_tree(diff_files(repo, "origin/main", head), cfg, _tree(repo, "origin/main"), _reader(repo, "origin/main"),
+                       repo_name)
     res.update(base_sha=base, head_sha=head, pr=S.pr_ref(pr) if pr else None)
+    if pr:  # T23: Actions 라벨(risk:*)이 더 높으면 높은 쪽 — 둘 다 기록
+        apply_label(res, pr_risk_label(repo, repo_name, pr))
     return res
 
 
@@ -526,7 +234,8 @@ def verdict_record(res):
     return {**{k: res[k] for k in VERDICT_KEEP if k in res}, "at": S.now(), "source": "risk-only"}
 
 
-VERDICT_KEEP = ("version", "score", "grade", "alt_grade", "reasons", "pinned", "kind", "base_sha", "head_sha", "pr", "files", "lines")
+VERDICT_KEEP = ("version", "score", "grade", "alt_grade", "reasons", "pinned", "kind", "base_sha", "head_sha", "pr", "files", "lines",
+                "manager_grade", "actions_grade")
 
 
 # ---- 2단계: 검증 워커의 review.json (T21) ----
@@ -543,14 +252,6 @@ LIMITS = {"intent": 2000, "architecture": 2000, "reason": 1000, "location": 300,
 SEVERITY_GRADE = {"높음": "red", "중간": "orange", "낮음": "green"}
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 REVIEWER_RE = re.compile(r"(claude|codex):ctx_[0-9a-f]+")
-
-
-def _rank(grade):
-    return GRADES.index(grade)
-
-
-def worst(*grades):
-    return max((g for g in grades if g), key=_rank, default="green")
 
 
 def _text(errors, where, value, limit, empty_ok=False):
@@ -875,3 +576,77 @@ def calibrate_tables(cal):
         L.append(f"| {r['sha'][:8]} | {r['subject'][:60].replace('|', '/')} | {MARK[res['grade']]} | {res['score']} | "
                  f"{res['kind']} | {MARK[res['alt_grade']]} |")
     return "\n".join(L)
+
+
+# ---- 4단계 준비: 서비스 레포 복사본 (T23) ----
+# 복사본 = 첫 줄(버전·본문 해시) + 안내 + am/review_core.py(DEFAULT_CONFIG에 기본 설정을 넣음) + 실행 줄.
+# 매니저는 병합 전에 레포 main의 복사본 첫 줄이 지금 export 결과와 같은지 본다(copy_status) — 다르면 자동 병합 안 함.
+COPY_HEADER_RE = re.compile(r"# review_risk version=(\S+) sha256=([0-9a-f]{64})")
+COPY_NOTICE = (
+    "# 원본: taeng-agent-manager am/review.py(점수 계산은 am/review_core.py) — 직접 고치지 말고 매니저 레포에서 export\n"
+    "#   python -m am review export .github/review/review_risk.py   (기본 설정 config/review.json은 아래 DEFAULT_CONFIG)\n"
+    "#   레포별 설정: 이 레포의 .github/review-risk.json(PR의 base 커밋에서 읽음)\n"
+    "#   실행: python3 .github/review/review_risk.py --base <base sha> --head <head sha> [--json] [--markdown]\n")
+CONFIG_MARKER = "DEFAULT_CONFIG = None\n"
+COPY_DIFFERENT = "점수 복사본 버전 다름 — 맞추는 PR 먼저"
+COPY_UNKNOWN = "점수 복사본을 확인하지 못함 — 사람 병합"
+
+
+def export_text(cfg=None):
+    """단독 실행 복사본의 글자(결정론 — 같은 코드·설정이면 같은 바이트). cfg를 안 주면 load_config()(가드 위치 origin/main)."""
+    cfg = load_config() if cfg is None else cfg
+    src = Path(C.__file__).read_text(encoding="utf-8").replace("\r\n", "\n")
+    if src.count(CONFIG_MARKER) != 1:
+        raise ReviewError("review_core.py에서 DEFAULT_CONFIG 줄을 찾지 못했습니다")
+    blob = json.dumps(cfg, ensure_ascii=False, sort_keys=True, indent=1)
+    lit = f"r'''{blob}'''" if "'''" not in blob and not blob.endswith("\\") else repr(blob)
+    body = (COPY_NOTICE + src.replace(CONFIG_MARKER, f"DEFAULT_CONFIG = json.loads({lit})\n")
+            + '\n\nif __name__ == "__main__":\n    import sys\n    sys.exit(standalone())\n')
+    digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
+    return f"# review_risk version={REVIEW_VERSION} sha256={digest}\n" + body
+
+
+def copy_info(text):
+    """복사본 글자 → {version, sha256, body_ok}(body_ok: 본문 해시가 첫 줄과 같은가). 첫 줄 형식이 아니면 None."""
+    first, _, body = (text or "").partition("\n")
+    m = COPY_HEADER_RE.fullmatch(first.strip())
+    if not m:
+        return None
+    return {"version": m.group(1), "sha256": m.group(2),
+            "body_ok": hashlib.sha256(body.encode("utf-8")).hexdigest() == m.group(2)}
+
+
+def copy_status(repo, ref="origin/main", cfg=None):
+    """레포 ref(origin/main)의 .github/review/review_risk.py가 지금 export 결과와 같은가 → {status, reason, found, want}.
+    status: "same" | "different" | "missing"(복사본이 아직 없음 — 지금처럼) | "unknown"(읽기 실패 — 자동 병합 안 함).
+    fetch하지 않는다(부르는 쪽이 필요하면 먼저). 'missing'은 ref를 읽었고 그 경로가 트리에 없을 때만이다 —
+    레포가 없거나 git이 실패하면 '같음'·'없음'으로 통과시키지 않고 'unknown'(T23 수정 2: fail-open 막기)."""
+    def unknown(why):
+        return {"status": "unknown", "reason": why, "found": None, "want": None}
+    if not repo or not Path(repo).is_dir():
+        return unknown("이 기기에 로컬 레포가 없어 점수 복사본을 확인할 수 없습니다")
+    if _git(repo, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", check=False) is None:
+        return unknown(f"{ref}를 읽지 못했습니다(fetch했는지 확인)")
+    listed = _git(repo, "ls-tree", "--name-only", ref, "--", COPY_PATH, check=False)
+    if listed is None:
+        return unknown(f"{ref}의 파일 목록을 읽지 못했습니다")
+    if not listed.strip():
+        return {"status": "missing", "reason": f"{ref}에 {COPY_PATH}가 없습니다", "found": None, "want": None}
+    text = _git(repo, "show", f"{ref}:{COPY_PATH}", check=False)
+    if text is None:
+        return unknown(f"{ref}:{COPY_PATH}를 읽지 못했습니다")
+    try:
+        want = copy_info(export_text(cfg))
+    except ReviewError as e:
+        return unknown(f"지금 export 결과를 만들지 못했습니다: {e}")
+    found = copy_info(text)
+    if not found:
+        reason = "첫 줄이 '# review_risk version=… sha256=…' 형식이 아닙니다"
+    elif not found["body_ok"]:
+        reason = "본문이 첫 줄의 해시와 다릅니다(복사본을 손으로 고침)"
+    elif (found["version"], found["sha256"]) != (want["version"], want["sha256"]):
+        reason = (f"레포 version={found['version']} sha256={found['sha256'][:12]} ≠ 지금 export "
+                  f"version={want['version']} sha256={want['sha256'][:12]}")
+    else:
+        return {"status": "same", "reason": "같음", "found": found, "want": want}
+    return {"status": "different", "reason": reason, "found": found, "want": want}

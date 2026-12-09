@@ -289,6 +289,7 @@ def merge_auto_ok(p, ref, root=None, head=None, merge=False):
     merge_main이 auto_gates에 없으면 항상 묻기. 있으면 그 PR 작업이 검증 통과(verified)이고, 판정(review_verdict)이
     이 PR 번호·이 버전으로 매겨졌고 🟢(또는 사용자 merge_auto에 있는 🟠)이고, 판정한 뒤 작업 브랜치 head가 바뀌지 않았을 때만 자동.
     T21: 판정은 검증 판정(source: review)이어야 한다 — 위험 점수만(risk-only)은 사람.
+    T23: 점수 복사본이 있는 레포에서 main의 복사본 버전이 지금 export와 다르면 사람.
     merge=True(실제 병합 명령): 명령이 판정 head를 고정해야 한다(gh pr merge --match-head-commit <판정 head>,
     API는 본문 sha) — head가 없거나 다르면 묻기. 🔴·판정 없음·head 바뀜·브랜치를 확인할 수 없음 → 묻기."""
     from . import review  # review가 state를 쓰므로 여기서 불러온다
@@ -308,6 +309,10 @@ def merge_auto_ok(p, ref, root=None, head=None, merge=False):
         return False
     grade = v.get("grade")
     if grade == "red" or grade not in merge_auto_levels()[0]:
+        return False
+    # T23: 점수 복사본(.github/review/review_risk.py)이 있는 레포는 main의 복사본이 지금 export와 같아야 — 다르면 사람
+    # ("점수 복사본 버전 다름 — 맞추는 PR 먼저"). 복사본이 아직 없는 레포는 지금처럼. 읽기 실패(unknown)도 사람(T23 수정 2).
+    if review.copy_status(local_path(p, root))["status"] not in ("same", "missing"):
         return False
     heads = review.branch_heads(local_path(p, root), t.get("branch"))
     if heads:

@@ -37,6 +37,19 @@
    예전 검증 판정은 무효(`superseded_review`, 이유 포함)로 표시된다 — 지금 판정은 위험 점수만이라 사람이 병합하거나, 다시 검증해 기록한다.
    위험 점수만으로는 병합 명령을 안내하지 않는다.
 
+## 서비스 레포의 Actions 라벨과 점수 복사본 (T23)
+
+서비스 레포에는 PR마다 위험 점수를 계산하는 Actions가 있다(설치 묶음 [`kit/service-review/`](../kit/service-review/README.md)).
+점수 코드는 매니저 레포 `am/review_core.py`의 복사본(`.github/review/review_risk.py`, `am review export`로 만든다)이라 매니저 점수와 같다.
+
+| 무엇 | 매니저가 하는 일 |
+|---|---|
+| PR의 `risk:low\|medium\|high` 라벨 | `am review score`/`record`가 읽어 매니저 위험 등급과 비교하고 **높은 쪽**을 위험 등급으로 쓴다. 기록에 `manager_grade`·`actions_grade` 둘 다 남는다. 라벨이 없으면 매니저 값만(경고 한 줄) |
+| 복사본 버전 | 병합 전 `am review copy-check <slug>` — 같음 / 다름 / 없음. 복사본이 있는 레포에서 다르면 자동 병합하지 않는다("점수 복사본 버전 다름 — 맞추는 PR 먼저") |
+| 판정 표 댓글 | `<!-- review-risk -->`로 시작하는 댓글 하나(커밋마다 갱신). 참고용 — 검증 판정은 `am review record` |
+
+라벨·댓글은 표시용이다. 워커는 위험 점수를 스스로 매기지 않는다.
+
 ## 검증 워커 지시문 템플릿
 
 ```

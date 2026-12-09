@@ -151,7 +151,8 @@ taeng-agent-manager/
 | 아이디어 → 기능명세서·구현 순서 | intaeng `/기획` |
 | 프로젝트 레포 규칙·지식베이스·커밋 훅·CI | intaeng `/지식베이스` |
 | 디자인 (사용자 흐름 → 도구 고르기 → 시안 3개 → 사용자 선택 → 세부 → 적용 → 검수 → 보고) | [`docs/design-guide.md`](docs/design-guide.md) — 디자인 요청이면 먼저 읽는 문서 |
-| 워커에게 줄 작업 지시문 | intaeng `/맡기기` |
+| 워커에게 줄 작업 지시문 | [`docs/delegate-template.md`](docs/delegate-template.md) (검증 워커는 [리뷰 가이드](docs/review-guide.md#검증-워커-지시문-템플릿)) |
+| 서비스 레포 리뷰 위험 점수(Actions·라벨·판정 표 댓글) | [`kit/service-review/`](kit/service-review/README.md) + `am review export`·`am review copy-check` |
 | PR 마무리 · 순서대로 병합 · 이어하기 | intaeng `/마무리` `/머지` `/이어하기` |
 | 코드 리뷰 (정확성·테스트·보안·규칙 + 검증) | reviewflow |
 | API 스모크 테스트 | qaflow |

@@ -740,6 +740,95 @@ class ReviewCliTest(unittest.TestCase):
         self.addCleanup(S.USER_GUARD_FILE.unlink)
         self.assertTrue(S.merge_auto_ok(S.load("app", self.root), "PR#5", self.root))
 
+    # ---- T23: 점수 복사본 버전 확인·Actions 라벨 비교 ----
+    def put_main(self, rel, text):
+        (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (self.repo / rel).write_text(text, encoding="utf-8")
+        _git(self.repo, "add", "-A")
+        _git(self.repo, "commit", "-q", "-m", f"main {rel}")
+        _git(self.repo, "push", "-q", "origin", "main")
+
+    def test_merge_auto_needs_matching_score_copy(self):
+        """T23: 복사본이 있는 레포는 main의 복사본이 지금 export와 같아야 자동 병합 — 다르면 사람. 없으면 지금처럼."""
+        self.ready()
+        S.USER_GUARD_FILE.parent.mkdir(parents=True, exist_ok=True)
+        S.USER_GUARD_FILE.write_text(json.dumps({"auto_gates": ["merge_main"]}), encoding="utf-8")
+        self.addCleanup(S.USER_GUARD_FILE.unlink)
+        code, out = self.am("review", "copy-check", "app")
+        self.assertEqual(code, 0, out)
+        self.assertIn("없음", out)
+        self.assertEqual(self.record(self.write_review())[0], 0)
+        self.assertTrue(S.merge_auto_ok(S.load("app", self.root), "PR#5", self.root))  # 복사본 없음 → 지금처럼
+        text = R.export_text()
+        self.put_main(R.COPY_PATH, text.replace('"code": 25', '"code": 1'))  # 손으로 고친(버전 다른) 복사본
+        code, out = self.am("review", "copy-check", "app")
+        self.assertEqual(code, 1, out)
+        self.assertIn("다름", out)
+        self.assertIn(R.COPY_DIFFERENT, out)
+        self.assertFalse(S.merge_auto_ok(S.load("app", self.root), "PR#5", self.root))
+        code, out = self.record(self.write_review(name="2.json"))
+        self.assertEqual(code, 0, out)
+        self.assertIn(R.COPY_DIFFERENT, out)
+        self.assertNotIn("gh pr merge", out)
+        self.put_main(R.COPY_PATH, text)
+        code, out = self.am("review", "copy-check", "app")
+        self.assertEqual(code, 0, out)
+        self.assertIn("같음", out)
+        self.assertTrue(S.merge_auto_ok(S.load("app", self.root), "PR#5", self.root))
+
+    def test_merge_auto_refuses_unreadable_score_copy(self):
+        """T23 수정 2: 복사본을 읽지 못하면(git 오류 등) '같음'·'없음'처럼 통과시키지 않는다 — 모름, 자동 병합 안 함."""
+        self.ready()
+        S.USER_GUARD_FILE.parent.mkdir(parents=True, exist_ok=True)
+        S.USER_GUARD_FILE.write_text(json.dumps({"auto_gates": ["merge_main"]}), encoding="utf-8")
+        self.addCleanup(S.USER_GUARD_FILE.unlink)
+        self.assertEqual(self.record(self.write_review())[0], 0)
+        self.assertTrue(S.merge_auto_ok(S.load("app", self.root), "PR#5", self.root))
+        unknown = {"status": "unknown", "reason": "읽기 실패", "found": None, "want": None}
+        with patch.object(R, "copy_status", return_value=unknown):
+            self.assertFalse(S.merge_auto_ok(S.load("app", self.root), "PR#5", self.root))
+            code, out = self.record(self.write_review(name="2.json"))
+            self.assertEqual(code, 0, out)
+            self.assertIn(R.COPY_UNKNOWN, out)
+            self.assertNotIn("gh pr merge", out)
+            code, out = self.am("review", "copy-check", "app")
+            self.assertEqual(code, 1, out)
+            self.assertIn("모름", out)
+
+    def labels_gh(self, names):
+        def fake(args, cwd=None):
+            self.gh_calls.append(args)
+            if "labels" in args:
+                return {"labels": [{"name": n} for n in names]}
+            return dict(self.pr_info) if "headRefOid" in ",".join(args) else None
+        return patch.object(R, "gh_json", side_effect=fake)
+
+    def test_actions_label_higher_wins_and_both_recorded(self):
+        """T23: PR의 risk:* 라벨이 매니저 위험 등급보다 높으면 높은 쪽 — 기록에 둘 다. 낮거나 같으면 매니저 값, 없으면 경고 한 줄."""
+        self.ready()
+        code, out = self.am("review", "score", "app", "T1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("경고: PR에 risk:* 라벨이 없어", out)
+        v = S.load("app", self.root)["tasks"][0]["review_verdict"]
+        self.assertEqual((v["grade"], v["manager_grade"], v["actions_grade"]), ("green", "green", None))
+        with self.labels_gh(["risk:low", "bug"]):
+            code, out = self.am("review", "score", "app", "T1")
+        self.assertNotIn("경고", out)
+        v = S.load("app", self.root)["tasks"][0]["review_verdict"]
+        self.assertEqual((v["grade"], v["actions_grade"]), ("green", "green"))
+        with self.labels_gh(["risk:medium", "risk:high"]):
+            code, out = self.am("review", "score", "app", "T1")
+            self.assertEqual(code, 0, out)
+            self.assertIn("Actions 라벨 risk:high", out)
+            v = S.load("app", self.root)["tasks"][0]["review_verdict"]
+            self.assertEqual((v["grade"], v["manager_grade"], v["actions_grade"], v["score"]), ("red", "green", "red", 5))
+            code, out = self.record(self.write_review())
+            self.assertEqual(code, 0, out)
+        v = S.load("app", self.root)["tasks"][0]["review_verdict"]
+        self.assertEqual((v["source"], v["grade"], v["risk_grade"], v["red_cause"], v["manager_grade"], v["actions_grade"]),
+                         ("review", "red", "red", "risk", "green", "red"))
+        self.assertNotIn("gh pr merge", out)
+
     def test_record_red_by_findings_fails_review_and_counts_round(self):
         self.ready()
         f = self.write_review(findings=[{"severity": "높음", "lens": "보안", "location": "src/x.py:1", "summary": "토큰 노출",

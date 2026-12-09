@@ -66,7 +66,7 @@ taeng-agent-manager/            ← Orca에서 여는 매니저 레포
   `{version, score, grade(green|orange|red), alt_grade, reasons[[점수, 이유]], pinned, kind(pinned|sensitive|config|code|code-small-tested|docs), base_sha, head_sha, pr, files, lines, at, source:"risk-only"}`.
   비교는 `git fetch origin main <브랜치>` 뒤 `origin/main...origin/<브랜치>`(로컬 브랜치가 GitHub와 다르면 오류). 작업에 PR 번호가 있으면 `gh pr view`로 PR의 head 브랜치·head 커밋·base(main)를 확인하고, 다르면 판정을 남기지 않는다.
   판정 순서는 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 레포 설정(`.github/review-risk.json`)은 origin/main에서만 읽고 고정 🔴·민감·설정 경로·민감 문서(`sensitive_docs`)를 더하기만 한다. 점수를 넣는 인수는 없다.
-  고정 🔴(배점·보정과 상관없이 100점): `REVIEW.md`, `.github/workflows/`, `CODEOWNERS`, 점수 코드 `am/review.py`, 검증 판정 코드 `am/verification.py`(T20), 서비스 레포의 점수 코드 복사본 `review_risk.py`(어느 폴더에 있든 — 4단계에서 `.github/review/`에 둔다, T20), 점수 설정 `config/review.json`·`.github/review-risk.json`, `am/guard.py`, 상태 코드 `am/state.py`(T21).
+  고정 🔴(배점·보정과 상관없이 100점): `REVIEW.md`, `.github/workflows/`, `CODEOWNERS`, 점수 코드 `am/review.py`·`am/review_core.py`(T23), 검증 판정 코드 `am/verification.py`(T20), 서비스 레포의 점수 코드 복사본 `review_risk.py`(어느 폴더에 있든 — 4단계에서 `.github/review/`에 둔다, T20), 점수 설정 `config/review.json`·`.github/review-risk.json`, `am/guard.py`, 상태 코드 `am/state.py`(T21).
   (T20) 실행되지 않는 문서(`.md`·`.txt`·이미지 등)는 경로에 민감 단어가 있어도 민감이 아니다 — 규칙 파일(T21, 아래)과 `sensitive_docs`에 나열된 문서(모든 레포의 `CLAUDE.md`·`.claude/`·`.codex/`, 매니저 레포의 `docs/tool-security-review.md`·`docs/design-guide.md`·`docs/marketing-guide.md`·`docs/architecture.md`, 레포 설정이 나열한 문서)만 민감.
   규칙 파일(T21: `CLAUDE.md`·`.claude/`·main의 `CLAUDE.md`가 불러오는 파일)을 바꾼 PR은 새 파일이어도 `points.agent_rules`(70, 🔴). 기존 민감 파일 수정 가산(`sensitive_modified`, T20 보정 10→5)은 실행되는 파일이나 에이전트 규칙 파일을 고쳤을 때만. `docs/` 아래 `.sql`은 마이그레이션으로 보지 않는다. 의존성 목록(`*requirements*.txt`·`constraints*.txt` 등)은 설정. 매니저 레포는 `am/*.py` 전부 민감이고, 테스트에서 지운 줄이 더한 줄보다 50줄 넘게 많으면 +20(최소 🟠, 공통 파일의 `repos.<이름>.points`).
   테스트로 보는 것은 테스트 소스 루트(`src/test/`·`src/androidTest/`, 레포 루트의 `tests/`·`test/`·`__tests__/`), `*.test.*`·`*.spec.*`, 그리고 파일 이름 형태(`*Test.kt|java`, `*Tests.*`, `*_test.*`, `test_*.py`) — 단 파일 이름 형태는 운영 소스 루트(`src/main/`, `app/`, 테스트 루트가 아닌 `src/`)에서는 코드(T20). 운영 코드 속 `test/` 폴더는 일반 코드.
@@ -75,7 +75,7 @@ taeng-agent-manager/            ← Orca에서 여는 매니저 레포
   병합 전에 바뀐 설정으로 보정 표를 보려면 `tests/test_calibration_local.py`(이 기기의 실제 레포가 있을 때만, 없으면 skip — 읽기만, fetch 없음).
   `review_flags[{note, at}]`: 사용자가 문제 삼은 PR(`am review flag`).
 - (T21 2단계, 2026-12-10) `review_verdict.source`: `"risk-only"`(위험 점수만, `am review score`) 또는 `"review"`(검증 판정, `am review record`).
-  `am review record <slug> <작업> --review-json <경로> --by <모델>:ctx_<dispatch> --head <40자리> --tests … --security …`가
+  `am review record <slug> <작업> --review-json <경로> --by <모델>:<검증 워커 dispatch id 전체, 예: ctx_1a2b3c> --head <40자리> --tests … --security …`가
   검증 워커의 `.am-review/review.json`을 검사(형식·길이·`head_sha` = `--head` = 다시 계산한 origin 작업 브랜치 head, `pr` = 작업 PR,
   `reviewer` = `--by`, 리뷰어 ≠ 구현자 — `check_reviewer`, 구현 dispatch들(`dispatch`·`past_dispatches`)과 다른 세션)하고, 위험 점수를 다시 계산(fetch 포함)해
   가장 나쁜 신호로 전체 판정을 낸다: 위험 점수 등급, 평가 3개(의도·아키텍처·테스트), 지적(높음 → 🔴, 중간 → 🟠, 낮음 → 영향 없음, 위치가 바뀐 파일 밖이어도 그대로).
@@ -99,8 +99,21 @@ taeng-agent-manager/            ← Orca에서 여는 매니저 레포
   `tasks[].past_dispatches`: dispatch를 바꿀 때 예전 구현 dispatch를 남긴다(리뷰어 ≠ 구현자 검사용).
 - (T21) 규칙 파일: Claude가 실제로 읽는 파일만 — `CLAUDE.md`(어디든)·`.claude/`, 그리고 origin/main의 `CLAUDE.md`·`.claude/CLAUDE.md`가 `@경로`로 불러오는 파일(5단계까지, 코드 블록·홈·절대 경로 제외, `rule_files`). 이름이 `AGENTS.md`라는 것만으로는 규칙 파일이 아니다(매니저 레포·trova-app의 `AGENTS.md`는 불러오므로 🔴, trova-frontend의 `AGENTS.md`는 문서). PR에서 `CLAUDE.md`를 바꿔도 불러오기 목록은 main 기준. 실행 중 읽는 리소스(`runtime_text_paths`: `src/<…>/resources/`·`src/main/assets/`·`res/raw/`) 아래의 `.txt`·`.md`는 코드. 고정 🔴에 `am/state.py` 추가, `scripts/check_approvals.py`는 민감. `REVIEW_VERSION` 5.
   (T22) 불러오기 시작점은 main의 모든 `CLAUDE.md`(하위 폴더 포함, `**/CLAUDE.md`)와 `rule_entry_files`. 규칙 파일이 심볼릭 링크(git 모드 120000)면 링크 대상(과 그 안의 불러오기 — 기준 폴더는 링크 위치·대상 위치 둘 다)도 규칙 파일, 레포 밖·절대 경로·`..` 탈출 링크는 따라가지 않는다. 불러오기 경로는 git의 실제 경로로 맞추고(대소문자만 다르면 실제 경로, 맥·윈도우의 Claude는 읽으므로) 비교는 git 경로로 대소문자를 구분한다. `REVIEW_VERSION` 6.
+  (T23) 규칙 폴더 이름과 같은 경로 자체(`.claude` 링크를 바꾸거나 새로 만드는 PR — 링크든 아니든 그 이름의 경로)도 규칙 파일. 불러오기를 거쳐 간 중간 폴더 링크는 링크 경로(`shared`)와 링크 쪽 경로(`shared/rules.md`, main에 없으므로 missing)를 실제 경로와 함께 규칙 목록에 넣는다. 진입 파일이 폴더 링크로 풀려도(`.claude/CLAUDE.md` → `tools/agent/CLAUDE.md`) 불러오기 기준 폴더는 링크 위치·실제 위치 둘 다. `REVIEW_VERSION` 7, 공통 기본값 `version` 6.
+- (T23, 4단계 준비) 점수 계산은 두 파일로 나뉜다:
+
+  | 파일 | 하는 일 |
+  |---|---|
+  | `am/review_core.py` (순수) | 분류·점수·등급·규칙 파일 판정(`rule_sets_from(tree, read, cfg)` — 기준 ref의 트리와 읽기 함수만 받음)·레포 설정 병합(`parse_settings`·`extra_for`)·판정 표 댓글(`markdown`). state·gh·가드 위치에 기대지 않는다. 맨 아래 '단독 실행부'(`standalone`)는 복사본의 진입점 — 매니저에서는 쓰지 않는다. 첫 줄이 `REVIEW_VERSION`. 고정 🔴 |
+  | `am/review.py` | git·gh·가드 위치로 입력을 모아 core를 부른다(`score`, `calibrate`), review.json 판정, 복사본 내보내기(`export_text`)·버전 확인(`copy_status`), Actions 라벨 읽기(`pr_risk_label`) |
+
+  `am review export <경로>` → 서비스 레포 복사본 `.github/review/review_risk.py` = 첫 줄 `# review_risk version=<REVIEW_VERSION> sha256=<첫 줄을 뺀 본문 해시>` + 안내 + `review_core.py`(`DEFAULT_CONFIG`에 공통 기본값 `config/review.json`, 키 정렬) + 실행 줄. 같은 코드·설정이면 같은 바이트. 복사본은 `--base <sha> --head <sha> [--json] [--markdown] [--repo owner/name]`으로 `base...head`를 점수로 내고, 규칙 파일·`.github/review-risk.json`은 base에서 읽는다(매니저가 origin/main에서 읽는 것과 같은 순서 — `score_tree`).
+  `am review copy-check <slug>`: 그 레포 origin/main의 복사본 첫 줄이 지금 export와 같은지(같음 / 다름 / 없음 / 모름, 다름·모름이면 종료 코드 1). 본문이 첫 줄 해시와 다르면(손으로 고침) 다름. '없음'은 origin/main을 읽었고 그 경로가 트리에 없을 때만이고, 로컬 레포가 없거나 git이 실패하면 '모름'(`copy_status`의 `unknown`, T23 수정 2 — 읽기 실패를 통과시키지 않음).
+  `review_verdict.manager_grade`·`actions_grade`(T23): PR 번호가 있으면 `am review score`/`record`가 PR의 `risk:low|medium|high` 라벨(gh)을 읽어 매니저 위험 등급과 비교해 높은 쪽을 위험 등급(`grade`)으로 쓴다(점수 숫자는 매니저 계산). 라벨이 없거나 읽지 못하면 매니저 값만, 경고 한 줄.
+  설치 묶음은 `kit/service-review/`(워크플로·PR 템플릿·REVIEW.md 틀·CODEOWNERS 틀·설치 안내). 워크플로는 PR 체크아웃의 코드를 실행하지 않는다 — base 커밋에서 꺼낸 복사본만 `python3 -I`로 `$RUNNER_TEMP`에서(git은 `GIT_DIR`), 라벨은 `jq`로 읽고, base에 복사본이 없으면 계산하지 않고 `risk:high`. 판정 표 댓글의 이유 칸은 코드 글자로 감싸 PR이 정한 경로가 `@멘션`·마크다운이 되지 않게 한다.
 - 자동 병합: `merge_auto_ok(p, ref, root, head, merge)` 하나로 판단한다(`allow_gate`·`done` 검사·가드의 `gh pr merge`/`pulls/<n>/merge`·`am approve`의 auto 판정).
   `merge_main`이 사용자 `auto_gates`에 있고, 그 PR 작업이 검증 통과이고, 판정이 검증 판정(`source: "review"`, T21 — `risk-only`는 🟢여도 사람)이고 이 PR 번호·이 버전으로 매겨졌고 🟢(사용자 `merge_auto`에 `"orange"`가 있으면 🟠도)이고, 판정 뒤 작업 브랜치 head(로컬·원격 추적)가 그대로일 때만 자동.
+  T23: 점수 복사본이 있는 레포는 로컬 origin/main의 복사본이 지금 export와 같아야 한다 — 다르면 사람("점수 복사본 버전 다름 — 맞추는 PR 먼저"). 복사본이 아직 없는 레포는 지금처럼. 읽지 못하면(모름) 사람.
   실제 병합 명령(`merge=True`)은 판정 head를 고정해야 한다: `gh pr merge <n> --match-head-commit <head_sha>`, API는 본문 `sha`. 🔴·판정 없음·head 바뀜·고정 없음 → 사람. 자동 병합 기록에는 판정 head를 남겨, 병합 뒤 브랜치를 지워도 `done` 검사가 같은 판정임을 안다.
   사람 승인(`am approve merge_main --ref PR#n`)에도 그때의 판정 `head`를 남기고, 판정 head·브랜치 head가 바뀌면 그 승인은 쓰지 않는다(`has_approval`).
   (T20) 검증 head는 검증자가 실제로 본 커밋(`am task verify … --head <40자리>`)만 — 기록 순간 작업 브랜치를 가져와 GitHub head와 다르면 거절, `--head`가 없으면 검증은 기록되지만 자동 병합에는 못 쓴다.
@@ -195,7 +208,7 @@ taeng-agent-manager/            ← Orca에서 여는 매니저 레포
 |---|---|---|---|
 | 1 | `am` 핵심: new·list·status·phase·approve·require·set·task·restore + 테스트 | claude(매니저) | 완료 |
 | 2 | `am doctor` — 도구 설치·gh 로그인·Orca runtime 확인 | **codex** (첫 위임) | 완료 — 매니저 검증에서 Windows .cmd 버그 1건 발견 → 같은 워커가 수정 |
-| 3 | `am brief <slug> <task>` — intaeng delegate-pr 템플릿을 채운 지시문 파일 생성 | codex | 예정 |
+| 3 | `am brief <slug> <task>` — `docs/delegate-template.md`를 채운 지시문 파일 생성 | codex | 예정 |
 | 4 | `am dispatch` — brief + `orca orchestration worker-start` 실행 + dispatch 기록 한 번에 | claude | 예정 |
 | 5 | `am verify` — 워크트리에서 test_cmd 실행·diff 범위 확인·결과 기록 | codex | 예정 |
 | 6 | 첫 실제 프로젝트로 끝까지 리허설(작은 웹앱) | 전체 | 예정 |
