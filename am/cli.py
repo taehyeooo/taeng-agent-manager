@@ -190,6 +190,9 @@ def cmd_review_record(a):
     elif S.verified(t) and copy["status"] == "different":
         print(f"🟢/🟠지만 {R.COPY_DIFFERENT}({copy['reason']}) — 자동 병합 안 함, 사람 병합. "
               f"am review copy-check {p['slug']}")
+    elif S.verified(t) and copy["status"] == "unknown":
+        print(f"🟢/🟠지만 {R.COPY_UNKNOWN}({copy['reason']}) — 자동 병합 안 함, 사람 병합. "
+              f"am review copy-check {p['slug']}")
     elif S.verified(t):
         print("🟢/🟠 — PR을 ready로 바꾸고 병합 규칙대로(🟢 자동 병합 조건·🟠 사용자 merge_auto 설정)")
         # 가드가 자동 병합으로 인정하는 형태 그대로(위치 인수 PR 하나, -R 대상 레포, 판정 head 고정) — 다른 옵션을 붙이면 사람 확인
@@ -285,6 +288,9 @@ def cmd_review_copy_check(a):
         print(f"같음 — {R.COPY_PATH} version={want['version']} sha256={want['sha256'][:12]}")
     elif st["status"] == "missing":
         print(f"없음 — {st['reason']} (설치 전이면 지금처럼; 설치는 kit/service-review/README.md)")
+    elif st["status"] == "unknown":
+        print(f"모름 — {st['reason']}\n{R.COPY_UNKNOWN}: 읽기 문제를 고칠 때까지 그 레포 PR은 자동 병합하지 않습니다")
+        sys.exit(1)
     else:
         print(f"다름 — {st['reason']}\n{R.COPY_DIFFERENT}: python -m am review export {R.COPY_PATH}로 만든 파일을 "
               "그 레포에 올리는 PR(자동 병합 안 함)")

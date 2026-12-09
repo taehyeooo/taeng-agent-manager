@@ -396,7 +396,7 @@ def score_tree(files, cfg, tree, read, repo_name=None):
 
 
 def markdown(res, base=None, head=None):
-    """판정 표 댓글 본문 — 맨 위 숨은 표시(COMMENT_MARK)로 찾아 하나를 갱신한다. 내용은 점수 결과만(외부 입력 없음)."""
+    """판정 표 댓글 본문 — 맨 위 숨은 표시(COMMENT_MARK)로 찾아 하나를 갱신한다. 내용은 점수 결과만 — 이유 칸의 파일 경로(PR이 정함)는 코드 글자로 감싼다."""
     def cell(text):
         return " ".join(str(text).replace("|", "/").split())
     L = [COMMENT_MARK, f"## 리뷰 위험 판정 — {MARK[res['grade']]} {res['grade']} ({res['score']}점)", "",
@@ -406,7 +406,8 @@ def markdown(res, base=None, head=None):
     if base and head:
         L.append(f"| 비교 | `{cell(base)[:12]}...{cell(head)[:12]}` |")
     L += ["", "| 점수 | 이유 |", "|---|---|"]
-    L += [f"| {'+' + str(p) if p else ''} | {cell(why)} |" for p, why in res["reasons"]]
+    # 이유에는 PR이 바꾼 파일 경로가 들어간다 — 코드 글자로 감싸 @멘션·링크·마크다운이 되지 않게(백틱은 작은따옴표로)
+    L += [f"| {'+' + str(p) if p else ''} | `{cell(why).replace('`', chr(39))}` |" for p, why in res["reasons"]]
     L += ["", f"점수 코드 review_risk version={res['version']} — 머지는 매니저가 판정과 함께 정한다(이 댓글은 표시용)."]
     return "\n".join(L) + "\n"
 

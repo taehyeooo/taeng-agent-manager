@@ -311,8 +311,8 @@ def merge_auto_ok(p, ref, root=None, head=None, merge=False):
     if grade == "red" or grade not in merge_auto_levels()[0]:
         return False
     # T23: 점수 복사본(.github/review/review_risk.py)이 있는 레포는 main의 복사본이 지금 export와 같아야 — 다르면 사람
-    # ("점수 복사본 버전 다름 — 맞추는 PR 먼저"). 복사본이 아직 없는 레포는 지금처럼.
-    if review.copy_status(local_path(p, root))["status"] == "different":
+    # ("점수 복사본 버전 다름 — 맞추는 PR 먼저"). 복사본이 아직 없는 레포는 지금처럼. 읽기 실패(unknown)도 사람(T23 수정 2).
+    if review.copy_status(local_path(p, root))["status"] not in ("same", "missing"):
         return False
     heads = review.branch_heads(local_path(p, root), t.get("branch"))
     if heads:

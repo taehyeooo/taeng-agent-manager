@@ -589,6 +589,7 @@ COPY_NOTICE = (
     "#   실행: python3 .github/review/review_risk.py --base <base sha> --head <head sha> [--json] [--markdown]\n")
 CONFIG_MARKER = "DEFAULT_CONFIG = None\n"
 COPY_DIFFERENT = "점수 복사본 버전 다름 — 맞추는 PR 먼저"
+COPY_UNKNOWN = "점수 복사본을 확인하지 못함 — 사람 병합"
 
 
 def export_text(cfg=None):
@@ -617,11 +618,27 @@ def copy_info(text):
 
 def copy_status(repo, ref="origin/main", cfg=None):
     """레포 ref(origin/main)의 .github/review/review_risk.py가 지금 export 결과와 같은가 → {status, reason, found, want}.
-    status: "same" | "different" | "missing"(복사본이 아직 없음 — 지금처럼). fetch하지 않는다(부르는 쪽이 필요하면 먼저)."""
-    text = _git(repo, "show", f"{ref}:{COPY_PATH}", check=False) if repo and Path(repo).is_dir() else None
-    if not text:
+    status: "same" | "different" | "missing"(복사본이 아직 없음 — 지금처럼) | "unknown"(읽기 실패 — 자동 병합 안 함).
+    fetch하지 않는다(부르는 쪽이 필요하면 먼저). 'missing'은 ref를 읽었고 그 경로가 트리에 없을 때만이다 —
+    레포가 없거나 git이 실패하면 '같음'·'없음'으로 통과시키지 않고 'unknown'(T23 수정 2: fail-open 막기)."""
+    def unknown(why):
+        return {"status": "unknown", "reason": why, "found": None, "want": None}
+    if not repo or not Path(repo).is_dir():
+        return unknown("이 기기에 로컬 레포가 없어 점수 복사본을 확인할 수 없습니다")
+    if _git(repo, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", check=False) is None:
+        return unknown(f"{ref}를 읽지 못했습니다(fetch했는지 확인)")
+    listed = _git(repo, "ls-tree", "--name-only", ref, "--", COPY_PATH, check=False)
+    if listed is None:
+        return unknown(f"{ref}의 파일 목록을 읽지 못했습니다")
+    if not listed.strip():
         return {"status": "missing", "reason": f"{ref}에 {COPY_PATH}가 없습니다", "found": None, "want": None}
-    want = copy_info(export_text(cfg))
+    text = _git(repo, "show", f"{ref}:{COPY_PATH}", check=False)
+    if text is None:
+        return unknown(f"{ref}:{COPY_PATH}를 읽지 못했습니다")
+    try:
+        want = copy_info(export_text(cfg))
+    except ReviewError as e:
+        return unknown(f"지금 export 결과를 만들지 못했습니다: {e}")
     found = copy_info(text)
     if not found:
         reason = "첫 줄이 '# review_risk version=… sha256=…' 형식이 아닙니다"

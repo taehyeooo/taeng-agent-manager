@@ -3494,6 +3494,8 @@ class MultiManagerTest(unittest.TestCase):
         git(path, "init", "-q", "-b", "main")
         git(path, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "init")
         git(path, "remote", "add", "origin", url)
+        # T23 수정 2: 자동 병합은 origin/main을 읽어 점수 복사본이 없음을 확인해야 한다(읽지 못하면 모름 → 사람)
+        fetched_baseline(path)
         git(path, "checkout", "-q", "-b", "feat/y")
         return path
 

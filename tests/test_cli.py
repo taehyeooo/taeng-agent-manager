@@ -776,6 +776,25 @@ class ReviewCliTest(unittest.TestCase):
         self.assertIn("같음", out)
         self.assertTrue(S.merge_auto_ok(S.load("app", self.root), "PR#5", self.root))
 
+    def test_merge_auto_refuses_unreadable_score_copy(self):
+        """T23 수정 2: 복사본을 읽지 못하면(git 오류 등) '같음'·'없음'처럼 통과시키지 않는다 — 모름, 자동 병합 안 함."""
+        self.ready()
+        S.USER_GUARD_FILE.parent.mkdir(parents=True, exist_ok=True)
+        S.USER_GUARD_FILE.write_text(json.dumps({"auto_gates": ["merge_main"]}), encoding="utf-8")
+        self.addCleanup(S.USER_GUARD_FILE.unlink)
+        self.assertEqual(self.record(self.write_review())[0], 0)
+        self.assertTrue(S.merge_auto_ok(S.load("app", self.root), "PR#5", self.root))
+        unknown = {"status": "unknown", "reason": "읽기 실패", "found": None, "want": None}
+        with patch.object(R, "copy_status", return_value=unknown):
+            self.assertFalse(S.merge_auto_ok(S.load("app", self.root), "PR#5", self.root))
+            code, out = self.record(self.write_review(name="2.json"))
+            self.assertEqual(code, 0, out)
+            self.assertIn(R.COPY_UNKNOWN, out)
+            self.assertNotIn("gh pr merge", out)
+            code, out = self.am("review", "copy-check", "app")
+            self.assertEqual(code, 1, out)
+            self.assertIn("모름", out)
+
     def labels_gh(self, names):
         def fake(args, cwd=None):
             self.gh_calls.append(args)

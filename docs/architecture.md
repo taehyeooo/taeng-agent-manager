@@ -108,12 +108,12 @@ taeng-agent-manager/            ← Orca에서 여는 매니저 레포
   | `am/review.py` | git·gh·가드 위치로 입력을 모아 core를 부른다(`score`, `calibrate`), review.json 판정, 복사본 내보내기(`export_text`)·버전 확인(`copy_status`), Actions 라벨 읽기(`pr_risk_label`) |
 
   `am review export <경로>` → 서비스 레포 복사본 `.github/review/review_risk.py` = 첫 줄 `# review_risk version=<REVIEW_VERSION> sha256=<첫 줄을 뺀 본문 해시>` + 안내 + `review_core.py`(`DEFAULT_CONFIG`에 공통 기본값 `config/review.json`, 키 정렬) + 실행 줄. 같은 코드·설정이면 같은 바이트. 복사본은 `--base <sha> --head <sha> [--json] [--markdown] [--repo owner/name]`으로 `base...head`를 점수로 내고, 규칙 파일·`.github/review-risk.json`은 base에서 읽는다(매니저가 origin/main에서 읽는 것과 같은 순서 — `score_tree`).
-  `am review copy-check <slug>`: 그 레포 origin/main의 복사본 첫 줄이 지금 export와 같은지(같음 / 다름 / 없음, 다르면 종료 코드 1). 본문이 첫 줄 해시와 다르면(손으로 고침) 다름.
+  `am review copy-check <slug>`: 그 레포 origin/main의 복사본 첫 줄이 지금 export와 같은지(같음 / 다름 / 없음 / 모름, 다름·모름이면 종료 코드 1). 본문이 첫 줄 해시와 다르면(손으로 고침) 다름. '없음'은 origin/main을 읽었고 그 경로가 트리에 없을 때만이고, 로컬 레포가 없거나 git이 실패하면 '모름'(`copy_status`의 `unknown`, T23 수정 2 — 읽기 실패를 통과시키지 않음).
   `review_verdict.manager_grade`·`actions_grade`(T23): PR 번호가 있으면 `am review score`/`record`가 PR의 `risk:low|medium|high` 라벨(gh)을 읽어 매니저 위험 등급과 비교해 높은 쪽을 위험 등급(`grade`)으로 쓴다(점수 숫자는 매니저 계산). 라벨이 없거나 읽지 못하면 매니저 값만, 경고 한 줄.
-  설치 묶음은 `kit/service-review/`(워크플로·PR 템플릿·REVIEW.md 틀·CODEOWNERS 틀·설치 안내).
+  설치 묶음은 `kit/service-review/`(워크플로·PR 템플릿·REVIEW.md 틀·CODEOWNERS 틀·설치 안내). 워크플로는 PR 체크아웃의 코드를 실행하지 않는다 — base 커밋에서 꺼낸 복사본만 `python3 -I`로 `$RUNNER_TEMP`에서(git은 `GIT_DIR`), 라벨은 `jq`로 읽고, base에 복사본이 없으면 계산하지 않고 `risk:high`. 판정 표 댓글의 이유 칸은 코드 글자로 감싸 PR이 정한 경로가 `@멘션`·마크다운이 되지 않게 한다.
 - 자동 병합: `merge_auto_ok(p, ref, root, head, merge)` 하나로 판단한다(`allow_gate`·`done` 검사·가드의 `gh pr merge`/`pulls/<n>/merge`·`am approve`의 auto 판정).
   `merge_main`이 사용자 `auto_gates`에 있고, 그 PR 작업이 검증 통과이고, 판정이 검증 판정(`source: "review"`, T21 — `risk-only`는 🟢여도 사람)이고 이 PR 번호·이 버전으로 매겨졌고 🟢(사용자 `merge_auto`에 `"orange"`가 있으면 🟠도)이고, 판정 뒤 작업 브랜치 head(로컬·원격 추적)가 그대로일 때만 자동.
-  T23: 점수 복사본이 있는 레포는 로컬 origin/main의 복사본이 지금 export와 같아야 한다 — 다르면 사람("점수 복사본 버전 다름 — 맞추는 PR 먼저"). 복사본이 아직 없는 레포는 지금처럼.
+  T23: 점수 복사본이 있는 레포는 로컬 origin/main의 복사본이 지금 export와 같아야 한다 — 다르면 사람("점수 복사본 버전 다름 — 맞추는 PR 먼저"). 복사본이 아직 없는 레포는 지금처럼. 읽지 못하면(모름) 사람.
   실제 병합 명령(`merge=True`)은 판정 head를 고정해야 한다: `gh pr merge <n> --match-head-commit <head_sha>`, API는 본문 `sha`. 🔴·판정 없음·head 바뀜·고정 없음 → 사람. 자동 병합 기록에는 판정 head를 남겨, 병합 뒤 브랜치를 지워도 `done` 검사가 같은 판정임을 안다.
   사람 승인(`am approve merge_main --ref PR#n`)에도 그때의 판정 `head`를 남기고, 판정 head·브랜치 head가 바뀌면 그 승인은 쓰지 않는다(`has_approval`).
   (T20) 검증 head는 검증자가 실제로 본 커밋(`am task verify … --head <40자리>`)만 — 기록 순간 작업 브랜치를 가져와 GitHub head와 다르면 거절, `--head`가 없으면 검증은 기록되지만 자동 병합에는 못 쓴다.
