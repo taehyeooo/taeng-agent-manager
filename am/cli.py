@@ -92,16 +92,20 @@ def cmd_review_score(a):
         raise S.StateError(f"{p['slug']}: 이 기기에 로컬 레포가 없습니다 — am set --local-path 또는 am restore")
     # PR 번호가 있으면 그 PR의 head 브랜치·head 커밋·base(main)가 맞는지 확인하고, 아니면 판정을 남기지 않는다
     res = R.score(repo, t["branch"], a.root, repo_name=p.get("repo") or p["slug"], pr=t.get("pr"))
-    S.record_verdict(p, a.id, R.verdict_record(res))
+    # 같은 head·같은 판정 버전의 검증 판정(source review)이 있고 새 위험 등급이 같거나 좋으면 record_verdict가 그대로 둔다(T22 1)
+    kept = S.record_verdict(p, a.id, R.verdict_record(res))["review_verdict"].get("source") == "review"
     S.save(p, a.root)
     print(f"위험 판정 {a.id}: {R.MARK[res['grade']]} {res['grade']} {res['score']}점 ({res['kind']}) — head {res['head_sha'][:8]}"
-          + (f" · {res['pr']}" if res.get("pr") else " · PR 번호 없음(자동 병합 대상 아님 — am task set --pr 후 다시 매기기)"))
-    if res.get("pr"):
-        # 가드가 자동 병합으로 인정하는 형태 그대로(위치 인수 PR 하나, -R 대상 레포, 판정 head 고정) — 다른 옵션을 붙이면 사람 확인
-        repo_arg = f" -R {p['repo']}" if "/" in (p.get("repo") or "") else ""
-        print(f"자동 병합 명령: gh pr merge {S._pr_number(res['pr'])}{repo_arg} --match-head-commit {res['head_sha']}")
+          + (f" · {res['pr']}" if res.get("pr") else " · PR 번호 없음(am task set --pr 후 다시 매기기)"))
+    # T22 8: 위험 점수만으로는 자동 병합하지 않으므로 병합 명령을 안내하지 않는다(검증 판정 am review record 뒤에만)
     for pts, why in res["reasons"]:
         print(f"  {'+' + str(pts) if pts else '  '} {why}")
+    v = t["review_verdict"]
+    if kept:
+        print(f"같은 head의 검증 판정({R.MARK.get(v['grade'], '?')} {v['grade']}, am review record)이 있고 위험 점수가 "
+              "더 나쁘지 않아 그대로 둡니다")
+    elif v.get("superseded_review"):
+        print(f"예전 검증 판정은 무효입니다: {v['superseded_review'].get('reason')} — 지금 판정은 위험 점수만이라 병합은 사람")
 
 
 def _task(p, tid):
@@ -122,12 +126,13 @@ def cmd_review_record(a):
     if not t.get("branch") or not t.get("pr"):
         raise S.StateError(f"{a.id}: 작업 브랜치와 PR 번호가 기록돼야 합니다 (am task set --branch --pr)")
     repo = S.local_path(p, a.root)
-    if not repo:
+    if not repo or not Path(repo).is_dir():
         raise S.StateError(f"{p['slug']}: 이 기기에 로컬 레포가 없습니다 — am set --local-path 또는 am restore")
     head = str(a.head).strip().lower()
     if not re.fullmatch(r"[0-9a-f]{40}", head):
         raise S.StateError("--head는 검증한 커밋의 40자리 해시여야 합니다")
-    doc, data = R.load_review(a.review_json)  # 형식·길이 검사 (네트워크 전에)
+    source = R.check_review_path(a.review_json, repo)  # 프로젝트 레포·그 작업 폴더의 .am-review/ 아래만 (T22 7)
+    doc, data = R.load_review(source)  # 형식·길이 검사 (네트워크 전에)
     R.check_binding(doc, head, t["pr"], a.by)  # head_sha == --head, pr == 작업 PR, reviewer == --by
     S.check_reviewer(t, a.by, a.root)  # 리뷰어 ≠ 구현자
     risk = R.score(repo, t["branch"], a.root, repo_name=p.get("repo") or p["slug"], pr=t["pr"])
@@ -142,15 +147,20 @@ def cmd_review_record(a):
     while (reviews / f"{a.id}-{n}.json").exists():
         n += 1
     copy_rel = f"projects/{p['slug']}/reviews/{a.id}-{n}.json"
-    verdict = R.review_verdict_record(risk, doc, combined, Path(a.review_json).resolve(), copy_rel, data)
+    verdict = R.review_verdict_record(risk, doc, combined, source, copy_rel, data)
+    # 모든 검사·계산은 메모리 안의 p에서 — 상태 파일·복사본은 끝에서 한 번에 쓴다(중간에 실패하면 아무것도 남지 않음)
     S.record_verdict(p, a.id, verdict)
     counts = combined["counts"]
     summary = a.summary or ("review.json: 지적 " + " · ".join(f"{k} {v}" for k, v in counts.items())
                             + f", 판정 {combined['grade']}")
     S.verify_task(p, a.id, a.by, a.tests, review_val, security, summary, a.files, a.root, head=head, from_review=True)
-    reviews.mkdir(parents=True, exist_ok=True)
-    (reviews / f"{a.id}-{n}.json").write_bytes(data)
-    S.save(p, a.root)
+    t = _task(p, a.id)
+    if a.dry_run:
+        print("(미리 보기 --dry-run: 검사·판정만 하고 상태 파일·복사본에는 아무것도 쓰지 않았습니다)")
+    else:
+        reviews.mkdir(parents=True, exist_ok=True)
+        (reviews / f"{a.id}-{n}.json").write_bytes(data)
+        S.save(p, a.root)
     g = combined["grade"]
     print(f"리뷰 판정 {a.id}: {R.MARK[g]} {g} (위험 점수 {R.MARK[risk['grade']]} {risk['score']}점 · 검증 내용 "
           f"{R.MARK[combined['review_grade']]}) — head {head[:8]} · {S.pr_ref(t['pr'])}")
@@ -158,11 +168,17 @@ def cmd_review_record(a):
         print(f"  - {r}")
     print(f"검증 기록: tests={a.tests} review={review_val} security={security}"
           + (" (보안 관점 높음 지적 → security fail)" if R.security_high(doc) and a.security != "fail" else ""))
-    print(f"복사본: {copy_rel}")
+    print(f"복사본: {copy_rel}" + (" (미리 보기라 만들지 않음)" if a.dry_run else ""))
     if g == "red":
         print(f"🔴 이유: {R.red_cause_text(verdict)} — PR은 초안 유지, am review show {p['slug']} {a.id}로 사용자에게 보고")
+    elif S.verified(t) and a.dry_run:
+        # T22 수정 6: 미리 보기의 판정은 저장되지 않았다 — 그 head를 고정한 병합 명령은 기록한 뒤에만 안내한다
+        print("🟢/🟠 — 병합 명령은 기록 후 안내(--dry-run 없이 다시 실행)")
     elif S.verified(t):
         print("🟢/🟠 — PR을 ready로 바꾸고 병합 규칙대로(🟢 자동 병합 조건·🟠 사용자 merge_auto 설정)")
+        # 가드가 자동 병합으로 인정하는 형태 그대로(위치 인수 PR 하나, -R 대상 레포, 판정 head 고정) — 다른 옵션을 붙이면 사람 확인
+        repo_arg = f" -R {p['repo']}" if "/" in (p.get("repo") or "") else ""
+        print(f"병합 명령(판정 head 고정): gh pr merge {S._pr_number(t['pr'])}{repo_arg} --match-head-commit {head}")
     if not S.verified(t):
         print(f"미통과 — 수정 루프 {t.get('fix_rounds', 0)}/{S.MAX_FIX_ROUNDS}. 수정 요청 전에 am task round {p['slug']} {a.id}")
 
@@ -520,6 +536,7 @@ def build_parser():
     s.add_argument("--tests", required=True, choices=["pass", "fail", "skip"])
     s.add_argument("--security", required=True, choices=["pass", "fail", "skip"])
     s.add_argument("--summary", default=""); s.add_argument("--files", nargs="*")
+    s.add_argument("--dry-run", action="store_true", help="검사·판정 계산만 하고 결과를 출력 — 상태 파일·복사본에 아무것도 쓰지 않음")
     s.set_defaults(fn=cmd_review_record)
     s = r.add_parser("show", help="검증 판정 보고용 마크다운 (의도·아키텍처·판정 이유·지적 표)")
     s.add_argument("slug"); s.add_argument("id"); s.set_defaults(fn=cmd_review_show)

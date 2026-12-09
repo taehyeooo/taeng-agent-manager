@@ -337,10 +337,43 @@ def _pr_merged_at(p, pr, root=None):
     return _local_time(got) if got else None
 
 
+def _grade_rank(grade):
+    from . import review
+    return review.GRADES.index(grade) if grade in review.GRADES else len(review.GRADES)  # 모르는 등급은 가장 나쁘게
+
+
+def supersede_reason(old, verdict):
+    """위험 점수만 다시 매긴 판정(verdict)이 예전 검증 판정(old, source review)을 무효로 만드는 이유. 유지면 None.
+    T22 수정 1: 같은 head라도 판정 규칙 버전이 다르거나, 새 위험 등급이 예전 판정보다 나쁘면(main의 규칙·설정이 바뀜) 무효 —
+    검증자는 위험 점수보다 낮출 수 없다."""
+    if not old.get("head_sha") or old.get("head_sha") != verdict.get("head_sha"):
+        return "head가 바뀜 — 다시 검증(am review record) 필요"
+    if old.get("version") != verdict.get("version"):
+        return (f"판정 규칙 버전이 바뀜({old.get('version')} → {verdict.get('version')}) — "
+                "다시 검증 기록(am review record) 필요")
+    if _grade_rank(verdict.get("grade")) > _grade_rank(old.get("grade")):
+        return (f"같은 head에서 위험 점수가 검증 판정보다 더 나빠짐({old.get('grade')} → {verdict.get('grade')}, "
+                "main의 규칙·설정이 바뀜) — 사람 병합, 또는 다시 검증(am review record)")
+    return None
+
+
 def record_verdict(p, task_id, verdict):
+    """판정을 작업에 남긴다. T22 1: 위험 점수만인 판정(risk-only)은 같은 head·같은 판정 버전이고 새 위험 등급이 같거나 좋으면
+    검증 판정(source review)을 덮어쓰지 않는다(그대로 두고 t를 돌려준다 — 부른 쪽은 t['review_verdict']의 source로 안다).
+    그 밖(head 바뀜·버전 다름·위험 등급이 더 나빠짐)에는 새 판정을 남기고 예전 검증 판정은 superseded_review(invalid)로
+    표시한다 — 자동 병합·--review pass 거절은 지금 판정만 본다(risk-only라 사람 병합)."""
     t = next((t for t in p["tasks"] if t["id"] == task_id), None)
     if not t:
         raise StateError(f"작업이 없습니다: {task_id}")
+    old = t.get("review_verdict") or {}
+    if verdict.get("source") != "review" and old.get("source") == "review":
+        reason = supersede_reason(old, verdict)
+        if reason is None:
+            event(p, f"작업 {task_id} 위험 점수 다시 매김: 같은 head·같거나 좋은 등급이라 검증 판정({old.get('grade')}) 유지")
+            return t
+        verdict = {**verdict, "superseded_review": {
+            "invalid": True, "reason": reason,
+            **{k: old.get(k) for k in ("version", "grade", "red_cause", "head_sha", "reviewer", "at")}}}
     t["review_verdict"] = verdict
     event(p, f"작업 {task_id} 위험 판정: {verdict['grade']} {verdict['score']}점 ({verdict['kind']})")
     return t
@@ -452,6 +485,9 @@ def update_task(p, task_id, root=None, **fields):
         raise StateError(f"status는 {TASK_STATUSES} 중 하나")
     if fields.get("agent") and fields["agent"] not in AGENTS:
         raise StateError(f"agent는 {AGENTS} 중 하나")
+    if fields.get("dispatch") is not None and not str(fields["dispatch"]).strip():
+        # T22 6: 빈 값으로 예전 구현 dispatch 기록을 지우면 구현 세션이 자기 작업을 검증해도 check_reviewer를 통과한다
+        raise StateError("dispatch는 비울 수 없습니다 — 새 작업자면 그 dispatch id를 넣으세요")
     changed = {k: v for k, v in fields.items() if v is not None and k in TASK_FIELDS}
     if changed.get("agent") and changed["agent"] != t["agent"] and not routing(root)["available"].get(changed["agent"], True):
         raise StateError(f"{changed['agent']}는 사용 기간이 끝났습니다(config/agents.json) — 다른 에이전트로 배정하세요")
@@ -578,10 +614,14 @@ def verify_task(p, task_id, by, tests, review, security, summary="", files=None,
         if current != head:
             raise StateError(f"{task_id}: 검증한 커밋({head[:8]})이 지금 GitHub 작업 브랜치({current[:8]})와 다릅니다 — "
                              "새 커밋을 다시 검증하세요")
+    prev = t.get("verification") or {}
     t["verification"] = {**vals, "by": by, "summary": summary, "at": now()}
     if head:
         t["verification"]["head_sha"] = head  # 어떤 커밋을 검증했는지 — 자동 병합은 판정·검증·병합 명령이 같은 head일 때만
-    if not verified(t):
+    # T22 5: 수정 루프는 실제 실패(fail)만 센다 — skip만으로 pass가 아닌 경우, 같은 head에 같은 결과를 다시 기록한 경우는 아님
+    failed = any(v == "fail" for v in vals.values())
+    repeat = bool(head) and prev.get("head_sha") == head and all(prev.get(k) == vals[k] for k in VERIFY_KEYS)
+    if failed and not repeat:
         t["fix_rounds"] = t.get("fix_rounds", 0) + 1  # 에이전트를 바꿔도 이어서 센다(작업에 붙어 있음)
         event(p, f"작업 {task_id} 수정 루프 {t['fix_rounds']}/{MAX_FIX_ROUNDS}")
     if t["status"] == "review" and not verified(t):
