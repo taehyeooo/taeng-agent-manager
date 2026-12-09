@@ -84,10 +84,16 @@ taeng-agent-manager/            ← Orca에서 여는 매니저 레포
   검증 기록의 review 값은 판정에서 나온다: `red_cause == "review"`이면 fail, 아니면 pass(위험 점수만으로 🔴이면 pass이지만 판정은 🔴 그대로 → 사람 병합, 매니저 결정 2026-12-10 A).
   보안 관점 높음 지적이 있으면 security는 fail로 강제. `am task verify --review pass` 직접 입력은 검증 내용으로 🔴인 판정이 있으면 거절.
 - `projects/<slug>/reviews/<작업>-<회차>.json`: `am review record`가 기록한 review.json 원본 복사본(회차는 1부터). `am review show`가 이것으로 🔴 보고(의도·아키텍처·판정 이유·지적 표)를 만든다.
-- tasks[].fix_rounds (T21): 검증이 실패(tests·review·security 중 하나라도 pass 아님)로 기록될 때마다 +1(`am review record`·`am task verify` 모두, 에이전트를 바꿔도 이어서).
+- (T22, 2026-12-10) `am review record`: `--review-json`은 그 프로젝트 레포나 그 레포의 git worktree(검증 워커 작업 폴더)의 `.am-review/` 아래 파일만(링크·`..`를 풀어 비교, `.gitignore`).
+  `--dry-run`은 모든 검사와 판정 계산을 하고 결과만 출력 — 상태 파일·복사본에 아무것도 쓰지 않는다. 기록은 메모리에서 모두 계산한 뒤 끝에서 한 번에 쓴다(중간 실패면 부분 기록 없음).
+  findings의 추가 키(reviewflow의 `evidence`·`id` 등)는 받되 판정·보고에 쓰지 않는다. 병합 명령(`gh pr merge <n> -R <repo> --match-head-commit <head>`)은 검증 판정이 🟢/🟠이고 검증 통과일 때 record 출력에만 나온다(`am review score`는 안내하지 않음).
+  `am review score`는 같은 head의 검증 판정(`source: review`)을 덮어쓰지 않는다. head가 바뀌면 새 위험 판정을 남기고 예전 검증 판정 요약을 `superseded_review{invalid: true, grade, red_cause, head_sha, reviewer, at, reason}`로 표시한다.
+  `am review show`는 내용 속 줄바꿈을 빈칸으로 바꿔 제목·표를 끼워 넣지 못하게 한다. `am task set --dispatch ""`(빈 값)는 거절(예전 dispatch 기록 보호).
+- tasks[].fix_rounds (T21): 검증이 실패(tests·review·security 중 하나라도 fail)로 기록될 때마다 +1(`am review record`·`am task verify` 모두, 에이전트를 바꿔도 이어서). T22: skip만으로 pass가 아닌 경우, 같은 head에 같은 결과를 다시 기록한 경우는 더하지 않는다.
   `am task round <slug> <작업>`은 수정 요청 전에 부르고, 이미 3번(`MAX_FIX_ROUNDS`) 실패했으면 종료 코드 1로 거절 — 사용자에게 보고한다. `am status` "다음:"에 횟수·한도와 🔴 이유(위험 점수/검증 내용)가 나온다.
   `tasks[].past_dispatches`: dispatch를 바꿀 때 예전 구현 dispatch를 남긴다(리뷰어 ≠ 구현자 검사용).
 - (T21) 규칙 파일: Claude가 실제로 읽는 파일만 — `CLAUDE.md`(어디든)·`.claude/`, 그리고 origin/main의 `CLAUDE.md`·`.claude/CLAUDE.md`가 `@경로`로 불러오는 파일(5단계까지, 코드 블록·홈·절대 경로 제외, `rule_files`). 이름이 `AGENTS.md`라는 것만으로는 규칙 파일이 아니다(매니저 레포·trova-app의 `AGENTS.md`는 불러오므로 🔴, trova-frontend의 `AGENTS.md`는 문서). PR에서 `CLAUDE.md`를 바꿔도 불러오기 목록은 main 기준. 실행 중 읽는 리소스(`runtime_text_paths`: `src/<…>/resources/`·`src/main/assets/`·`res/raw/`) 아래의 `.txt`·`.md`는 코드. 고정 🔴에 `am/state.py` 추가, `scripts/check_approvals.py`는 민감. `REVIEW_VERSION` 5.
+  (T22) 불러오기 시작점은 main의 모든 `CLAUDE.md`(하위 폴더 포함, `**/CLAUDE.md`)와 `rule_entry_files`. 규칙 파일이 심볼릭 링크(git 모드 120000)면 링크 대상(과 그 안의 불러오기 — 기준 폴더는 링크 위치·대상 위치 둘 다)도 규칙 파일, 레포 밖·절대 경로·`..` 탈출 링크는 따라가지 않는다. 불러오기 경로는 git의 실제 경로로 맞추고(대소문자만 다르면 실제 경로, 맥·윈도우의 Claude는 읽으므로) 비교는 git 경로로 대소문자를 구분한다. `REVIEW_VERSION` 6.
 - 자동 병합: `merge_auto_ok(p, ref, root, head, merge)` 하나로 판단한다(`allow_gate`·`done` 검사·가드의 `gh pr merge`/`pulls/<n>/merge`·`am approve`의 auto 판정).
   `merge_main`이 사용자 `auto_gates`에 있고, 그 PR 작업이 검증 통과이고, 판정이 검증 판정(`source: "review"`, T21 — `risk-only`는 🟢여도 사람)이고 이 PR 번호·이 버전으로 매겨졌고 🟢(사용자 `merge_auto`에 `"orange"`가 있으면 🟠도)이고, 판정 뒤 작업 브랜치 head(로컬·원격 추적)가 그대로일 때만 자동.
   실제 병합 명령(`merge=True`)은 판정 head를 고정해야 한다: `gh pr merge <n> --match-head-commit <head_sha>`, API는 본문 `sha`. 🔴·판정 없음·head 바뀜·고정 없음 → 사람. 자동 병합 기록에는 판정 head를 남겨, 병합 뒤 브랜치를 지워도 `done` 검사가 같은 판정임을 안다.

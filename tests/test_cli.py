@@ -461,9 +461,10 @@ class ReviewCliTest(unittest.TestCase):
         code, out = self.am("review", "score", "app", "T1")
         self.assertEqual(code, 0, out)
         self.assertIn("green", out)
-        # 수정 2회차 지적 8: 출력하는 병합 명령에 대상 레포(-R)도 — 가드가 자동으로 인정하는 형태 그대로
+        # T22 8: 위험 점수만으로는 자동 병합하지 않으므로 병합 명령을 안내하지 않는다(검증 판정 뒤에만 — record 테스트)
         printed = f"gh pr merge 5 -R me/app --match-head-commit {self.pr_info['headRefOid']}"
-        self.assertIn(printed, out)
+        self.assertNotIn("gh pr merge", out)
+        self.assertNotIn("자동 병합 명령", out)
         from am import guard as G
         f = [x for x in G._analyze_gh(printed.split()[1:], printed, self.repo) if x.get("gate") == "merge_main"][0]
         self.assertEqual((f["match_head"], f.get("repo"), f.get("ref")), (self.pr_info["headRefOid"], "me/app", "PR#5"))
@@ -505,21 +506,165 @@ class ReviewCliTest(unittest.TestCase):
     # ---- T21 2단계: am review record·show, am task round ----
     BY = "claude:ctx_beef01"
 
-    def write_review(self, head=None, findings=(), grades=None, name="review.json", **over):
+    def write_review(self, head=None, findings=(), grades=None, name="review.json", where=None, **over):
         doc = {"version": 1, "pr": 5, "head_sha": head or self.pr_info["headRefOid"], "reviewer": self.BY,
                "intent": "문서 a.md를 더한다", "architecture": "코드 구조 변화 없음",
                "assessments": {k: {"grade": (grades or {}).get(k, "green"), "reason": f"{k} 이유"}
                                for k in ("intent", "architecture", "tests")},
                "findings": list(findings), "dropped": 0}
         doc.update(over)
-        f = Path(self.root) / ".am-review" / name
+        f = Path(where or self.repo) / ".am-review" / name  # T22 7: 프로젝트 레포(또는 그 작업 폴더)의 .am-review/ 아래만
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
         return f
 
-    def record(self, f, head=None, by=None, tests="pass", security="pass"):
+    def record(self, f, head=None, by=None, tests="pass", security="pass", *extra):
         return self.am("review", "record", "app", "T1", "--review-json", str(f), "--by", by or self.BY,
-                       "--head", head or self.pr_info["headRefOid"], "--tests", tests, "--security", security)
+                       "--head", head or self.pr_info["headRefOid"], "--tests", tests, "--security", security, *extra)
+
+    HIGH = {"severity": "높음", "lens": "정확성", "location": "src/y.py:9", "summary": "널 참조", "scenario": "빈 목록"}
+
+    def state_bytes(self):
+        return S.project_file("app", self.root).read_bytes()
+
+    def test_record_prints_merge_command_only_after_review_verdict(self):
+        """T22 8: 병합 명령은 검증 판정(🟢/🟠, 검증 통과) 뒤에만 — 가드가 자동 병합으로 인정하는 형태 그대로."""
+        self.ready()
+        code, out = self.record(self.write_review())
+        self.assertEqual(code, 0, out)
+        printed = f"gh pr merge 5 -R me/app --match-head-commit {self.pr_info['headRefOid']}"
+        self.assertIn(printed, out)
+        from am import guard as G
+        f = [x for x in G._analyze_gh(printed.split()[1:], printed, self.repo) if x.get("gate") == "merge_main"][0]
+        self.assertEqual((f["match_head"], f.get("repo"), f.get("ref")), (self.pr_info["headRefOid"], "me/app", "PR#5"))
+        code, out = self.record(self.write_review(findings=[self.HIGH], name="red.json"))
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("gh pr merge", out)
+
+    def test_score_keeps_review_verdict_on_same_head(self):
+        """T22 1: 같은 head면 am review score가 검증 판정을 덮어쓰지 않는다 — head가 바뀌면 새 판정, 예전 것은 무효 표시."""
+        self.ready()
+        self.assertEqual(self.record(self.write_review(findings=[self.HIGH]))[0], 0)
+        code, out = self.am("review", "score", "app", "T1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("그대로 둡니다", out)
+        t = S.load("app", self.root)["tasks"][0]
+        self.assertEqual((t["review_verdict"]["source"], t["review_verdict"]["red_cause"]), ("review", "review"))
+        self.assertEqual(self.am("review", "show", "app", "T1")[0], 0)
+        code, out = self.am("task", "verify", "app", "T1", "--by", self.BY, "--tests", "pass", "--review", "pass",
+                            "--security", "pass")
+        self.assertEqual(code, 2, out)  # 검증 내용 🔴 거절이 풀리지 않는다
+        old = self.pr_info["headRefOid"]
+        self.push_branch({"docs/b.md": "b\n"})
+        code, out = self.am("review", "score", "app", "T1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("무효", out)
+        v = S.load("app", self.root)["tasks"][0]["review_verdict"]
+        self.assertEqual((v["source"], v["head_sha"]), ("risk-only", self.pr_info["headRefOid"]))
+        self.assertEqual((v["superseded_review"]["invalid"], v["superseded_review"]["head_sha"]), (True, old))
+
+    def test_record_dry_run_writes_nothing(self):
+        """T22 4: --dry-run은 모든 검사와 판정 계산을 하고 결과만 출력 — 상태 파일·복사본에 아무것도 쓰지 않는다."""
+        self.ready()
+        before = self.state_bytes()
+        code, out = self.record(self.write_review(findings=[self.HIGH]), None, None, "fail", "pass", "--dry-run")
+        self.assertEqual(code, 0, out)
+        for part in ("미리 보기", "리뷰 판정 T1: 🔴 red", "검증 기록: tests=fail review=fail"):
+            self.assertIn(part, out)
+        self.assertEqual(self.state_bytes(), before)
+        self.assertFalse((Path(self.root) / "projects/app/reviews").exists())
+        # 검사는 그대로 한다 — 어긋나면 미리 보기도 거절
+        code, out = self.record(self.write_review(pr=6, name="bad.json"), None, None, "pass", "pass", "--dry-run")
+        self.assertEqual(code, 2, out)
+        self.assertEqual(self.state_bytes(), before)
+
+    def test_record_review_json_must_be_under_repo_am_review(self):
+        """T22 7: --review-json은 그 프로젝트 레포(또는 그 레포의 git worktree)의 .am-review/ 아래 파일만."""
+        self.ready()
+        outside = self.write_review(where=self.root)  # 매니저 상태 폴더 — 프로젝트 레포 밖
+        loose = self.repo / "review.json"  # 레포 안이지만 .am-review 밖
+        loose.write_bytes(outside.read_bytes())
+        other = Path(self.root) / "other"
+        subprocess.run(["git", "init", "-q", str(other)], check=True, capture_output=True)
+        elsewhere = self.write_review(where=other)  # 다른 레포의 .am-review
+        for f in (outside, loose, elsewhere, self.repo / ".am-review" / "none.json"):
+            with self.subTest(f=str(f)):
+                code, out = self.record(f)
+                self.assertEqual(code, 2, out)
+                self.assertNotIn("review_verdict", S.load("app", self.root)["tasks"][0])
+        self.assertIn(".am-review", self.record(outside)[1])
+        # 검증 워커 작업 폴더(같은 레포의 git worktree)는 받는다
+        wt = Path(self.root) / "wt"
+        _git(self.repo, "worktree", "add", "-q", "--detach", str(wt), "origin/feat/a")
+        code, out = self.record(self.write_review(where=wt))
+        self.assertEqual(code, 0, out)
+        # .am-review 안의 링크가 밖을 가리키면 거절
+        link = self.repo / ".am-review" / "link.json"
+        link.parent.mkdir(exist_ok=True)
+        try:
+            link.symlink_to(outside)
+        except (OSError, NotImplementedError) as e:
+            self.skipTest(f"이 기기에서 심볼릭 링크를 만들 수 없음: {e}")
+        code, out = self.record(link)
+        self.assertEqual(code, 2, out)
+        self.assertIn(".am-review", out)
+
+    def test_record_skip_and_same_result_do_not_count_rounds(self):
+        """T22 5: skip만으로 pass가 아닌 경우·같은 head에 같은 결과를 다시 기록한 경우는 수정 루프를 더하지 않는다."""
+        self.ready()
+        f = self.write_review()
+        rounds = lambda: S.load("app", self.root)["tasks"][0].get("fix_rounds", 0)  # noqa: E731
+        self.assertEqual(self.record(f, None, None, "skip")[0], 0)
+        self.assertEqual(rounds(), 0)
+        self.assertFalse(S.verified(S.load("app", self.root)["tasks"][0]))
+        self.assertEqual(self.record(f, None, None, "fail")[0], 0)
+        self.assertEqual(rounds(), 1)
+        self.assertEqual(self.record(f, None, None, "fail")[0], 0)
+        self.assertEqual(rounds(), 1)  # 같은 head·같은 결과
+        self.push_branch({"docs/b.md": "b\n"})
+        self.assertEqual(self.record(self.write_review(name="2.json"), None, None, "fail")[0], 0)
+        self.assertEqual(rounds(), 2)  # 새 커밋에서 다시 실패
+
+    def test_record_failure_after_verdict_leaves_nothing(self):
+        """T21 검증에서 빠진 테스트: 판정을 메모리에 남긴 뒤 검증 기록이 실패해도 상태 파일·복사본에 부분 기록이 없다."""
+        self.ready()
+        before = self.state_bytes()
+        with patch.object(S, "verify_task", side_effect=S.StateError("검증 기록 실패")):
+            code, out = self.record(self.write_review())
+        self.assertEqual(code, 2, out)
+        self.assertIn("검증 기록 실패", out)
+        self.assertEqual(self.state_bytes(), before)
+        self.assertFalse((Path(self.root) / "projects/app/reviews").exists())
+
+    def test_record_front_rejections(self):
+        """T21 검증에서 빠진 테스트: 병합된 작업·브랜치/PR 없음·로컬 레포 없음은 review.json을 보기 전에 거절."""
+        self.ready()
+        f = self.write_review()
+        before = self.state_bytes()
+        p = S.load("app", self.root)
+        p["tasks"][0]["pr"] = None
+        S.save(p, self.root)
+        code, out = self.record(f)
+        self.assertEqual(code, 2, out)
+        self.assertIn("PR 번호", out)
+        p["tasks"][0]["pr"] = "5"
+        p["tasks"][0]["status"] = "done"
+        S.save(p, self.root)
+        code, out = self.record(f)
+        self.assertEqual(code, 2, out)
+        self.assertIn("병합된", out)
+        p["tasks"][0]["status"] = "dispatched"
+        S.save(p, self.root)
+        cfg = S.load_local(self.root)
+        cfg["paths"]["app"] = str(Path(self.root) / "gone")
+        S.save_local(cfg, self.root)
+        code, out = self.record(f)
+        self.assertEqual(code, 2, out)
+        self.assertIn("로컬 레포", out)
+        t = S.load("app", self.root)["tasks"][0]
+        self.assertNotIn("review_verdict", t)
+        self.assertNotIn("verification", t)
+        self.assertNotEqual(before, b"")
 
     def ready(self):
         self.am("task", "set", "app", "T1", "--branch", "feat/a", "--pr", "5", "--dispatch", "ctx_1111")
@@ -727,6 +872,26 @@ class ReviewCliTest(unittest.TestCase):
         out = self.am("status", "app")[1]
         self.assertIn("관찰 기간 끝(10/10)", out)
         self.assertIn("am review log", out)
+
+
+class GraphqlOtherHostNegativeTest(unittest.TestCase):
+    """T21 검증에서 빠진 테스트: 다른 호스트 판정(other_host)의 음성 사례 — github.com 절대 주소의 무관한 변경과
+    --hostname의 읽기 query는 main 병합(merge_main)이 아니다."""
+
+    def gates(self, cmd):
+        from am import guard as G
+        with tempfile.TemporaryDirectory() as d:
+            return [f.get("gate") for f in G.classify_command(cmd, d, d)]
+
+    def test_negative_cases(self):
+        q = "mutation { addComment(input: {}) { clientMutationId } }"
+        for cmd in (f"gh api https://api.github.com/graphql -f query='{q}'",
+                    "gh api --hostname ghes.example.com graphql -f query='query { viewer { login } }'",
+                    "gh --hostname ghes.example.com api graphql -f query='query { viewer { login } }'"):
+            with self.subTest(cmd=cmd):
+                self.assertNotIn("merge_main", self.gates(cmd))
+        # 대조: 같은 변경을 다른 호스트로 보내면 main 병합으로 본다
+        self.assertIn("merge_main", self.gates(f"gh api --hostname ghes.example.com graphql -f query='{q}'"))
 
 
 if __name__ == "__main__":

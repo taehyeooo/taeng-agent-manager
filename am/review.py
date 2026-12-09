@@ -1,4 +1,4 @@
-REVIEW_VERSION = "5"  # 서비스 레포 복사본과 맞추는 기준 — 점수 규칙을 바꾸면 올린다
+REVIEW_VERSION = "6"  #서비스 레포 복사본과 맞추는 기준 — 점수 규칙을 바꾸면 올린다
 """리뷰 위험 점수(T19 1단계)와 review.json 판정(T21 2단계). 점수는 이 모듈의 score()만 계산한다 — 바깥에서 점수를 넣는 길은 없다.
 
 - 비교 기준은 최신 origin/main과 GitHub에 올라간 작업 브랜치: score()는 먼저 `git fetch origin main <브랜치>`를 부른 뒤
@@ -6,8 +6,9 @@ REVIEW_VERSION = "5"  # 서비스 레포 복사본과 맞추는 기준 — 점�
   계산한 것과 같은지 gh로 확인하고, 다르면 판정을 남기지 않는다(--pr 오타, 아직 올리지 않은 커밋).
 - 판정 순서: 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 문서는 실행되지 않는 확장자만.
 - (T20) 실행되지 않는 문서는 민감 단어가 있어도 민감이 아니다(sensitive_docs만 민감).
-- (T21) 규칙 파일 = Claude가 실제로 읽는 파일: CLAUDE.md(어디든)·.claude/, 그리고 origin/main의 CLAUDE.md·.claude/CLAUDE.md가
-  `@경로` 줄로 불러오는 파일(불러온 파일 안의 `@경로`도 5단계까지). 이름이 AGENTS.md라는 것만으로는 규칙 파일이 아니다.
+- (T21) 규칙 파일 = Claude가 실제로 읽는 파일: CLAUDE.md(어디든)·.claude/, 그리고 origin/main의 CLAUDE.md(T22: 하위 폴더 포함)·
+  .claude/CLAUDE.md가 `@경로` 줄로 불러오는 파일(불러온 파일 안의 `@경로`도 5단계까지). 이름이 AGENTS.md라는 것만으로는 규칙 파일이 아니다.
+  (T22) 규칙 파일이 심볼릭 링크(git 모드 120000)면 링크 대상도 규칙 파일(레포 밖·`..` 탈출은 거부), 경로는 git의 실제 경로로 맞춘다.
   규칙 파일을 바꾼 PR은 🔴 기준 이상. PR에서 CLAUDE.md를 바꿔도 불러오기 목록은 main 기준.
 - (T21) 실행 중 읽는 리소스(src/main/resources/ 등) 아래의 .txt·.md는 문서가 아니라 코드.
   파일 이름 형태의 테스트(*Test.java, test_*.py …)는 운영 소스 루트에서는 코드. 대안 기준은 small_tested_green으로 켠다.
@@ -174,24 +175,79 @@ def _imports(text, origin):
     return out
 
 
+LINK_DEPTH = 5  # 심볼릭 링크를 따라가는 최대 단계
+
+
+def _tree(repo, ref):
+    """ref의 파일 목록 → {경로: git 모드}. 읽지 못하면 {}."""
+    out = _git(repo, "ls-tree", "-r", "-z", ref, check=False) or ""
+    tree = {}
+    for entry in out.split("\0"):
+        meta, _, path = entry.partition("\t")
+        if path and meta:
+            tree[path] = meta.split(" ", 1)[0]
+    return tree
+
+
+def _tree_paths(tree, path):
+    """경로를 git의 실제 경로로 — 그대로 있으면 그것, 없으면 대소문자만 다른 경로들(맥·윈도우의 Claude는 읽는다).
+    둘 다 없으면 받은 경로 그대로(아직 없는 파일·폴더도 규칙으로 남긴다). 비교는 이 git 경로로 대소문자를 구분한다."""
+    if path in tree:
+        return [path]
+    low = path.lower()
+    return sorted(p for p in tree if p.lower() == low) or [path]
+
+
+def _follow_link(repo, ref, tree, path):
+    """git 모드 120000(심볼릭 링크)이면 링크 대상을 따라간다 → 거쳐 간 경로들(처음 것 포함, 마지막이 실제 파일).
+    레포 밖(`..` 탈출)·절대 경로·너무 깊은 링크는 거기서 멈춘다(그 대상은 읽지 않는다)."""
+    chain = [path]
+    while tree.get(chain[-1]) == "120000":
+        if len(chain) > LINK_DEPTH:
+            return chain + [None]
+        target = (_git(repo, "show", f"{ref}:{chain[-1]}", check=False) or "").strip()
+        if not target or target.startswith(("/", "~", "\\")) or re.match(r"[A-Za-z]:", target):
+            return chain + [None]
+        nxt = posixpath.normpath(posixpath.join(posixpath.dirname(chain[-1]), target))
+        if nxt == ".." or nxt.startswith("../") or nxt == "." or nxt in chain:
+            return chain + [None]
+        chain.append(_tree_paths(tree, nxt)[0])
+    return chain
+
+
 def rule_files(repo, cfg, ref="origin/main"):
-    """Claude가 실제로 읽는 규칙 파일 중 불러오기로 들어오는 것 — ref(main)의 CLAUDE.md·.claude/CLAUDE.md가 `@경로`로
-    불러오는 파일(불러온 파일 안의 불러오기도 IMPORT_DEPTH단계까지). CLAUDE.md 자신·.claude/는 agent_rule_paths가 맡는다.
-    작업 브랜치가 아니라 main 기준 — PR에서 CLAUDE.md의 불러오기를 지워도 그 PR의 판정은 바뀌지 않는다."""
-    found, todo = set(), [(f, 0) for f in cfg.get("rule_entry_files", ["CLAUDE.md", ".claude/CLAUDE.md"])]
-    seen = set()
+    """Claude가 실제로 읽는 규칙 파일 중 불러오기·링크로 들어오는 것 — ref(main)의 CLAUDE.md(T22: 하위 폴더 포함 어디든)·
+    .claude/CLAUDE.md가 `@경로`로 불러오는 파일(불러온 파일 안의 불러오기도 IMPORT_DEPTH단계까지)과, 규칙 파일이
+    심볼릭 링크(git 모드 120000)면 그 링크 대상(T22, 레포 밖·`..` 탈출은 거부). CLAUDE.md 자신·.claude/는 agent_rule_paths가 맡는다.
+    작업 브랜치가 아니라 main 기준 — PR에서 CLAUDE.md의 불러오기를 지워도 그 PR의 판정은 바뀌지 않는다.
+    경로는 git의 실제 경로로 맞춘다(대소문자만 다른 불러오기 → 실제 경로)."""
+    tree = _tree(repo, ref)
+    entries = list(cfg.get("rule_entry_files", ["CLAUDE.md", ".claude/CLAUDE.md"]))
+    entries += sorted(p for p in tree if posixpath.basename(p).lower() == "claude.md")
+    found, seen = set(), set()
+    todo = [(f, 0) for f in entries]
     while todo:
         name, depth = todo.pop(0)
-        if name in seen:
-            continue
-        seen.add(name)
-        text = _git(repo, "show", f"{ref}:{name}", check=False)
-        if not text:
-            continue
-        for path in _imports(text, name):
-            found.add(path)
-            if depth + 1 < IMPORT_DEPTH:
-                todo.append((path, depth + 1))
+        for actual in _tree_paths(tree, name):
+            if actual in seen:
+                continue
+            seen.add(actual)
+            chain = _follow_link(repo, ref, tree, actual)
+            real = chain[-1]
+            found.update(p for p in chain[1:] if p)  # 링크 대상도 Claude가 읽는 규칙 파일
+            if real is None:
+                continue
+            seen.add(real)
+            text = _git(repo, "show", f"{ref}:{real}", check=False)
+            if not text:
+                continue
+            # 링크를 거쳤으면 불러오기의 기준 폴더가 링크 위치인지 대상 위치인지 모호하다 — 둘 다 규칙으로(안전한 쪽)
+            imports = set(_imports(text, actual)) | set(_imports(text, real))
+            for path in sorted(imports):
+                for hit in _tree_paths(tree, path):
+                    found.add(hit)
+                    if depth + 1 < IMPORT_DEPTH:
+                        todo.append((hit, depth + 1))
     return sorted(found)
 
 
@@ -488,11 +544,9 @@ def validate_review(doc):
                     errors.append(f"{where}: 객체여야 합니다")
                     continue
                 miss = sorted(FINDING_KEYS - FINDING_OPTIONAL - set(f))
-                extra = sorted(set(f) - FINDING_KEYS - FINDING_OPTIONAL)
                 if miss:
                     errors.append(f"{where}: 빠진 키 " + ", ".join(miss))
-                if extra:
-                    errors.append(f"{where}: 알 수 없는 키 " + ", ".join(extra))
+                # 그 밖의 키(reviewflow의 evidence·id·검증 결과 등)는 받되 판정·보고에 쓰지 않는다(T22). 크기는 파일 한도가 막는다
                 if f.get("severity") not in SEVERITIES:
                     errors.append(f"{where}.severity: {'|'.join(SEVERITIES)} 중 하나")
                 if f.get("lens") not in LENSES:
@@ -509,6 +563,29 @@ def validate_review(doc):
     if errors:
         raise ReviewError("review.json 형식 오류 — 기록하지 않습니다:\n  - " + "\n  - ".join(errors))
     return doc
+
+
+REVIEW_DIR = ".am-review"
+
+
+def check_review_path(path, repo):
+    """--review-json은 그 프로젝트 레포(또는 그 레포의 git worktree — 검증 워커 작업 폴더)의 .am-review/ 아래 파일만(T22 7).
+    링크·`..`를 모두 풀어(resolve) 비교한다 — .am-review 안의 링크가 밖을 가리키면 거절. → 풀린 경로."""
+    try:
+        f = Path(path).resolve(strict=True)
+    except (OSError, RuntimeError):
+        raise ReviewError(f"review.json을 찾지 못했습니다: {path}")
+    if not f.is_file():
+        raise ReviewError(f"review.json이 파일이 아닙니다: {path}")
+    out = _git(repo, "worktree", "list", "--porcelain", check=False) or ""
+    trees = [line[len("worktree "):] for line in out.splitlines() if line.startswith("worktree ")]
+    for w in trees or [str(repo)]:
+        try:
+            f.relative_to(Path(w).resolve() / REVIEW_DIR)
+            return f
+        except (ValueError, OSError):
+            continue
+    raise ReviewError(f"review.json은 프로젝트 레포({repo})나 그 작업 폴더(git worktree)의 {REVIEW_DIR}/ 아래에 있어야 합니다: {path}")
 
 
 def load_review(path):
@@ -585,8 +662,14 @@ def red_cause_text(v):
     return "검증 내용(지적 높음·평가 🔴)" if v.get("red_cause") == "review" else "위험 점수만(검증 내용은 🔴 아님 — 사람 병합)"
 
 
+def _line(text):
+    """내용 한 줄로 — 줄바꿈(\\r·\\n 등)을 빈칸으로 바꿔 제목·목록·표를 끼워 넣지 못하게, 맨 앞 '#'은 글자로."""
+    one = " ".join(str(text).split())
+    return "\\" + one if one.startswith("#") else one
+
+
 def _cell(text):
-    return str(text).replace("|", "/").replace("\n", " ").strip()
+    return _line(str(text).replace("|", "/"))
 
 
 def show_markdown(p, t, root=None):
@@ -603,15 +686,18 @@ def show_markdown(p, t, root=None):
             doc = None
     L = [f"## {p['slug']} {t['id']} 리뷰 판정 — {MARK.get(v['grade'], '?')} {v['grade']}"
          + (f" ({S.pr_ref(t['pr'])})" if t.get("pr") else ""), ""]
+    if not (isinstance(doc, dict) and isinstance(doc.get("intent"), str) and isinstance(doc.get("architecture"), str)
+            and isinstance(doc.get("findings", []), list)):
+        doc = None
     if doc:
-        L += ["### 의도", doc["intent"], "", "### 아키텍처", doc["architecture"], ""]
+        L += ["### 의도", _line(doc["intent"]), "", "### 아키텍처", _line(doc["architecture"]), ""]
     else:
         L += ["(review.json 복사본을 읽지 못해 의도·아키텍처를 보여 줄 수 없습니다)", ""]
     L += ["### 전체 판정과 이유", f"- 전체: {MARK.get(v['grade'], '?')} {v['grade']}"]
     if v["grade"] == "red":
         L.append(f"- 🔴 이유: {red_cause_text(v)}")
-    L += [f"- {r}" for r in v.get("verdict_reasons", [])]
-    L += [f"  - 위험 점수 이유: {why}" for pts, why in v.get("reasons", []) if pts]
+    L += [f"- {_line(r)}" for r in v.get("verdict_reasons", [])]
+    L += [f"  - 위험 점수 이유: {_line(why)}" for pts, why in v.get("reasons", []) if pts]
     L += [f"- 수정 루프: {t.get('fix_rounds', 0)}/{S.MAX_FIX_ROUNDS}", ""]
     L += ["### 지적", "| 심각도 | 관점 | 위치 | 내용 | 실패 상황 |", "|---|---|---|---|---|"]
     rows = [f"| {f['severity']} | {f['lens']} | {_cell(f['location'])} | {_cell(f['summary'])} | {_cell(f.get('scenario', ''))} |"
