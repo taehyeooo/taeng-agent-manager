@@ -28,6 +28,7 @@ GATES = {
     "architecture_policy": "프로젝트의 큰 규칙·구조 결정 바꾸기",
 }
 VERIFY_KEYS = ["tests", "review", "security"]  # 검증 에이전트가 채우는 칸 — 모두 pass여야 review/done
+MAX_FIX_ROUNDS = 3  # 수정 루프 한도(에이전트 교체 포함) — 넘으면 사용자에게 보고(T21)
 AGENTS = ["claude", "codex"]
 TASK_STATUSES = ["todo", "dispatched", "review", "done", "failed", "blocked"]
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,38}$")
@@ -287,6 +288,7 @@ def merge_auto_ok(p, ref, root=None, head=None, merge=False):
     """그 PR을 사람에게 묻지 않고 main에 합쳐도 되는가 — 자동 병합 판단은 모두 이것 하나로 한다.
     merge_main이 auto_gates에 없으면 항상 묻기. 있으면 그 PR 작업이 검증 통과(verified)이고, 판정(review_verdict)이
     이 PR 번호·이 버전으로 매겨졌고 🟢(또는 사용자 merge_auto에 있는 🟠)이고, 판정한 뒤 작업 브랜치 head가 바뀌지 않았을 때만 자동.
+    T21: 판정은 검증 판정(source: review)이어야 한다 — 위험 점수만(risk-only)은 사람.
     merge=True(실제 병합 명령): 명령이 판정 head를 고정해야 한다(gh pr merge --match-head-commit <판정 head>,
     API는 본문 sha) — head가 없거나 다르면 묻기. 🔴·판정 없음·head 바뀜·브랜치를 확인할 수 없음 → 묻기."""
     from . import review  # review가 state를 쓰므로 여기서 불러온다
@@ -296,6 +298,8 @@ def merge_auto_ok(p, ref, root=None, head=None, merge=False):
     v = (t or {}).get("review_verdict")
     if not v or v.get("version") != review.REVIEW_VERSION or not v.get("head_sha"):
         return False
+    if v.get("source") != "review":
+        return False  # T21: 위험 점수만 있는 판정(risk-only)은 🟢여도 사람 — 검증 판정(am review record)만 자동 병합 대상
     if _pr_number(v.get("pr")) != _pr_number(ref) or not verified(t):
         return False
     if (t.get("verification") or {}).get("head_sha") != v["head_sha"]:
@@ -465,9 +469,27 @@ def update_task(p, task_id, root=None, **fields):
             t.pop("merged_at_estimated", None)
         else:
             t["merged_at_estimated"] = True
+    if changed.get("dispatch") and t.get("dispatch") and changed["dispatch"] != t["dispatch"]:
+        # 예전 구현 dispatch도 남긴다 — 검증 세션이 어느 구현 세션과도 같으면 안 된다(check_reviewer)
+        t.setdefault("past_dispatches", [])
+        if t["dispatch"] not in t["past_dispatches"]:
+            t["past_dispatches"].append(t["dispatch"])
     t.update(changed)
     event(p, f"작업 {task_id} 변경: " + ", ".join(f"{k}={v}" for k, v in changed.items()))
     return t
+
+
+def fix_round(p, task_id):
+    """수정 요청을 보내기 전에 부른다 — 이미 MAX_FIX_ROUNDS번 실패했으면 StateError(사용자에게 보고). → (실패 횟수, 한도)"""
+    t = next((t for t in p["tasks"] if t["id"] == task_id), None)
+    if not t:
+        raise StateError(f"작업이 없습니다: {task_id}")
+    n = t.get("fix_rounds", 0)
+    if n >= MAX_FIX_ROUNDS:
+        raise StateError(f"{task_id}: 검증 실패가 이미 {n}번입니다(한도 {MAX_FIX_ROUNDS}, 에이전트 교체 포함) — 더 고치게 하지 말고 "
+                         f"사용자에게 보고하세요" + (f": am review show {p['slug']} {task_id}"
+                                               if (t.get("review_verdict") or {}).get("source") == "review" else ""))
+    return n, MAX_FIX_ROUNDS
 
 
 def pr_ref(pr):
@@ -482,10 +504,17 @@ def verified(t):
 MANAGER_REVIEWERS = ("manager", "매니저")
 
 
+def impl_dispatches(t):
+    """이 작업을 구현한 dispatch들 — 지금 것과 예전 것(에이전트·워커를 바꿔도 모두)."""
+    return {d for d in [t.get("dispatch"), *t.get("past_dispatches", [])] if d}
+
+
 def check_reviewer(t, by, root=None):
     """리뷰어 ≠ 구현자 (2단계 review.json에서도 쓴다). 다른 모델을 쓸 수 있으면 모델로, 못 쓰면 세션으로 가른다.
-    매니저 세션은 리뷰어가 될 수 없다. 맞지 않으면 StateError."""
+    매니저 세션은 리뷰어가 될 수 없다. 검증 세션은 구현 dispatch들 중 어느 것과도 같으면 안 된다. 맞지 않으면 StateError."""
     model, _, session = str(by or "").partition(":")
+    if session and session in impl_dispatches(t):
+        raise StateError(f"검증 세션({session})이 이 작업을 구현한 세션입니다 — 다른 검증 워커가 해야 합니다")
     # 교차 검증: 구현한 모델과 다른 모델이 검증한다 (예: codex 구현 → claude:reviewflow, claude 구현 → codex:review)
     if model not in AGENTS:
         raise StateError(f"검증자는 {AGENTS} 중 하나로 시작해야 합니다 (예: claude:reviewflow, codex:review)")
@@ -497,7 +526,7 @@ def check_reviewer(t, by, root=None):
     if model == t["agent"]:
         if other_available:
             raise StateError(f"검증은 구현한 에이전트({t['agent']})와 다른 에이전트가 해야 합니다 (예: claude:reviewflow, codex:review)")
-        if not re.fullmatch(r"ctx_[0-9a-f]+", session) or session == t.get("dispatch"):
+        if not re.fullmatch(r"ctx_[0-9a-f]+", session) or session in impl_dispatches(t):
             raise StateError(f"같은 모델로 검증할 때는 다른 세션이어야 합니다: --by {t['agent']}:<검증 워커 dispatch id> (구현 dispatch {t.get('dispatch')}와 달라야 함)")
 
 
@@ -516,10 +545,18 @@ def remote_branch_head(p, t, root=None):
     return got
 
 
-def verify_task(p, task_id, by, tests, review, security, summary="", files=None, root=None, head=None):
+def red_by_review(t):
+    """검증 판정이 검증 내용(지적 높음·평가 red) 때문에 🔴인가 — 그러면 review는 pass일 수 없다."""
+    v = t.get("review_verdict") or {}
+    return v.get("source") == "review" and v.get("grade") == "red" and v.get("red_cause") == "review"
+
+
+def verify_task(p, task_id, by, tests, review, security, summary="", files=None, root=None, head=None, from_review=False):
     """Record the verification agent's result. Anything other than pass keeps the task out of review/done.
     head: 검증자가 실제로 본 커밋(40자리). 기록 순간의 GitHub 작업 브랜치 head와 다르면 거절한다.
-    head가 없으면 검증은 기록되지만 검증 head가 없어 자동 병합에는 쓰지 못한다(T20 8)."""
+    head가 없으면 검증은 기록되지만 검증 head가 없어 자동 병합에는 쓰지 못한다(T20 8).
+    from_review: am review record가 판정에서 review 값을 정해 부를 때. 직접 입력(--review pass)은 검증 내용으로 🔴인
+    판정이 있으면 거절한다(T21). 실패(셋 중 하나라도 pass 아님)로 기록되면 수정 루프 횟수(fix_rounds)를 1 올린다."""
     t = next((t for t in p["tasks"] if t["id"] == task_id), None)
     if not t:
         raise StateError(f"작업이 없습니다: {task_id}")
@@ -528,6 +565,9 @@ def verify_task(p, task_id, by, tests, review, security, summary="", files=None,
         if v not in ("pass", "fail", "skip"):
             raise StateError(f"{k}는 pass|fail|skip")
     check_reviewer(t, by, root)
+    if review == "pass" and not from_review and red_by_review(t):
+        raise StateError(f"{task_id}: 검증 판정이 검증 내용(지적 높음·평가 🔴)으로 🔴입니다 — --review pass를 직접 넣을 수 없습니다. "
+                         f"고친 뒤 다시 검증해 am review record로 기록하세요")
     if t["status"] == "done" and any(v != "pass" for v in vals.values()):
         raise StateError(f"{task_id}는 이미 main에 병합된 작업입니다 — 문제는 새 작업(수정)으로 등록하세요: am task add")
     if head is not None:
@@ -541,6 +581,9 @@ def verify_task(p, task_id, by, tests, review, security, summary="", files=None,
     t["verification"] = {**vals, "by": by, "summary": summary, "at": now()}
     if head:
         t["verification"]["head_sha"] = head  # 어떤 커밋을 검증했는지 — 자동 병합은 판정·검증·병합 명령이 같은 head일 때만
+    if not verified(t):
+        t["fix_rounds"] = t.get("fix_rounds", 0) + 1  # 에이전트를 바꿔도 이어서 센다(작업에 붙어 있음)
+        event(p, f"작업 {task_id} 수정 루프 {t['fix_rounds']}/{MAX_FIX_ROUNDS}")
     if t["status"] == "review" and not verified(t):
         t["status"] = "dispatched"  # 검토 대기였는데 검증 실패 → 다시 수정으로
         event(p, f"작업 {task_id} 검증 실패로 review → dispatched")
@@ -652,9 +695,19 @@ def next_action(p):
         if not open_t:
             return "모든 작업 완료 — 최종 보고 후 am phase <slug> done"
         t = open_t[0]
+        n = t.get("fix_rounds", 0)
+        rounds = f" · 수정 루프 {n}/{MAX_FIX_ROUNDS}" if n else ""
+        v = t.get("review_verdict") or {}
+        if v.get("grade") == "red" and v.get("source") == "review":
+            from . import review
+            return (f"{t['id']} 🔴 판정({review.red_cause_text(v)}) — 초안 유지, am review show <slug> {t['id']}로 사용자에게 보고"
+                    + rounds)
+        if n >= MAX_FIX_ROUNDS and not verified(t):
+            return f"{t['id']} 수정 루프 한도({n}/{MAX_FIX_ROUNDS}) — 더 고치게 하지 말고 사용자에게 보고"
         return {
             "todo": f"{t['id']} 위임: orca orchestration worker-start --agent {t['agent']} (AGENTS.md '위임')",
-            "dispatched": f"{t['id']} 작업자 보고 대기 (dispatch {t['dispatch']}) → 보고 오면 교차 검증 후 am task verify",
+            "dispatched": f"{t['id']} 작업자 보고 대기 (dispatch {t['dispatch']}) → 보고 오면 검증 워커(review.json) 후 "
+                          f"am review record (실패면 am task round 뒤 수정 요청){rounds}",
             "review": f"{t['id']} 검증 통과 — main 병합 승인 요청 (명령·영향 범위·위험 표시) → am approve <slug> merge_main --ref PR#n",
             "failed": f"{t['id']} 실패 — 원인 확인 후 재위임 또는 사용자에게 보고",
             "blocked": f"{t['id']} 막힘 — note 확인: {t.get('note', '')}",

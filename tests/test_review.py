@@ -218,13 +218,15 @@ class ScoreTest(RepoCase):
                 self.assertNotEqual(R.score_changes(bad, {**CFG, "small_tested_green": True})["grade"], "green")
 
     def test_manager_repo_extra_sensitive_paths(self):
-        for rel in ("am/state.py", "am/cli.py", "config/agents.json", ".claude/settings.json", "AGENTS.md", "CLAUDE.md",
-                    "am/__main__.py", "am/report.py", "am/new_module.py"):  # T20 10: am/*.py 전부
+        for rel in ("am/cli.py", "config/agents.json", ".claude/settings.json", "CLAUDE.md",
+                    "am/__main__.py", "am/report.py", "am/new_module.py", "scripts/check_approvals.py"):  # T20 10: am/*.py 전부
             with self.subTest(rel=rel):
                 res = self.score({rel: "x\n"}, repo_name="taehyeooo/taeng-agent-manager")
                 self.assertEqual(res["kind"], "sensitive")
-        # 에이전트 규칙 파일은 모든 레포에서 민감 (지적 2)
-        for rel in ("AGENTS.md", "CLAUDE.md", "web/CLAUDE.md", ".claude/settings.json", ".codex/config.toml"):
+        # T21: am/state.py는 고정 🔴
+        self.assertEqual(self.score({"am/state.py": "x\n"}, repo_name="taehyeooo/taeng-agent-manager")["kind"], "pinned")
+        # Claude가 읽는 규칙 파일(CLAUDE.md·.claude/)은 모든 레포에서 민감, .codex/도 민감 문서
+        for rel in ("CLAUDE.md", "web/CLAUDE.md", ".claude/settings.json", ".codex/config.toml"):
             with self.subTest(rel=rel):
                 self.assertEqual(self.score({rel: "x\n"}, repo_name="me/trova-app")["kind"], "sensitive")
         self.assertEqual(self.score({"config/agents.json": "x\n"}, repo_name="me/trova-app")["kind"], "config")
@@ -239,18 +241,20 @@ class ScoreTest(RepoCase):
 
     def test_version_first_line(self):
         first = Path(R.__file__).read_text(encoding="utf-8").splitlines()[0]
-        self.assertEqual(first.split("#")[0].strip(), 'REVIEW_VERSION = "4"')
-        self.assertEqual(CFG["version"], "4")
+        self.assertEqual(first.split("#")[0].strip(), 'REVIEW_VERSION = "5"')
+        self.assertEqual(CFG["version"], "5")
 
     # ---- T20 ----
     def test_agent_rule_files_stay_red_after_docs_exemption(self):
-        """T20 1·2: 문서는 민감 단어가 있어도 민감이 아니지만, AGENTS.md·CLAUDE.md를 바꾼 PR은 새 파일이어도 🔴(70점 이상)."""
+        """T20 1·2 + T21: 문서는 민감 단어가 있어도 민감이 아니지만, 규칙 파일(CLAUDE.md와 main의 CLAUDE.md가 불러오는
+        AGENTS.md)을 바꾼 PR은 새 파일이어도 🔴(70점 이상)."""
         write(self.work, "web/CLAUDE.md", "rules\n")
         write(self.work, "AGENTS.md", "rules\n")
+        write(self.work, "CLAUDE.md", "@AGENTS.md\n\n## 더\n- @docs/rules/extra.md\n")
         self.commit("rules")
         git(self.work, "push", "-q", "origin", "main")
         for files in ({"AGENTS.md": "rules\nmore\n"}, {"web/CLAUDE.md": "rules\nmore\n"}, {"CLAUDE.md": "new\n"},
-                      {"sub/AGENTS.md": "new\n", "docs/a.md": "x\n"}, {"AGENTS.md": "rules\nmore\n", "src/x.py": "x\n"}):
+                      {"docs/rules/extra.md": "new\n", "docs/a.md": "x\n"}, {"AGENTS.md": "rules\nmore\n", "src/x.py": "x\n"}):
             with self.subTest(files=list(files)):
                 res = self.score(files)
                 self.assertGreaterEqual(res["score"], 70)
@@ -354,12 +358,201 @@ class ScoreTest(RepoCase):
         self.assertEqual(len(calls), 2)
 
 
+class RuleFilesTest(RepoCase):
+    """T21 4: 규칙 파일은 Claude가 실제로 읽는 파일 — main의 CLAUDE.md가 @경로로 불러오는 파일. 이름(AGENTS.md)만으로는 아니다."""
+
+    def main_files(self, files):
+        for rel, text in files.items():
+            write(self.work, rel, text)
+        self.commit("main files")
+        git(self.work, "push", "-q", "origin", "main")
+
+    def test_agents_md_is_red_only_when_claude_md_imports_it(self):
+        self.main_files({"AGENTS.md": "rules\n"})
+        res = self.score({"AGENTS.md": "rules\nmore\n"})
+        self.assertEqual((res["kind"], res["grade"]), ("docs", "green"))  # trova-frontend처럼 CLAUDE.md가 없으면 문서
+        self.main_files({"CLAUDE.md": "@AGENTS.md\n"})
+        res = self.score({"AGENTS.md": "rules\nmore\n"})
+        self.assertEqual((res["kind"], res["grade"]), ("sensitive", "red"))  # 매니저 레포·trova-app처럼 불러오면 🔴
+        self.assertGreaterEqual(res["score"], 70)
+        self.assertTrue(res["agent_rules"])
+
+    def test_imports_are_read_from_main_not_the_pr(self):
+        """PR에서 CLAUDE.md를 바꿔도 불러오기 목록은 main 기준."""
+        self.main_files({"AGENTS.md": "rules\n", "CLAUDE.md": "# 규칙\n"})
+        self.branch("feat/t", {"CLAUDE.md": "@AGENTS.md\n"})
+        self.assertEqual(R.rule_files(str(self.work), CFG), [])  # PR이 불러오기를 더해도 main에는 없다
+        git(self.work, "checkout", "-q", "feat/t")  # 작업 트리에 PR의 CLAUDE.md가 있어도
+        self.assertEqual(R.rule_files(str(self.work), CFG), [])
+        git(self.work, "checkout", "-q", "main")
+        self.main_files({"CLAUDE.md": "@AGENTS.md\n"})
+        self.branch("feat/t", {"CLAUDE.md": "# 불러오기 지움\n"})
+        self.assertEqual(R.rule_files(str(self.work), CFG), ["AGENTS.md"])  # PR이 지워도 main 기준 그대로
+
+    def test_import_parsing(self):
+        self.main_files({
+            "CLAUDE.md": "@AGENTS.md\n본문 @docs/a.md 와 mail me@example.com\n`@docs/code.md`\n```\n@docs/fenced.md\n```\n"
+                         "@~/.claude/mine.md @/etc/abs.md @../outside.md\n",
+            ".claude/CLAUDE.md": "@../docs/b.md\n@rules.md\n",
+            "docs/a.md": "@nested.md\n",
+            "docs/nested.md": "@deeper.md\n"})
+        self.assertEqual(R.rule_files(str(self.work), CFG),
+                         [".claude/rules.md", "AGENTS.md", "docs/a.md", "docs/b.md", "docs/deeper.md", "docs/nested.md"])
+
+    def test_resource_text_is_code(self):
+        res = self.score({"src/main/resources/prompts/analyze.txt": "프롬프트\n"})
+        self.assertEqual((res["kind"], res["grade"]), ("code", "orange"))
+
+    def test_sensitive_doc_only_is_not_labelled_modified(self):
+        """민감 문서만 고친 PR은 이유·🟠 종류가 '기존 파일 수정'으로 나오지 않는다."""
+        self.main_files({"docs/architecture.md": "x\n"})
+        res = self.score({"docs/architecture.md": "x\ny\n"}, repo_name="taehyeooo/taeng-agent-manager")
+        self.assertEqual((res["kind"], res["score"]), ("sensitive", 60))
+        self.assertNotIn("기존 파일 수정", res["reasons"][0][1])
+        self.assertEqual(R.orange_type(res, [], set()), "민감 경로(새 파일·문서)")
+        code = self.score({"src/auth/login.py": "y\n" + lines(20)})
+        self.assertIn("(기존 파일 수정)", code["reasons"][0][1])
+        self.assertEqual(R.orange_type(code, [], set()), "민감 경로(기존 파일 수정)")
+
+    def test_small_tested_green_with_test_deletion(self):
+        """T20 검증에서 빠진 테스트: small_tested_green이 켜져도 테스트 줄이 줄면 🟢가 아니다."""
+        files = [{"path": "src/app.py", "added": 3, "deleted": 1, "new": False},
+                 {"path": "tests/test_app.py", "added": 0, "deleted": 20, "new": False}]
+        res = R.score_changes(files, {**CFG, "small_tested_green": True})
+        self.assertNotEqual(res["grade"], "green")
+        self.assertEqual(res["kind"], "code")
+        mgr = R.extra_for(CFG, "taehyeooo/taeng-agent-manager")
+        files[1]["deleted"] = 60
+        self.assertNotEqual(R.score_changes(files, {**CFG, "small_tested_green": True}, mgr)["grade"], "green")
+
+
+HEAD = "a" * 40
+
+
+def review_doc(**over):
+    doc = {"version": 1, "pr": 5, "head_sha": HEAD, "reviewer": "claude:ctx_abc1",
+           "intent": "문서 한 줄을 고친다", "architecture": "변경 없음",
+           "assessments": {k: {"grade": "green", "reason": "맞음"} for k in ("intent", "architecture", "tests")},
+           "findings": [], "dropped": 0}
+    doc.update(over)
+    return doc
+
+
+def finding(severity="낮음", lens="정확성", location="src/app.py:3"):
+    return {"severity": severity, "lens": lens, "location": location, "summary": "요약", "scenario": "실패 상황"}
+
+
+RISK = {"grade": "green", "score": 5, "kind": "docs"}
+
+
+class ReviewJsonTest(unittest.TestCase):
+    """T21 2: review.json 형식 검사와 전체 판정."""
+
+    def test_valid(self):
+        no_scenario = {k: v for k, v in finding().items() if k != "scenario"}
+        doc = review_doc(findings=[finding(), {**finding(), "verdict": "PLAUSIBLE"}, no_scenario])
+        self.assertIs(R.validate_review(doc), doc)
+
+    def test_format_errors_rejected(self):
+        long = "x" * 2001
+        bad = {
+            "빠진 키": {k: v for k, v in review_doc().items() if k != "intent"},
+            "알 수 없는 키": review_doc(extra=1),
+            "version": review_doc(version=2),
+            "pr 문자열": review_doc(pr="5"), "pr bool": review_doc(pr=True), "pr 0": review_doc(pr=0),
+            "head 짧음": review_doc(head_sha="a" * 39), "head 대문자": review_doc(head_sha="A" * 40),
+            "reviewer 형식": review_doc(reviewer="claude:reviewflow"), "reviewer 모델": review_doc(reviewer="gpt:ctx_1"),
+            "intent 빈": review_doc(intent=" "), "intent 길이": review_doc(intent=long),
+            "architecture 길이": review_doc(architecture=long),
+            "평가 칸": review_doc(assessments={"intent": {"grade": "green", "reason": "x"}}),
+            "평가 enum": review_doc(assessments={k: {"grade": "blue", "reason": "x"} for k in ("intent", "architecture", "tests")}),
+            "평가 이유 길이": review_doc(assessments={k: {"grade": "green", "reason": "x" * 1001}
+                                               for k in ("intent", "architecture", "tests")}),
+            "지적 목록 아님": review_doc(findings={}),
+            "지적 많음": review_doc(findings=[finding()] * 201),
+            "심각도": review_doc(findings=[finding(severity="치명")]), "관점": review_doc(findings=[finding(lens="성능")]),
+            "위치 길이": review_doc(findings=[finding(location="x" * 301)]),
+            "지적 키": review_doc(findings=[{**finding(), "fix": "x"}]),
+            "지적 빠짐": review_doc(findings=[{"severity": "높음", "lens": "보안"}]),
+            "내용 길이": review_doc(findings=[{**finding(), "summary": "x" * 1001}]),
+            "verdict": review_doc(findings=[{**finding(), "verdict": "REJECTED"}]),
+            "dropped": review_doc(dropped=-1), "dropped bool": review_doc(dropped=False),
+            "객체 아님": [],
+        }
+        for name, doc in bad.items():
+            with self.subTest(name=name), self.assertRaises(R.ReviewError):
+                R.validate_review(doc)
+
+    def test_load_review_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "review.json"
+            f.write_text(json.dumps(review_doc(), ensure_ascii=False), encoding="utf-8")
+            doc, data = R.load_review(f)
+            self.assertEqual((doc["pr"], data), (5, f.read_bytes()))
+            for text in ("{", "x" * (R.LIMITS["file_bytes"] + 1)):
+                f.write_text(text, encoding="utf-8")
+                with self.subTest(text=text[:5]), self.assertRaises(R.ReviewError):
+                    R.load_review(f)
+            with self.assertRaises(R.ReviewError):
+                R.load_review(Path(d) / "none.json")
+
+    def test_binding_head_pr_reviewer(self):
+        doc = review_doc()
+        R.check_binding(doc, HEAD, "PR#5", "claude:ctx_abc1")
+        for args, word in (((("b" * 40), "5", "claude:ctx_abc1"), "head_sha"), ((HEAD, "6", "claude:ctx_abc1"), "pr"),
+                           ((HEAD, "5", "claude:ctx_other"), "reviewer")):
+            with self.subTest(word=word), self.assertRaises(R.ReviewError) as e:
+                R.check_binding(doc, *args)
+            self.assertIn(word, str(e.exception))
+
+    def test_combine_findings(self):
+        """지적 높음 → 🔴(검증 내용), 중간 → 🟠, 낮음 → 영향 없음."""
+        for sev, grade, cause in (("높음", "red", "review"), ("중간", "orange", None), ("낮음", "green", None)):
+            with self.subTest(sev=sev):
+                c = R.combine(RISK, review_doc(findings=[finding(sev)]))
+                self.assertEqual((c["grade"], c["red_cause"]), (grade, cause))
+                self.assertEqual(c["counts"][sev], 1)
+
+    def test_combine_assessments(self):
+        for k in ("intent", "architecture", "tests"):
+            for g in ("orange", "red"):
+                with self.subTest(k=k, g=g):
+                    doc = review_doc()
+                    doc["assessments"][k]["grade"] = g
+                    self.assertEqual(R.combine(RISK, doc)["grade"], g)
+
+    def test_high_finding_outside_diff_stays_red(self):
+        c = R.combine(RISK, review_doc(findings=[finding("높음", location="src/elsewhere/not_in_pr.py:10")]))
+        self.assertEqual((c["grade"], c["red_cause"]), ("red", "review"))
+
+    def test_reviewer_cannot_lower_risk(self):
+        for risk_grade in ("orange", "red"):
+            with self.subTest(risk=risk_grade):
+                c = R.combine({**RISK, "grade": risk_grade}, review_doc())
+                self.assertEqual(c["grade"], risk_grade)
+        c = R.combine({**RISK, "grade": "red"}, review_doc())
+        self.assertEqual(c["red_cause"], "risk")  # 위험 점수만으로 🔴 — review=pass, 사람 병합
+        c = R.combine({**RISK, "grade": "red"}, review_doc(findings=[finding("높음")]))
+        self.assertEqual(c["red_cause"], "review")
+
+    def test_security_high(self):
+        self.assertTrue(R.security_high(review_doc(findings=[finding("높음", "보안")])))
+        self.assertFalse(R.security_high(review_doc(findings=[finding("중간", "보안"), finding("높음", "정확성")])))
+
+
 class ClassifyTest(unittest.TestCase):
     """지적 2·3·5: 판정 순서(고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트)와 테스트 경로 경계."""
     TABLE = {
-        # 에이전트 규칙 파일은 모든 레포에서 민감
-        "AGENTS.md": "sensitive", "CLAUDE.md": "sensitive", "sub/AGENTS.md": "sensitive", ".claude/settings.json": "sensitive",
-        ".codex/config.toml": "sensitive",
+        # Claude가 읽는 규칙 파일(CLAUDE.md·.claude/)은 모든 레포에서 민감. AGENTS.md는 CLAUDE.md가 불러올 때만(T21)
+        "CLAUDE.md": "sensitive", "web/CLAUDE.md": "sensitive", ".claude/settings.json": "sensitive",
+        ".claude/agents/x.md": "sensitive", ".codex/config.toml": "sensitive",
+        "AGENTS.md": "docs", "sub/AGENTS.md": "docs", "docs/AGENTS.md": "docs",
+        # T21: 고정 🔴에 am/state.py, scripts/check_approvals.py는 민감
+        "am/state.py": "pinned", "scripts/check_approvals.py": "sensitive",
+        # T21: 실행 중 읽는 리소스 아래 .txt·.md는 코드 (이미지는 그대로 문서)
+        "src/main/resources/prompts/analyze.txt": "code", "app/src/main/resources/a.md": "code",
+        "src/main/assets/x.txt": "code", "app/src/main/res/raw/terms.txt": "code",
+        "src/main/resources/static/logo.png": "docs", "docs/prompts/a.txt": "docs",
         # 의존성 목록은 설정
         "requirements.txt": "config", "requirements-dev.txt": "config", "api/requirements/base.txt": "config",
         "package.json": "config", "web/package-lock.json": "config", "pnpm-lock.yaml": "config", "yarn.lock": "config",
@@ -395,7 +588,7 @@ class ClassifyTest(unittest.TestCase):
         "config/SecurityConfig.kt": "sensitive", "src/main/java/a/config/SecurityConfig.java": "sensitive",
         "config/site.ts": "config", "src/main/resources/application.yml": "config",
         # 민감이 문서·테스트보다 먼저
-        "src/test/java/a/AuthServiceTest.kt": "sensitive", "docs/AGENTS.md": "sensitive",
+        "src/test/java/a/AuthServiceTest.kt": "sensitive",
         # 고정 🔴가 가장 먼저
         "am/guard.py": "pinned", ".github/workflows/x.yml": "pinned", "config/review.json": "pinned",
     }
@@ -407,9 +600,9 @@ class ClassifyTest(unittest.TestCase):
 
     def test_repo_settings_only_add(self):
         """레포 설정은 더하기만 — 설정 경로로 민감을 내릴 수 없고, 고정 🔴·민감을 더할 수 있다."""
-        lower = {"config_paths": ["auth", "agents\\.md$"], "sensitive_paths": [], "pinned_paths": []}
+        lower = {"config_paths": ["auth", "claude\\.md$"], "sensitive_paths": [], "pinned_paths": []}
         self.assertEqual(R.classify("src/auth/login.py", CFG, lower), "sensitive")
-        self.assertEqual(R.classify("AGENTS.md", CFG, lower), "sensitive")
+        self.assertEqual(R.classify("CLAUDE.md", CFG, lower), "sensitive")
         add = {"pinned_paths": ["^infra/"], "sensitive_paths": ["^src/admin/"], "config_paths": ["\\.md$"]}
         self.assertEqual(R.classify("infra/main.tf", CFG, add), "pinned")
         self.assertEqual(R.classify("src/admin/users.py", CFG, add), "sensitive")
@@ -507,6 +700,18 @@ class VerdictStateTest(unittest.TestCase):
         for bad in ("codex:review", "claude:manager", "claude:매니저", "someone"):
             with self.subTest(by=bad), self.assertRaises(S.StateError):
                 S.check_reviewer(t, bad, self.root)
+
+    def test_reviewer_is_not_any_implementer_session(self):
+        """T21: 리뷰어 ≠ 구현자 — 에이전트·워커를 바꿨어도 예전 구현 dispatch들과 모두 달라야 한다."""
+        S.add_task(self.p, "x", "codex", root=self.root)
+        S.update_task(self.p, "T1", root=self.root, dispatch="ctx_aaa1")
+        S.update_task(self.p, "T1", root=self.root, agent="claude", dispatch="ctx_bbb2")
+        t = self.p["tasks"][0]
+        self.assertEqual(S.impl_dispatches(t), {"ctx_aaa1", "ctx_bbb2"})
+        for by in ("codex:ctx_aaa1", "codex:ctx_bbb2"):
+            with self.subTest(by=by), self.assertRaises(S.StateError):
+                S.check_reviewer(t, by, self.root)
+        S.check_reviewer(t, "codex:ctx_ccc3", self.root)
 
 
 if __name__ == "__main__":

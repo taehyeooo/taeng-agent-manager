@@ -123,6 +123,29 @@ class RoutingTest(unittest.TestCase):
             with mock.patch.object(S, "merge_auto_ok", side_effect=AssertionError("should not be asked")):
                 S.update_task(self.p, "T2", root=self.root, status="done", pr="4")
 
+    def test_pre_stage2_task_verifies_but_merges_by_a_person(self):
+        """T21: 2단계(review.json) 이전 작업은 지금처럼 am task verify로 기록되지만 자동 병합은 안 된다(사람 병합)."""
+        from am import review as R
+        guard = Path(self.root) / "user-guard.json"
+        guard.write_text(json.dumps({"auto_gates": ["merge_main"]}), encoding="utf-8")
+        with mock.patch.object(S, "USER_GUARD_FILE", guard), self.at(date(2026, 11, 20)):
+            S.add_task(self.p, "x", "codex", root=self.root)
+            S.update_task(self.p, "T1", root=self.root, pr="3")
+            head = "c" * 40
+            S.record_verdict(self.p, "T1", {"version": R.REVIEW_VERSION, "grade": "green", "score": 5, "kind": "docs",
+                                            "head_sha": head, "pr": "PR#3", "at": S.now(), "source": "risk-only"})
+            S.verify_task(self.p, "T1", "claude", "pass", "pass", "pass", root=self.root)
+            self.p["tasks"][0]["verification"]["head_sha"] = head  # 검증 head까지 같아도
+            self.assertTrue(S.verified(self.p["tasks"][0]))
+            S.update_task(self.p, "T1", root=self.root, status="review")
+            self.assertFalse(S.merge_auto_ok(self.p, "PR#3", self.root))
+            with self.assertRaises(S.StateError):  # 사람 승인 없이는 done 불가
+                S.update_task(self.p, "T1", root=self.root, status="done")
+            S.approve(self.p, "merge_main", "PR#3")  # 사람 병합
+            S.update_task(self.p, "T1", root=self.root, status="done")
+            self.assertEqual(self.p["tasks"][0]["status"], "done")
+            self.assertEqual(self.p["tasks"][0].get("fix_rounds", 0), 0)
+
     def test_old_done_task_note_edit_is_not_blocked(self):
         """지적 7: T19 이전에 병합돼 판정·승인 기록이 없는 done 작업도 --note 같은 다른 필드는 고칠 수 있다."""
         self.p["tasks"].append({"id": "OLD", "title": "old", "agent": "codex", "kind": "general", "status": "done",

@@ -1600,12 +1600,16 @@ def _strict_pr_merge(rest, repo, hostname=None):
 
 # main을 바꿀 수 있는 GraphQL 변경(T20 6): PR 병합·브랜치 병합·브랜치에 커밋·ref 바꾸기·자동 병합 켜기
 GRAPHQL_MAIN_MUTATIONS = re.compile(
-    r"(?i)(?<![a-z])(mergepullrequest|mergebranch|createcommitonbranch|updaterefs?|enablepullrequestautomerge)(?![a-z])")
+    r"(?i)(?<![a-z])(mergepullrequest|mergebranch|createcommitonbranch|updaterefs?|enablepullrequestautomerge"
+    r"|enqueuepullrequest)(?![a-z])")
 
 
-def _graphql_changes_main(args, seg):
-    """graphql 요청이 main을 바꿀 수 있는가 — 위 변경 이름이 보이거나, 본문(query)을 명령줄에서 다 볼 수 없을 때."""
+def _graphql_changes_main(args, seg, other_host=False):
+    """graphql 요청이 main을 바꿀 수 있는가 — 위 변경 이름이 보이거나, 본문(query)을 명령줄에서 다 볼 수 없을 때.
+    other_host(T21): GHES 주소(https://<호스트>/api/graphql)·--hostname — 다른 서버의 변경은 무엇이든 main 변경으로 본다."""
     if GRAPHQL_MAIN_MUTATIONS.search(seg) or _api_body_unknown(args):
+        return True
+    if other_host and re.search(r"(?i)\bmutation\b", seg):
         return True
     queries = _api_fields(args, "query")
     # query가 셸 변수에서 오면(query=$Q, "${Q}") 무엇을 보낼지 모른다
@@ -1615,7 +1619,7 @@ def _graphql_changes_main(args, seg):
 def _api_endpoint(endpoint):
     """gh api 대상 → (정규화한 경로, 꾸밈 여부). 절대 URL(https://api.github.com/…, …/api/v3/…)과 쿼리 문자열(?x=1)·
     조각(#…)을 떼어 같은 대상으로 본다. 꾸밈이 있으면 판정 head 고정을 믿지 않는다(사람)."""
-    ep = re.sub(r"(?i)^https?://[^/]+/(api/v3/)?", "", endpoint)
+    ep = re.sub(r"(?i)^https?://[^/]+/(api/v3/|api/(?=graphql(?:[/?#]|$)))?", "", endpoint)  # GHES: /api/v3/…, /api/graphql
     ep = re.split(r"[?#]", ep, maxsplit=1)[0]
     ep = re.sub(r"/{2,}", "/", ep)
     return ep, ep.lstrip("/") != endpoint.lstrip("/")
@@ -1651,7 +1655,9 @@ def _gh_api(args, seg, where, repo, hostname=None):
     # main을 바꾸는 다른 API 경로도 main 병합으로 본다 — 판정 head 고정을 확인할 수 없으므로 PR 없이(항상 사람).
     # 원칙(T20 6): main을 바꿀 수 있는데 판정 head 고정을 확인할 수 없는 API 쓰기는 모두 사람
     main_api = lambda: [_gated("merge_main", seg, where=where, what="remote_api", repo=repo)]  # noqa: E731
-    if endpoint.strip("/") == "graphql" and _graphql_changes_main(args, seg):
+    other_host = hostname is not None or bool(re.match(r"(?i)^https?://", raw)) and not re.match(
+        r"(?i)^https?://api\.github\.com/", raw)
+    if endpoint.strip("/") == "graphql" and _graphql_changes_main(args, seg, other_host):
         return main_api()
     if method != "GET" and (re.fullmatch(r"/?repos/[^/]+/[^/]+/merges/?", endpoint)
                             or method != "DELETE" and re.fullmatch(r"/?repos/[^/]+/[^/]+/git/refs/heads/(main|master)/?", endpoint)):
