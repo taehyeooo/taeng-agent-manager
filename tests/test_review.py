@@ -419,6 +419,57 @@ class RuleFilesTest(RepoCase):
         self.main_symlink("web/CLAUDE.md", "/etc/hosts")
         self.assertEqual(R.rule_files(str(self.work), CFG), ["AGENTS.md", "docs/x.md"])
 
+    def test_subfolder_relative_link_inside_repo(self):
+        """T22 수정 7: 하위 폴더의 상대 링크(web/CLAUDE.md -> ../AGENTS.md)는 링크 위치 기준으로 풀려 레포 안 대상이 규칙 파일."""
+        self.main_files({"AGENTS.md": "rules\n", "web/AGENTS.md": "not this\n"})
+        self.main_symlink("web/CLAUDE.md", "../AGENTS.md")
+        self.assertEqual(R.rule_files(str(self.work), CFG), ["AGENTS.md"])
+        self.assertEqual(self.score({"AGENTS.md": "rules\nweaker\n"})["grade"], "red")
+
+    def test_link_chain_cycle_and_depth(self):
+        """T22 수정 7: 링크 연쇄는 끝까지(LINK_DEPTH단계), 순환은 멈추고, 깊이를 넘으면 그 뒤는 읽지 않는다."""
+        self.main_files({"b.md": "real\n@x.md\n", "x.md": "x\n"})
+        self.main_symlink("a.md", "b.md")
+        self.main_symlink("CLAUDE.md", "a.md")
+        self.assertEqual(R.rule_files(str(self.work), CFG), ["a.md", "b.md", "x.md"])
+        self.main_symlink("c.md", "d.md")
+        self.main_symlink("d.md", "c.md")
+        self.main_symlink("web/CLAUDE.md", "../c.md")
+        self.assertEqual(R.rule_files(str(self.work), CFG), ["a.md", "b.md", "c.md", "d.md", "x.md"])
+        self.main_files({"end.md": "@deep.md\n", "deep.md": "d\n"})
+        for i in range(1, 8):
+            self.main_symlink(f"l{i}.md", f"l{i + 1}.md" if i < 7 else "end.md")
+        self.main_symlink("app/CLAUDE.md", "../l1.md")
+        got = R.rule_files(str(self.work), CFG)
+        self.assertTrue({f"l{i}.md" for i in range(1, R.LINK_DEPTH + 1)} <= set(got))
+        self.assertFalse({"l7.md", "end.md", "deep.md"} & set(got))
+
+    def test_directory_link_is_followed(self):
+        """T22 수정 4: 중간 폴더가 링크(.claude -> tools/agent, @shared/rules.md의 shared가 링크)여도 실제 파일이 규칙 파일.
+        레포 밖을 가리키는 폴더 링크는 거부."""
+        self.main_files({"tools/agent/commands/x.md": "cmd\n", "docs/shared/rules.md": "r\n", "docs/other.md": "o\n",
+                         "CLAUDE.md": "@shared/rules.md\n"})
+        self.main_symlink(".claude", "tools/agent")
+        self.main_symlink("shared", "docs/shared")
+        sets = R.rule_sets(str(self.work), CFG)
+        self.assertEqual(sets["dirs"], ["tools/agent/"])
+        self.assertIn("docs/shared/rules.md", sets["files"])
+        for path in ("tools/agent/commands/x.md", "docs/shared/rules.md"):
+            with self.subTest(path=path):
+                res = self.score({path: "changed\n"})
+                self.assertEqual((res["kind"], res["grade"]), ("sensitive", "red"))
+        self.assertEqual(self.score({"docs/other.md": "o\np\n"})["grade"], "green")
+        self.main_symlink("web/.claude", "../../outside")
+        self.assertEqual(R.rule_sets(str(self.work), CFG)["dirs"], ["tools/agent/"])
+
+    def test_missing_import_matches_case_insensitively(self):
+        """T22 수정 5: main에 아직 없는 불러오기 대상은 대소문자 무시로 비교 — PR이 대소문자만 다른 이름으로 만들어도 규칙 파일."""
+        self.main_files({"CLAUDE.md": "@docs/Rules.md\n", "docs/readme.md": "r\n"})
+        self.assertEqual(R.rule_sets(str(self.work), CFG)["missing"], ["docs/Rules.md"])
+        res = self.score({"docs/rules.md": "new rules\n"})
+        self.assertEqual((res["kind"], res["grade"]), ("sensitive", "red"))
+        self.assertFalse(R.is_rule_file("agents.md", CFG, {"rule_files": ["AGENTS.md"]}))  # 있는 파일은 git 경로 그대로
+
     def test_subfolder_claude_md_imports(self):
         """T22 3: 하위 폴더의 CLAUDE.md(어디든)와 그것이 @로 불러오는 파일도 규칙 파일."""
         self.main_files({"web/CLAUDE.md": "@CONVENTIONS.md\n", "web/CONVENTIONS.md": "c\n", "web/README.md": "r\n"})
@@ -777,13 +828,47 @@ class VerdictStateTest(unittest.TestCase):
     def review_task(self, head="b" * 40, grade="red", cause="review"):
         S.add_task(self.p, "x", "codex", root=self.root)
         t = self.p["tasks"][0]
-        t["review_verdict"] = {"source": "review", "grade": grade, "red_cause": cause, "head_sha": head, "score": 5,
-                               "kind": "docs", "at": "2026-12-10T10:00"}
+        t["review_verdict"] = {"version": "1", "source": "review", "grade": grade, "red_cause": cause, "head_sha": head,
+                               "score": 5, "kind": "docs", "at": "2026-12-10T10:00"}
         return t
 
-    def risk(self, head):
-        return R.verdict_record({"version": "1", "score": 5, "grade": "green", "alt_grade": "green", "reasons": [],
+    def risk(self, head, grade="green", version="1"):
+        return R.verdict_record({"version": version, "score": 5, "grade": grade, "alt_grade": grade, "reasons": [],
                                  "pinned": False, "kind": "docs", "base_sha": "a", "head_sha": head, "files": 1, "lines": 1})
+
+    def test_worse_risk_on_same_head_supersedes_review_verdict(self):
+        """T22 수정 1: 같은 head라도 다시 매긴 위험 등급이 검증 판정보다 나쁘면(main의 규칙·설정이 바뀜) 검증 판정을 무효로 하고
+        risk-only 판정을 남긴다(사람 병합). 같거나 좋으면 유지. 판정 규칙 버전이 다르면 무효 — 다시 검증 기록 필요."""
+        for old, new, kept in (("green", "green", True), ("orange", "green", True), ("orange", "orange", True),
+                               ("green", "orange", False), ("green", "red", False), ("orange", "red", False)):
+            with self.subTest(old=old, new=new):
+                self.p["tasks"].clear()
+                t = self.review_task(grade=old, cause=None)
+                S.record_verdict(self.p, "T1", self.risk("b" * 40, grade=new))
+                v = t["review_verdict"]
+                self.assertEqual(v["source"], "review" if kept else "risk-only")
+                if not kept:
+                    self.assertEqual((v["grade"], v["superseded_review"]["grade"], v["superseded_review"]["invalid"]),
+                                     (new, old, True))
+                    self.assertIn("더 나빠", v["superseded_review"]["reason"])
+        self.p["tasks"].clear()
+        t = self.review_task(grade="green", cause=None)
+        S.record_verdict(self.p, "T1", self.risk("b" * 40, version="2"))
+        v = t["review_verdict"]
+        self.assertEqual((v["source"], v["superseded_review"]["version"]), ("risk-only", "1"))
+        self.assertIn("다시 검증", v["superseded_review"]["reason"])
+
+    def test_fix_rounds_count_different_failure_on_same_head(self):
+        """T22 수정 7: 같은 head에서 같은 실패 결과를 다시 기록하면 세지 않지만, 실패 결과가 달라지면(tests→security) 센다."""
+        S.add_task(self.p, "x", "codex", root=self.root)
+        head = "d" * 40
+        t = self.p["tasks"][0]
+        with patch.object(S, "remote_branch_head", return_value=head):
+            S.verify_task(self.p, "T1", "claude:reviewflow", "fail", "pass", "pass", root=self.root, head=head)
+            S.verify_task(self.p, "T1", "claude:reviewflow", "fail", "pass", "pass", root=self.root, head=head)
+            self.assertEqual(t["fix_rounds"], 1)
+            S.verify_task(self.p, "T1", "claude:reviewflow", "pass", "pass", "fail", root=self.root, head=head)
+            self.assertEqual(t["fix_rounds"], 2)
 
     def test_risk_score_keeps_review_verdict_on_same_head(self):
         """T22 1: 같은 head면 위험 점수 다시 매기기가 검증 판정(source review)을 덮어쓰지 않는다."""

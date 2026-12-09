@@ -17,7 +17,7 @@
 | 아이디어 → PRD → spec(R-ID) → plan, 객관식 정책 질문 | **intaeng** feature-spec | 경로 지정 가능 → `projects/<slug>/docs/`에 쓴다 |
 | 프로젝트 레포의 규칙·지식베이스·커밋 훅·CI | **intaeng** knowledge-base | 새 레포마다 설치 |
 | 이슈 → 브랜치 → 워크트리, 자율 모드 권한 묶음 | **intaeng** start-task | |
-| 작업 지시문(맡은 파일·테스트 먼저·PR까지·머지 금지) | **intaeng** delegate-pr | 지시문을 Orca 워커에 넘긴다 |
+| 작업 지시문(맡은 파일·테스트 먼저·초안 PR까지·머지 금지) | **`docs/delegate-template.md`**(T22) | 채워서 Orca 워커에 `--spec-file`로 넘긴다. intaeng delegate-pr은 Codex용으로 남아 있을 뿐 쓰지 않는다 |
 | PR 마무리·순서대로 머지·워크트리 정리 | **intaeng** wrap-up, merge-train | 머지는 승인 후 |
 | 레포 안 인계(now.md)·이어하기 | **intaeng** resume | |
 | 요구사항 구현 점검 | **intaeng** spec-check | 완료 보고의 근거 |
@@ -87,7 +87,12 @@ taeng-agent-manager/            ← Orca에서 여는 매니저 레포
 - (T22, 2026-12-10) `am review record`: `--review-json`은 그 프로젝트 레포나 그 레포의 git worktree(검증 워커 작업 폴더)의 `.am-review/` 아래 파일만(링크·`..`를 풀어 비교, `.gitignore`).
   `--dry-run`은 모든 검사와 판정 계산을 하고 결과만 출력 — 상태 파일·복사본에 아무것도 쓰지 않는다. 기록은 메모리에서 모두 계산한 뒤 끝에서 한 번에 쓴다(중간 실패면 부분 기록 없음).
   findings의 추가 키(reviewflow의 `evidence`·`id` 등)는 받되 판정·보고에 쓰지 않는다. 병합 명령(`gh pr merge <n> -R <repo> --match-head-commit <head>`)은 검증 판정이 🟢/🟠이고 검증 통과일 때 record 출력에만 나온다(`am review score`는 안내하지 않음).
-  `am review score`는 같은 head의 검증 판정(`source: review`)을 덮어쓰지 않는다. head가 바뀌면 새 위험 판정을 남기고 예전 검증 판정 요약을 `superseded_review{invalid: true, grade, red_cause, head_sha, reviewer, at, reason}`로 표시한다.
+  `--dry-run`은 🟢/🟠여도 병합 명령을 출력하지 않는다("기록 후 안내" — 저장되지 않은 판정이다).
+  `am review score`는 같은 head·같은 판정 버전(`version`)의 검증 판정(`source: review`)을, 새 위험 등급이 그 판정보다 나쁘지 않으면 덮어쓰지 않는다.
+  head가 바뀌었거나, 판정 버전이 다르거나(다시 검증 기록 필요), 같은 head라도 main의 규칙·설정이 바뀌어 위험 등급이 더 나빠졌으면(검증자는 위험 점수보다 낮출 수 없다)
+  새 위험 판정(risk-only, 사람 병합)을 남기고 예전 검증 판정 요약을 `superseded_review{invalid: true, version, grade, red_cause, head_sha, reviewer, at, reason}`로 표시한다(`state.supersede_reason`).
+  규칙 파일(`review.rule_sets` → `files`·`dirs`·`missing`): 중간 폴더가 링크인 경로(`.claude -> tools/agent`, `@shared/rules.md`의 `shared`)도 풀어 실제 경로로 보고,
+  `.claude/` 같은 규칙 폴더가 링크면 대상 폴더 아래 전체가 규칙(레포 밖 탈출 거부, `LINK_DEPTH` 단계까지). main에 아직 없는 불러오기 대상은 대소문자 무시로 비교한다.
   `am review show`는 내용 속 줄바꿈을 빈칸으로 바꿔 제목·표를 끼워 넣지 못하게 한다. `am task set --dispatch ""`(빈 값)는 거절(예전 dispatch 기록 보호).
 - tasks[].fix_rounds (T21): 검증이 실패(tests·review·security 중 하나라도 fail)로 기록될 때마다 +1(`am review record`·`am task verify` 모두, 에이전트를 바꿔도 이어서). T22: skip만으로 pass가 아닌 경우, 같은 head에 같은 결과를 다시 기록한 경우는 더하지 않는다.
   `am task round <slug> <작업>`은 수정 요청 전에 부르고, 이미 3번(`MAX_FIX_ROUNDS`) 실패했으면 종료 코드 1로 거절 — 사용자에게 보고한다. `am status` "다음:"에 횟수·한도와 🔴 이유(위험 점수/검증 내용)가 나온다.

@@ -563,6 +563,34 @@ class ReviewCliTest(unittest.TestCase):
         self.assertEqual((v["source"], v["head_sha"]), ("risk-only", self.pr_info["headRefOid"]))
         self.assertEqual((v["superseded_review"]["invalid"], v["superseded_review"]["head_sha"]), (True, old))
 
+    def test_score_supersedes_review_verdict_when_main_rules_make_it_worse(self):
+        """T22 수정 1: 같은 head라도 main에 규칙(CLAUDE.md 불러오기)이 더해져 위험 점수가 🔴로 나빠지면 🟢 검증 판정은 무효 — 사람 병합."""
+        self.ready()
+        self.assertEqual(self.record(self.write_review())[0], 0)
+        self.assertEqual(S.load("app", self.root)["tasks"][0]["review_verdict"]["grade"], "green")
+        _git(self.repo, "checkout", "-q", "main")
+        (self.repo / "CLAUDE.md").write_text("@docs/a.md\n", encoding="utf-8")
+        _git(self.repo, "add", "-A")
+        _git(self.repo, "commit", "-q", "-m", "rules")
+        _git(self.repo, "push", "-q", "origin", "main")
+        code, out = self.am("review", "score", "app", "T1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("더 나빠짐", out)
+        v = S.load("app", self.root)["tasks"][0]["review_verdict"]
+        self.assertEqual((v["source"], v["grade"], v["head_sha"]), ("risk-only", "red", self.pr_info["headRefOid"]))
+        self.assertEqual((v["superseded_review"]["grade"], v["superseded_review"]["invalid"]), ("green", True))
+
+    def test_record_dry_run_green_prints_no_merge_command(self):
+        """T22 수정 6: --dry-run이 🟢/🟠이면 기록하지 않은 판정이라 병합 명령을 출력하지 않고 '기록 후 안내'만."""
+        self.ready()
+        before = self.state_bytes()
+        code, out = self.record(self.write_review(), None, None, "pass", "pass", "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("리뷰 판정 T1: 🟢 green", out)
+        self.assertIn("기록 후 안내", out)
+        self.assertNotIn("gh pr merge", out)
+        self.assertEqual(self.state_bytes(), before)
+
     def test_record_dry_run_writes_nothing(self):
         """T22 4: --dry-run은 모든 검사와 판정 계산을 하고 결과만 출력 — 상태 파일·복사본에 아무것도 쓰지 않는다."""
         self.ready()

@@ -198,29 +198,69 @@ def _tree_paths(tree, path):
     return sorted(p for p in tree if p.lower() == low) or [path]
 
 
+def _link_target(repo, ref, link):
+    """링크(git 모드 120000) 하나의 대상 → 레포 루트 기준 경로. 절대 경로·홈·드라이브·레포 밖(`..` 탈출)·루트 자신이면 None."""
+    target = (_git(repo, "show", f"{ref}:{link}", check=False) or "").strip()
+    if not target or target.startswith(("/", "~", "\\")) or re.match(r"[A-Za-z]:", target):
+        return None
+    nxt = posixpath.normpath(posixpath.join(posixpath.dirname(link), target))
+    if nxt == ".." or nxt.startswith("../") or nxt == ".":
+        return None
+    return nxt
+
+
+def _resolve_dirs(repo, ref, tree, path):
+    """경로의 중간 폴더가 링크면(T22 수정 4: `.claude -> tools/agent`, `@shared/rules.md`의 shared) 따라가 실제 경로로.
+    마지막 이름은 그대로 둔다(파일 링크는 _follow_link가 맡는다). 레포 밖·LINK_DEPTH 초과(순환 포함)면 None."""
+    parts, i, hops = path.split("/"), 0, 0
+    while i < len(parts) - 1:
+        prefix = _tree_paths(tree, "/".join(parts[:i + 1]))[0]
+        if tree.get(prefix) != "120000":
+            i += 1
+            continue
+        hops += 1
+        nxt = _link_target(repo, ref, prefix) if hops <= LINK_DEPTH else None
+        if nxt is None:
+            return None
+        parts, i = nxt.split("/") + parts[i + 1:], 0  # 대상 안에도 링크가 있을 수 있어 처음부터 다시
+    return "/".join(parts)
+
+
 def _follow_link(repo, ref, tree, path):
     """git 모드 120000(심볼릭 링크)이면 링크 대상을 따라간다 → 거쳐 간 경로들(처음 것 포함, 마지막이 실제 파일).
-    레포 밖(`..` 탈출)·절대 경로·너무 깊은 링크는 거기서 멈춘다(그 대상은 읽지 않는다)."""
+    대상의 중간 폴더가 링크여도 따라간다. 레포 밖(`..` 탈출)·절대 경로·너무 깊은 링크·순환은 거기서 멈춘다(그 대상은 읽지 않는다)."""
     chain = [path]
     while tree.get(chain[-1]) == "120000":
         if len(chain) > LINK_DEPTH:
             return chain + [None]
-        target = (_git(repo, "show", f"{ref}:{chain[-1]}", check=False) or "").strip()
-        if not target or target.startswith(("/", "~", "\\")) or re.match(r"[A-Za-z]:", target):
-            return chain + [None]
-        nxt = posixpath.normpath(posixpath.join(posixpath.dirname(chain[-1]), target))
-        if nxt == ".." or nxt.startswith("../") or nxt == "." or nxt in chain:
+        nxt = _link_target(repo, ref, chain[-1])
+        nxt = nxt and _resolve_dirs(repo, ref, tree, nxt)
+        if not nxt or nxt in chain:
             return chain + [None]
         chain.append(_tree_paths(tree, nxt)[0])
     return chain
 
 
-def rule_files(repo, cfg, ref="origin/main"):
-    """Claude가 실제로 읽는 규칙 파일 중 불러오기·링크로 들어오는 것 — ref(main)의 CLAUDE.md(T22: 하위 폴더 포함 어디든)·
-    .claude/CLAUDE.md가 `@경로`로 불러오는 파일(불러온 파일 안의 불러오기도 IMPORT_DEPTH단계까지)과, 규칙 파일이
-    심볼릭 링크(git 모드 120000)면 그 링크 대상(T22, 레포 밖·`..` 탈출은 거부). CLAUDE.md 자신·.claude/는 agent_rule_paths가 맡는다.
-    작업 브랜치가 아니라 main 기준 — PR에서 CLAUDE.md의 불러오기를 지워도 그 PR의 판정은 바뀌지 않는다.
-    경로는 git의 실제 경로로 맞춘다(대소문자만 다른 불러오기 → 실제 경로)."""
+def _rule_dir_links(repo, cfg, ref, tree):
+    """agent_rule_paths의 폴더(.claude/)가 링크면 그 대상 폴더 — 그 아래 파일도 Claude가 읽는 규칙 파일(T22 수정 4)."""
+    pats = cfg.get("agent_rule_paths", [])
+    dirs = set()
+    for link, mode in tree.items():
+        if mode == "120000" and not _match(link, pats) and _match(link + "/", pats):
+            real = _resolve_dirs(repo, ref, tree, link + "/_")  # 폴더 링크를 중간 폴더로 보고 풀기(연쇄·탈출 검사 포함)
+            if real:
+                dirs.add(posixpath.dirname(real) + "/")
+    return dirs
+
+
+def rule_sets(repo, cfg, ref="origin/main"):
+    """Claude가 실제로 읽는 규칙 파일 중 불러오기·링크로 들어오는 것 → {"files", "dirs", "missing"}(각각 정렬된 목록).
+    files: ref(main)의 CLAUDE.md(T22: 하위 폴더 포함 어디든)·.claude/CLAUDE.md가 `@경로`로 불러오는 파일(불러온 파일 안의
+    불러오기도 IMPORT_DEPTH단계까지)과, 규칙 파일이 심볼릭 링크(git 모드 120000)면 그 링크 대상(T22, 레포 밖·`..` 탈출은 거부).
+    중간 폴더가 링크면 실제 경로로 푼다(T22 수정 4). dirs: .claude/ 같은 규칙 폴더가 링크면 그 대상 폴더("경로/").
+    missing: main에 아직 없는 불러오기 대상 — 대소문자 무시로 비교한다(T22 수정 5, 맥·윈도우의 Claude는 읽는다).
+    CLAUDE.md 자신·.claude/는 agent_rule_paths가 맡는다. 작업 브랜치가 아니라 main 기준 — PR에서 CLAUDE.md의 불러오기를
+    지워도 그 PR의 판정은 바뀌지 않는다. 있는 파일은 git의 실제 경로로 맞춘다(대소문자만 다른 불러오기 → 실제 경로)."""
     tree = _tree(repo, ref)
     entries = list(cfg.get("rule_entry_files", ["CLAUDE.md", ".claude/CLAUDE.md"]))
     entries += sorted(p for p in tree if posixpath.basename(p).lower() == "claude.md")
@@ -228,6 +268,9 @@ def rule_files(repo, cfg, ref="origin/main"):
     todo = [(f, 0) for f in entries]
     while todo:
         name, depth = todo.pop(0)
+        name = _resolve_dirs(repo, ref, tree, name)
+        if name is None:
+            continue
         for actual in _tree_paths(tree, name):
             if actual in seen:
                 continue
@@ -244,16 +287,34 @@ def rule_files(repo, cfg, ref="origin/main"):
             # 링크를 거쳤으면 불러오기의 기준 폴더가 링크 위치인지 대상 위치인지 모호하다 — 둘 다 규칙으로(안전한 쪽)
             imports = set(_imports(text, actual)) | set(_imports(text, real))
             for path in sorted(imports):
+                path = _resolve_dirs(repo, ref, tree, path)
+                if path is None:
+                    continue
                 for hit in _tree_paths(tree, path):
                     found.add(hit)
                     if depth + 1 < IMPORT_DEPTH:
                         todo.append((hit, depth + 1))
-    return sorted(found)
+    return {"files": sorted(p for p in found if p in tree), "dirs": sorted(_rule_dir_links(repo, cfg, ref, tree)),
+            "missing": sorted(p for p in found if p not in tree)}
+
+
+def rule_files(repo, cfg, ref="origin/main"):
+    """rule_sets의 파일 목록(있는 파일 + main에 아직 없는 불러오기 대상) — 폴더 링크는 rule_sets의 dirs."""
+    sets = rule_sets(repo, cfg, ref)
+    return sorted(sets["files"] + sets["missing"])
 
 
 def is_rule_file(path, cfg, extra=None):
+    """규칙 파일인가: agent_rule_paths, main에 있는 불러오기·링크 대상(git 경로 그대로), 규칙 폴더 링크의 대상 폴더 아래,
+    main에 아직 없는 불러오기 대상(대소문자 무시)."""
     norm = path.replace("\\", "/")
-    return _match(norm, cfg.get("agent_rule_paths", [])) or norm in (extra or {}).get("rule_files", [])
+    extra = extra or {}
+    if _match(norm, cfg.get("agent_rule_paths", [])) or norm in extra.get("rule_files", []):
+        return True
+    low = norm.lower()
+    if any(low.startswith(d.lower()) for d in extra.get("rule_dirs", [])):
+        return True
+    return low in {m.lower() for m in extra.get("rule_missing", [])}
 
 
 def diff_files(repo, base, head):
@@ -409,10 +470,13 @@ def score_changes(files, cfg, extra=None):
 
 def extra_for(cfg, repo_name=None, repo_cfg=None, settings=None, rules=None):
     """공통 기본값의 레포 이름별 추가(매니저 레포 자신) + 대상 레포 origin/main의 설정 + 보정용 인수.
-    rules: main의 CLAUDE.md가 불러오는 규칙 파일(rule_files)."""
+    rules: main의 CLAUDE.md가 불러오는 규칙 파일 — rule_sets의 결과(dict) 또는 파일 목록(list, 있는 파일로 본다)."""
     named = cfg.get("repos", {}).get((repo_name or "").split("/")[-1].lower(), {})
     out = _merge_extra(named, repo_cfg, settings)
-    out["rule_files"] = list(rules or [])
+    sets = rules if isinstance(rules, dict) else {"files": list(rules or [])}
+    out["rule_files"] = list(sets.get("files", [])) + list(sets.get("missing", []))
+    out["rule_dirs"] = list(sets.get("dirs", []))
+    out["rule_missing"] = list(sets.get("missing", []))
     if isinstance(named.get("points"), dict):  # 레포별 배점은 공통 파일(가드 위치 origin/main)에서만
         out["points"] = dict(named["points"])
     return out
@@ -451,7 +515,7 @@ def score(repo, branch, root=None, repo_name=None, pr=None):
     if pr:
         check_pr(repo, repo_name, pr, branch, head)
     base = (_git(repo, "merge-base", "origin/main", head) or "").strip()
-    extra = extra_for(cfg, repo_name, repo_settings(repo), rules=rule_files(repo, cfg))
+    extra = extra_for(cfg, repo_name, repo_settings(repo), rules=rule_sets(repo, cfg))
     res = score_changes(diff_files(repo, "origin/main", head), cfg, extra)
     res.update(base_sha=base, head_sha=head, pr=S.pr_ref(pr) if pr else None)
     return res
@@ -756,7 +820,7 @@ def calibrate(repo, last=40, root=None, repo_name=None, settings=None, cfg=None)
         raise ReviewError(f"로컬 레포가 없습니다: {repo}")
     cfg = cfg or load_config()
     ref = _main_ref(repo)
-    extra = extra_for(cfg, repo_name, repo_settings(repo, ref), settings, rules=rule_files(repo, cfg, ref))
+    extra = extra_for(cfg, repo_name, repo_settings(repo, ref), settings, rules=rule_sets(repo, cfg, ref))
     near = _sensitive_dirs(repo, ref, cfg, extra)
     rows = []
     for sha, subject, base, head in recent_merges(repo, last, ref):

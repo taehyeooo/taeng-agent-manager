@@ -37,7 +37,7 @@
 | → spec_ready | 사용자가 "확정"하면 `am approve <slug> spec` → `am phase <slug> spec_ready` | |
 | → repo_ready | 레포 이름·공개 범위(기본 private) 승인 요청 → `am approve <slug> repo_create` → `gh repo create <owner>/<slug> --private --clone` → intaeng 지식베이스 설치 → spec·plan 복사 → `am setup --install <경로>`(가드 훅) → `am set <slug> --repo ... --local-path ... --test-cmd "..."` → `orca repo add --path <경로>` → `am phase <slug> repo_ready` | intaeng `knowledge-base` |
 | → developing | plan 단계마다 `am task add` → **분배표(작업·에이전트·이유·순서·병렬)를 사용자에게 한 번 보여 준다** → `am phase <slug> developing` | |
-| developing | 작업마다 위임 → 검증 → 병합 승인 (아래) | Orca orchestration, intaeng `delegate-pr`, reviewflow, qaflow |
+| developing | 작업마다 위임 → 검증 → 병합 승인 (아래) | Orca orchestration, 위임 지시문 [`docs/delegate-template.md`](docs/delegate-template.md), reviewflow, qaflow |
 | → done | 모든 작업 done → `am report <slug>` → `am phase <slug> done` | intaeng `spec-check` |
 
 ## 디자인
@@ -70,7 +70,7 @@ UI·UX·화면 구성·사용자 흐름·인터랙션·애니메이션·모션 �
 ## 신뢰 계층 (이 순서로 검증 — 앞 단계가 실패하면 뒤로 가지 않는다)
 1. **코드 구조·프로젝트 규칙**: 워커 워크트리에서 `git diff --stat main...HEAD` — 맡은 파일만, 커밋 형식(intaeng 커밋 훅).
 2. **Lint·Test·CI**: `test_cmd` 직접 실행, `gh pr checks <번호>`. CI로 강제할 수 있는 검사는 CI에 둔다(intaeng `rules.yml` + 레포의 테스트 워크플로).
-3. **AGENTS.md·CLAUDE.md 지침 — review.json 흐름**(T21, 2026-12-10): 검증 워커(다른 세션)가 reviewflow 4관점(정확성·테스트·보안/시크릿·프로젝트 규칙)과 검증자 재확인을 돌리고, 지적을 review.json의 findings에 바로 써 의도·아키텍처·테스트 평가를 더해 **자기 작업 폴더의 `.am-review/review.json`**에 쓴다(커밋 안 함·`.gitignore`, 지시문 템플릿·형식·평가 기준은 [리뷰 가이드](docs/review-guide.md)). 매니저는 `am review record <slug> <작업> --review-json <경로> --by <모델>:ctx_<dispatch> --head <40자리> --tests pass|fail|skip --security pass|fail|skip`을 먼저 `--dry-run`(쓰지 않고 검사·판정만)으로 본 뒤 판정·검증을 한 번에 기록한다. API가 있으면 qaflow `qa-api` 스모크.
+3. **AGENTS.md·CLAUDE.md 지침 — review.json 흐름**(T21, 2026-12-10): 검증 워커(다른 세션)가 reviewflow 4관점(정확성·테스트·보안/시크릿·프로젝트 규칙)과 검증자 재확인을 돌리고, 지적을 review.json의 findings에 바로 써 의도·아키텍처·테스트 평가를 더해 **자기 작업 폴더의 `.am-review/review.json`**에 쓴다(커밋 안 함·`.gitignore`, 지시문 템플릿·형식·평가 기준은 [리뷰 가이드](docs/review-guide.md)). 매니저는 `am review record <slug> <작업> --review-json <경로> --by <모델>:<검증 워커 dispatch id 전체, 예: ctx_1a2b3c> --head <40자리> --tests pass|fail|skip --security pass|fail|skip`을 먼저 `--dry-run`(쓰지 않고 검사·판정만)으로 본 뒤 판정·검증을 한 번에 기록한다. API가 있으면 qaflow `qa-api` 스모크.
    - 전체 판정 = 가장 나쁜 신호(위험 점수, 평가 3개, 지적 높음 → 🔴·중간 → 🟠·낮음 → 영향 없음). 검증자는 위험 점수보다 낮출 수 없다.
    - review 값은 판정에서 나온다 — **검증 내용(지적 높음·평가 🔴)으로 🔴이면 fail**, 위험 점수만으로 🔴이면 pass(판정은 🔴 그대로라 자동 병합 안 됨, 사람 병합). 보안 관점 높음 지적이 있으면 security는 fail.
    - 🟢/🟠 → 매니저가 PR을 ready로 바꾸고 병합 규칙대로. 🔴 → PR은 초안 유지, `am review show <slug> <작업>`(의도·아키텍처·판정 이유·지적 표, 🔴 이유가 위험 점수인지 검증 내용인지 표시)으로 사용자에게 보고.
@@ -84,7 +84,7 @@ UI·UX·화면 구성·사용자 흐름·인터랙션·애니메이션·모션 �
   - 규칙 파일(T21) = Claude가 실제로 읽는 파일: `CLAUDE.md`·`.claude/`, 그리고 origin/main의 `CLAUDE.md`(T22: 하위 폴더 포함)·`.claude/CLAUDE.md`가 `@경로` 줄로 불러오는 파일, 규칙 파일이 심볼릭 링크면 그 대상(T22, 레포 밖은 거부). 바꾸면 🔴(70점 이상). 이름이 `AGENTS.md`라는 것만으로는 규칙 파일이 아니다(이 레포·trova-app의 `AGENTS.md`는 `CLAUDE.md`가 불러오므로 🔴, trova-frontend의 `AGENTS.md`는 문서). PR에서 `CLAUDE.md`를 바꿔도 판정은 main 기준. `.codex/`는 민감.
   - 고정 🔴: `REVIEW.md`·`.github/workflows/`·`CODEOWNERS`·점수 코드(`am/review.py`, 서비스 레포 복사본 `review_risk.py`)·검증 판정 코드(`am/verification.py`)·점수 설정(`config/review.json`, `.github/review-risk.json`)·`am/guard.py`·`am/state.py`. 그 밖의 배점·민감 경로는 `config/review.json`(가드 위치 레포의 origin/main에서 읽음), 레포별 추가는 그 레포 main의 `.github/review-risk.json`(고정 🔴·민감·설정 경로 더하기만).
   - 사용자가 문제 삼은 PR은 `am review flag <slug> --ref PR#n --note "..."`, 판정 기록 표는 `am review log`, 배점 보정은 `am review calibrate`.
-- **리뷰어 = 구현자 금지**: `am task verify`의 검증자는 다른 모델(쓸 수 없으면 같은 모델의 다른 세션 `<모델>:ctx_<dispatch>`, 구현 dispatch와 달라야). 매니저 세션은 리뷰어가 될 수 없다(`claude:manager` 거부).
+- **리뷰어 = 구현자 금지**: `am task verify`의 검증자는 다른 모델(쓸 수 없으면 같은 모델의 다른 세션 `<모델>:<dispatch id>`(예: `claude:ctx_1a2b3c`), 구현 dispatch와 달라야). 매니저 세션은 리뷰어가 될 수 없다(`claude:manager` 거부).
 - 결과 기록: `am task verify <slug> <id> --by <검증자> --tests pass|fail --review pass|fail --security pass|fail --summary "..." --files <파일...>`
   — 셋 다 pass가 아니면 `review`·`done`으로 못 간다. `done`은 그 PR의 `merge_main` 승인도 있어야 한다(CLI가 막음).
 - 자동 병합은 검증 판정(`am review record`, `source: review`)만 대상이다. 위험 점수만 있는 판정(`am review score`)이나 `am task verify`로만 기록한 2단계 이전 작업은 🟢여도 사람이 병합한다. `am task verify --review pass` 직접 입력은 검증 내용으로 🔴인 판정이 있으면 거절된다.

@@ -92,7 +92,7 @@ def cmd_review_score(a):
         raise S.StateError(f"{p['slug']}: 이 기기에 로컬 레포가 없습니다 — am set --local-path 또는 am restore")
     # PR 번호가 있으면 그 PR의 head 브랜치·head 커밋·base(main)가 맞는지 확인하고, 아니면 판정을 남기지 않는다
     res = R.score(repo, t["branch"], a.root, repo_name=p.get("repo") or p["slug"], pr=t.get("pr"))
-    # 같은 head의 검증 판정(source review)이 있으면 record_verdict가 그대로 둔다(T22 1)
+    # 같은 head·같은 판정 버전의 검증 판정(source review)이 있고 새 위험 등급이 같거나 좋으면 record_verdict가 그대로 둔다(T22 1)
     kept = S.record_verdict(p, a.id, R.verdict_record(res))["review_verdict"].get("source") == "review"
     S.save(p, a.root)
     print(f"위험 판정 {a.id}: {R.MARK[res['grade']]} {res['grade']} {res['score']}점 ({res['kind']}) — head {res['head_sha'][:8]}"
@@ -102,9 +102,10 @@ def cmd_review_score(a):
         print(f"  {'+' + str(pts) if pts else '  '} {why}")
     v = t["review_verdict"]
     if kept:
-        print(f"같은 head의 검증 판정({R.MARK.get(v['grade'], '?')} {v['grade']}, am review record)이 있어 그대로 둡니다")
+        print(f"같은 head의 검증 판정({R.MARK.get(v['grade'], '?')} {v['grade']}, am review record)이 있고 위험 점수가 "
+              "더 나쁘지 않아 그대로 둡니다")
     elif v.get("superseded_review"):
-        print("head가 바뀌어 예전 검증 판정은 무효입니다 — 새 커밋을 다시 검증해 am review record로 기록하세요")
+        print(f"예전 검증 판정은 무효입니다: {v['superseded_review'].get('reason')} — 지금 판정은 위험 점수만이라 병합은 사람")
 
 
 def _task(p, tid):
@@ -170,6 +171,9 @@ def cmd_review_record(a):
     print(f"복사본: {copy_rel}" + (" (미리 보기라 만들지 않음)" if a.dry_run else ""))
     if g == "red":
         print(f"🔴 이유: {R.red_cause_text(verdict)} — PR은 초안 유지, am review show {p['slug']} {a.id}로 사용자에게 보고")
+    elif S.verified(t) and a.dry_run:
+        # T22 수정 6: 미리 보기의 판정은 저장되지 않았다 — 그 head를 고정한 병합 명령은 기록한 뒤에만 안내한다
+        print("🟢/🟠 — 병합 명령은 기록 후 안내(--dry-run 없이 다시 실행)")
     elif S.verified(t):
         print("🟢/🟠 — PR을 ready로 바꾸고 병합 규칙대로(🟢 자동 병합 조건·🟠 사용자 merge_auto 설정)")
         # 가드가 자동 병합으로 인정하는 형태 그대로(위치 인수 PR 하나, -R 대상 레포, 판정 head 고정) — 다른 옵션을 붙이면 사람 확인

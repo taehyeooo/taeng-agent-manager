@@ -2,7 +2,8 @@
 
 매니저가 작업 워커(구현)에게 일을 맡길 때 쓰는 지시문이다. `<…>` 칸을 채워 파일로 저장하고
 `orca orchestration worker-start --spec-file <지시문>`으로 넘긴다(시작 명령은 [AGENTS.md '위임'](../AGENTS.md)).
-플러그인의 intaeng `delegate-pr`은 이 기기의 Claude에 설치돼 있지 않아 쓰지 않는다 — 이 문서가 기준이다.
+위임 지시문의 기준은 이 문서 하나다(Claude·Codex 매니저 모두, CLAUDE.md·AGENTS.md·architecture.md도 이 문서를 가리킨다).
+intaeng `delegate-pr`(/intaeng:맡기기)은 Codex용 플러그인으로 남아 있을 뿐 위임 지시문에는 쓰지 않는다.
 
 - 검증 워커 지시문 템플릿은 [리뷰 가이드](review-guide.md#검증-워커-지시문-템플릿)에 있다.
 - 칸을 비우지 않는다. 해당 없으면 "없음"이라고 쓴다.
