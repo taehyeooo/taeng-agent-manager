@@ -100,6 +100,77 @@ class RoutingTest(unittest.TestCase):
             with self.assertRaises(S.StateError):  # done 뒤 승인 없는 PR로 바꾸기
                 S.update_task(self.p, "T1", root=self.root, pr="4")
 
+    def test_done_check_uses_merge_auto_ok(self):
+        """T19: 사람 승인이 없을 때 done 검사는 merge_auto_ok 하나로 자동 병합 여부를 본다(바뀐 뒤의 작업 상태로)."""
+        with self.at(date(2026, 11, 20)):
+            S.add_task(self.p, "x", "codex", root=self.root)
+            S.verify_task(self.p, "T1", "claude", "pass", "pass", "pass", root=self.root)
+            S.update_task(self.p, "T1", root=self.root, status="review", pr="3")
+            seen = []
+            with mock.patch.object(S, "merge_auto_ok", side_effect=lambda p, ref, root=None: seen.append(ref) or False):
+                with self.assertRaises(S.StateError):
+                    S.update_task(self.p, "T1", root=self.root, status="done")
+            self.assertEqual(seen, ["PR#3"])
+            with mock.patch.object(S, "merge_auto_ok", return_value=True):
+                S.update_task(self.p, "T1", root=self.root, status="done")
+            self.assertEqual(self.p["tasks"][0]["status"], "done")
+            self.assertTrue(self.p["tasks"][0]["merged_at"])
+            self.assertTrue(any(a["gate"] == "merge_main" and a.get("auto") for a in self.p["approvals"]))
+            # 사람 승인이 있으면 merge_auto_ok를 보지 않는다
+            S.add_task(self.p, "y", "codex", root=self.root)
+            S.verify_task(self.p, "T2", "claude", "pass", "pass", "pass", root=self.root)
+            S.approve(self.p, "merge_main", "PR#4")
+            with mock.patch.object(S, "merge_auto_ok", side_effect=AssertionError("should not be asked")):
+                S.update_task(self.p, "T2", root=self.root, status="done", pr="4")
+
+    def test_old_done_task_note_edit_is_not_blocked(self):
+        """지적 7: T19 이전에 병합돼 판정·승인 기록이 없는 done 작업도 --note 같은 다른 필드는 고칠 수 있다."""
+        self.p["tasks"].append({"id": "OLD", "title": "old", "agent": "codex", "kind": "general", "status": "done",
+                                "pr": "2", "branch": "feat/old", "worktree": None, "dispatch": None, "note": ""})
+        S.update_task(self.p, "OLD", root=self.root, note="정리 메모")
+        S.update_task(self.p, "OLD", root=self.root, status="done", worktree="/tmp/x")
+        self.assertEqual(self.p["tasks"][-1]["note"], "정리 메모")
+        with self.assertRaises(S.StateError):  # done 작업의 PR을 승인 없는 PR로 바꾸는 것은 그대로 막는다
+            S.update_task(self.p, "OLD", root=self.root, pr="9")
+        with self.assertRaises(S.StateError):  # done이 아닌 작업을 done으로 바꿀 때는 검사
+            S.add_task(self.p, "new", "codex", root=self.root)
+            S.update_task(self.p, "T1", root=self.root, status="done", pr="5")
+
+    def test_merged_at_uses_github_merge_time(self):
+        """지적 8: merged_at은 GitHub의 실제 병합 시각(mergedAt), 못 읽으면 기록 시각에 '추정' 표시."""
+        from am import review as R
+        S.approve(self.p, "merge_main")
+        for i, (got, estimated) in enumerate(((None, True), ({"mergedAt": "2026-12-08T01:02:03Z"}, False))):
+            with self.subTest(got=got), self.at(date(2026, 11, 20)):
+                tid = f"T{i + 1}"
+                S.add_task(self.p, tid, "codex", root=self.root)
+                S.verify_task(self.p, tid, "claude", "pass", "pass", "pass", root=self.root)
+                calls = []
+                with mock.patch.object(R, "gh_json", side_effect=lambda args, cwd=None: calls.append(args) or got):
+                    S.update_task(self.p, tid, root=self.root, status="done", pr=str(10 + i))
+                t = self.p["tasks"][-1]
+                self.assertEqual(calls[0][:3], ["pr", "view", str(10 + i)])
+                self.assertIn("mergedAt", calls[0])
+                self.assertEqual(bool(t.get("merged_at_estimated")), estimated)
+                if got:
+                    self.assertEqual(t["merged_at"], S._local_time("2026-12-08T01:02:03Z"))
+                    self.assertTrue(t["merged_at"].startswith("2026-12-08") or t["merged_at"].startswith("2026-12-07"))
+        # 판정 시각과 병합 시각을 시간대가 달라도 시각으로 비교한다
+        t = self.p["tasks"][-1]
+        t["review_verdict"] = {"grade": "green", "kind": "code", "at": "2026-12-08T09:30:00+09:00"}  # = 00:30Z
+        S.save(self.p, self.root)
+        self.assertEqual(S.observation(self.root, target=10), (1, 10))
+        t["review_verdict"]["at"] = "2026-12-08T10:30:00+09:00"  # = 01:30Z, 병합(01:02Z) 뒤
+        S.save(self.p, self.root)
+        self.assertEqual(S.observation(self.root, target=10), (0, 10))
+
+
+def setUpModule():
+    from am import review as R  # done 전환 때 GitHub에서 병합 시각을 읽는다(gh) — 테스트에서는 부르지 않는다
+    gh = mock.patch.object(R, "gh_json", return_value=None)
+    gh.start()
+    unittest.addModuleCleanup(gh.stop)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -60,6 +60,20 @@ taeng-agent-manager/            ← Orca에서 여는 매니저 레포
 - approvals: `{gate, ref, note, at}` 누적. 다른 세션·다른 에이전트가 "이미 승인됐나"를 대화 기억 없이 안다.
 - tasks: `{id, title, agent, status(todo|dispatched|review|done|failed|blocked), branch, worktree, pr, dispatch, note, files, verification}`.
   `review`·`done`은 `verification`(tests·review·security 모두 pass, 구현 모델과 다른 검증자)이 있어야 하고, `done`은 그 PR의 `merge_main` 승인도 있어야 한다.
+  사람 승인이 없으면 `merge_auto_ok`(아래 판정 🟢 등)일 때만 자동 승인으로 `done`이 된다. `done`으로 바뀔 때 `merged_at`(GitHub의 `mergedAt`, 못 읽으면 기록 시각 + `merged_at_estimated`)을 남긴다.
+  이미 `done`인 작업은 `--note` 같은 다른 필드만 고칠 때 검사하지 않는다(PR 번호를 바꿀 때는 검사).
+- tasks[].review_verdict (T19 1단계, 2026-12-09): `am review score <slug> <작업id>`가 `am/review.py`로 계산해 남긴 위험 판정
+  `{version, score, grade(green|orange|red), alt_grade, reasons[[점수, 이유]], pinned, kind(pinned|sensitive|config|code|code-small-tested|docs), base_sha, head_sha, pr, files, lines, at, source:"risk-only"}`.
+  비교는 `git fetch origin main <브랜치>` 뒤 `origin/main...origin/<브랜치>`(로컬 브랜치가 GitHub와 다르면 오류). 작업에 PR 번호가 있으면 `gh pr view`로 PR의 head 브랜치·head 커밋·base(main)를 확인하고, 다르면 판정을 남기지 않는다.
+  판정 순서는 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 레포 설정(`.github/review-risk.json`)은 origin/main에서만 읽고 고정 🔴·민감·설정 경로를 더하기만 한다. 점수를 넣는 인수는 없다.
+  테스트로 보는 것은 테스트 소스 루트(`src/test/`·`src/androidTest/`, 레포 루트의 `tests/`·`test/`·`__tests__/`)와 파일 이름 형태(`*Test.kt|java`, `*Tests.*`, `*_test.*`, `test_*.py`, `*.test.*`, `*.spec.*`)뿐 — 운영 코드 속 `test/` 폴더는 일반 코드.
+  공통 기본값·배점(`config/review.json`)은 가드 위치 레포(`~/.config/agent-manager/home`)의 origin/main, 없으면 HEAD에서 읽는다(작업 트리 파일은 커밋된 적이 없을 때만).
+  `review_flags[{note, at}]`: 사용자가 문제 삼은 PR(`am review flag`).
+- 자동 병합: `merge_auto_ok(p, ref, root, head, merge)` 하나로 판단한다(`allow_gate`·`done` 검사·가드의 `gh pr merge`/`pulls/<n>/merge`·`am approve`의 auto 판정).
+  `merge_main`이 사용자 `auto_gates`에 있고, 그 PR 작업이 검증 통과이고, 판정이 이 PR 번호·이 버전으로 매겨졌고 🟢(사용자 `merge_auto`에 `"orange"`가 있으면 🟠도)이고, 판정 뒤 작업 브랜치 head(로컬·원격 추적)가 그대로일 때만 자동.
+  실제 병합 명령(`merge=True`)은 판정 head를 고정해야 한다: `gh pr merge <n> --match-head-commit <head_sha>`, API는 본문 `sha`. 🔴·판정 없음·head 바뀜·고정 없음 → 사람. 자동 병합 기록에는 판정 head를 남겨, 병합 뒤 브랜치를 지워도 `done` 검사가 같은 판정임을 안다.
+  사람 승인(`am approve merge_main --ref PR#n`)에도 그때의 판정 `head`를 남기고, 판정 head·브랜치 head가 바뀌면 그 승인은 쓰지 않는다(`has_approval`).
+- 관찰 기간: 판정 뒤 병합된 PR 중 코드가 바뀐 것(kind가 docs가 아님)을 모든 프로젝트 합산으로 센다(`config/review.json`의 `observation_count`, 기본 10). `am status`에 "관찰 기간 n/10", 다 차면 "관찰 기간 끝 — am review log로 보고, 🟠 자동 병합 여부 제안".
 - requests: 가드가 막은 승인 요청 `{gate, ref, cmd, impact, risk}` — 승인이 기록되면 대기 목록에서 빠진다(`am report`).
 - `am status <slug>`의 "다음:" 줄이 이어하기 힌트.
 

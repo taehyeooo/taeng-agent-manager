@@ -2,13 +2,22 @@
 import contextlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from am import cli, state as S  # noqa: E402
+from am import cli, review as R, state as S  # noqa: E402
+
+
+def setUpModule():
+    # 작업을 done으로 바꿀 때 GitHub에서 병합 시각을 읽는다(gh) — 테스트에서는 부르지 않는다
+    gh = patch.object(R, "gh_json", return_value=None)
+    gh.start()
+    unittest.addModuleCleanup(gh.stop)
 
 # 이 기기의 실제 사용자 설정(~/.config/agent-manager/guard.json, auto_gates)이 결과를 바꾸지 않게
 S.USER_GUARD_FILE = Path(tempfile.mkdtemp()) / "agent-manager" / "guard.json"
@@ -364,6 +373,158 @@ class HookCommandTest(unittest.TestCase):
             with self.subTest(tool='Write'):
                 self.assertEqual(run(mgr, 'python -m am setup', tool='Write').returncode, 2)
             self.assertFalse(ran.exists(), '위조 가드가 실행됨')
+
+
+def _git(cwd, *args):
+    return subprocess.run(["git", "-C", str(cwd), "-c", "user.email=t@t", "-c", "user.name=t", *args],
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
+class ReviewCliTest(unittest.TestCase):
+    """T19: am review score·log·flag·calibrate와 am status의 관찰 기간."""
+    am = CliTest.am
+    tearDown = CliTest.tearDown
+
+    def setUp(self):
+        CliTest.setUp(self)
+        base = Path(self.root)
+        self.origin, self.repo = base / "origin.git", base / "repo"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.origin)], check=True, capture_output=True)
+        subprocess.run(["git", "clone", "-q", str(self.origin), str(self.repo)], check=True, capture_output=True)
+        _git(self.repo, "checkout", "-q", "-b", "main")
+        (self.repo / "README.md").write_text("hi\n", encoding="utf-8")
+        _git(self.repo, "add", "-A")
+        _git(self.repo, "commit", "-q", "-m", "init")
+        _git(self.repo, "push", "-q", "-u", "origin", "main")
+        _git(self.repo, "checkout", "-q", "-b", "feat/a")
+        (self.repo / "docs").mkdir()
+        (self.repo / "docs" / "a.md").write_text("doc\n", encoding="utf-8")
+        _git(self.repo, "add", "-A")
+        _git(self.repo, "commit", "-q", "-m", "docs")
+        _git(self.repo, "push", "-q", "origin", "feat/a")
+        _git(self.repo, "checkout", "-q", "main")
+        self.am("new", "app", "--idea", "x")
+        self.am("set", "app", "--repo", "me/app", "--local-path", str(self.repo))
+        self.am("task", "add", "app", "문서", "--agent", "codex")
+        # GitHub의 PR 정보(gh pr view) — 기본은 PR #5가 feat/a의 지금 head, main 대상
+        self.pr_info = {"headRefName": "feat/a", "headRefOid": _git(self.repo, "rev-parse", "feat/a"), "baseRefName": "main"}
+        self.gh_calls = []
+        gh = patch.object(R, "gh_json", side_effect=lambda args, cwd=None: self.gh_calls.append(args) or (
+            dict(self.pr_info) if self.pr_info and "headRefOid" in ",".join(args) else None))
+        gh.start()
+        self.addCleanup(gh.stop)
+
+    def test_score_checks_the_pr_head(self):
+        """지적 1: 판정은 PR의 실제 head에 묶는다 — --pr 오타·올리지 않은 커밋·main이 아닌 대상이면 기록하지 않는다."""
+        head = self.pr_info["headRefOid"]
+        self.am("task", "set", "app", "T1", "--branch", "feat/a", "--pr", "5")
+        cases = (({"headRefName": "feat/other"}, "브랜치"), ({"headRefOid": "9" * 40}, "head 커밋"),
+                 ({"baseRefName": "develop"}, "main"))
+        for change, word in cases:
+            with self.subTest(change=change):
+                self.pr_info = {"headRefName": "feat/a", "headRefOid": head, "baseRefName": "main", **change}
+                code, out = self.am("review", "score", "app", "T1")
+                self.assertEqual(code, 2, out)
+                self.assertIn(word, out)
+                self.assertNotIn("review_verdict", S.load("app", self.root)["tasks"][0])
+        self.pr_info = None  # gh가 실패(읽지 못함)
+        self.assertEqual(self.am("review", "score", "app", "T1")[0], 2)
+        self.assertNotIn("review_verdict", S.load("app", self.root)["tasks"][0])
+        self.assertEqual(self.gh_calls[-1][:3], ["pr", "view", "5"])
+        self.assertIn("me/app", self.gh_calls[-1])
+        # 올리지 않은 커밋: 로컬 브랜치가 GitHub보다 앞서면 판정하지 않는다
+        self.pr_info = {"headRefName": "feat/a", "headRefOid": head, "baseRefName": "main"}
+        _git(self.repo, "checkout", "-q", "feat/a")
+        _git(self.repo, "commit", "-q", "--allow-empty", "-m", "not pushed")
+        _git(self.repo, "checkout", "-q", "main")
+        code, out = self.am("review", "score", "app", "T1")
+        self.assertEqual(code, 2, out)
+        self.assertIn("올리지 않은 커밋", out)
+        self.assertNotIn("review_verdict", S.load("app", self.root)["tasks"][0])
+        # GitHub에 없는 브랜치
+        self.am("task", "set", "app", "T1", "--branch", "feat/never-pushed")
+        self.assertEqual(self.am("review", "score", "app", "T1")[0], 2)
+
+    def test_score_without_pr_records_no_pr(self):
+        self.am("task", "set", "app", "T1", "--branch", "feat/a")
+        code, out = self.am("review", "score", "app", "T1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("PR 번호 없음", out)
+        self.assertIsNone(S.load("app", self.root)["tasks"][0]["review_verdict"]["pr"])
+        self.assertEqual(self.gh_calls, [])
+
+    def test_score_records_verdict_and_has_no_score_argument(self):
+        code, out = self.am("review", "score", "app", "T1")
+        self.assertEqual(code, 2, out)  # 브랜치가 없으면 오류
+        self.assertIn("브랜치", out)
+        self.am("task", "set", "app", "T1", "--branch", "feat/a", "--pr", "5")
+        code, out = self.am("review", "score", "app", "T1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("green", out)
+        # 수정 2회차 지적 8: 출력하는 병합 명령에 대상 레포(-R)도 — 가드가 자동으로 인정하는 형태 그대로
+        printed = f"gh pr merge 5 -R me/app --match-head-commit {self.pr_info['headRefOid']}"
+        self.assertIn(printed, out)
+        from am import guard as G
+        f = [x for x in G._analyze_gh(printed.split()[1:], printed, self.repo) if x.get("gate") == "merge_main"][0]
+        self.assertEqual((f["match_head"], f.get("repo"), f.get("ref")), (self.pr_info["headRefOid"], "me/app", "PR#5"))
+        v = S.load("app", self.root)["tasks"][0]["review_verdict"]
+        self.assertEqual((v["grade"], v["score"], v["kind"], v["source"], v["pr"]), ("green", 5, "docs", "risk-only", "PR#5"))
+        self.assertEqual(v["head_sha"], _git(self.repo, "rev-parse", "feat/a"))
+        self.assertEqual(v["base_sha"], _git(self.repo, "rev-parse", "origin/main"))
+        self.assertTrue(v["at"])
+        for extra in (["--score", "0"], ["--grade", "green"], ["0"]):
+            with self.subTest(extra=extra):
+                self.assertEqual(self.am("review", "score", "app", "T1", *extra)[0], 2)
+        options = {o for a in cli.build_parser()._subparsers._group_actions[0].choices["review"]
+                   ._subparsers._group_actions[0].choices["score"]._actions for o in a.option_strings}
+        self.assertEqual(options, {"-h", "--help"})
+        self.assertIn("🟢", self.am("report", "app")[1])
+
+    def test_log_flag_calibrate(self):
+        self.am("task", "set", "app", "T1", "--branch", "feat/a", "--pr", "5")
+        self.am("review", "score", "app", "T1")
+        code, out = self.am("review", "flag", "app", "--ref", "PR#5", "--note", "문서인데 설정이 바뀜")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.am("review", "flag", "app", "--ref", "PR#9", "--note", "x")[0], 2)
+        code, out = self.am("review", "log")
+        self.assertEqual(code, 0)
+        for part in ("| app | T1 | PR#5 | 🟢 | 5 | docs | 아니오 | 문서인데 설정이 바뀜 |", "관찰 기간 0/10"):
+            self.assertIn(part, out)
+        self.assertIn("PR#5", self.am("review", "log", "--slug", "app")[1])
+        _git(self.repo, "merge", "-q", "--no-ff", "feat/a", "-m", "Merge pull request #5 from me/feat/a")
+        _git(self.repo, "push", "-q", "origin", "main")
+        for args in (["app"], ["--path", str(self.repo), "--name", "me/app", "--last", "5"]):
+            with self.subTest(args=args):
+                code, out = self.am("review", "calibrate", *args)
+                self.assertEqual(code, 0, out)
+                for part in ("표 1", "표 2", "표 3", "| me/app | 1 | 1 | 0 | 0 | 0% | 0 |"):
+                    self.assertIn(part, out)
+        self.assertEqual(self.am("review", "calibrate")[0], 2)
+        self.assertEqual(self.am("review", "calibrate", "app", "--path", str(self.repo))[0], 2)
+
+    def done_task(self, p, tid, kind, verdict_at, merged_at):
+        p["tasks"].append({"id": tid, "title": tid, "agent": "codex", "kind": "general", "status": "done", "pr": tid,
+                           "merged_at": merged_at, "review_verdict": {"grade": "green", "score": 5, "kind": kind, "at": verdict_at}})
+
+    def test_observation_counts_merged_code_prs_only(self):
+        p = S.load("app", self.root)
+        self.done_task(p, "D1", "docs", "2026-12-09T10:00", "2026-12-09T11:00")  # 문서 PR은 세지 않는다
+        self.done_task(p, "C1", "code", "2026-12-09T10:00", "2026-12-09T11:00")
+        self.done_task(p, "C2", "code-small-tested", "2026-12-09T10:00", "2026-12-09T11:00")
+        self.done_task(p, "C3", "code", "2026-12-09T12:00", "2026-12-09T11:00")  # 병합 뒤에 매긴 판정은 세지 않는다
+        p["tasks"].append({"id": "C4", "title": "C4", "agent": "codex", "kind": "general", "status": "review", "pr": "C4",
+                           "review_verdict": {"grade": "green", "score": 5, "kind": "code", "at": "2026-12-09T10:00"}})
+        S.save(p, self.root)
+        self.assertEqual(S.observation(self.root), (2, 10))
+        self.assertIn("관찰 기간 2/10", self.am("status", "app")[1])
+        S.new_project("other", "other", "x", self.root)  # 모든 프로젝트 합산
+        q = S.load("other", self.root)
+        for i in range(8):
+            self.done_task(q, f"O{i}", "sensitive", "2026-12-09T10:00", "2026-12-09T11:00")
+        S.save(q, self.root)
+        out = self.am("status", "app")[1]
+        self.assertIn("관찰 기간 끝(10/10)", out)
+        self.assertIn("am review log", out)
 
 
 if __name__ == "__main__":
