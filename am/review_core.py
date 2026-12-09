@@ -428,6 +428,10 @@ def standalone(argv=None):
     import argparse
     import os
     import sys
+    # 한국어·이모지 출력 — 콘솔 기본 인코딩(Windows cp1252 등)에 기대지 않는다(T23: Windows Actions UnicodeEncodeError)
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="리뷰 위험 점수 (복사본 — 원본은 taeng-agent-manager)")
     ap.add_argument("--base", required=True)
     ap.add_argument("--head", required=True)

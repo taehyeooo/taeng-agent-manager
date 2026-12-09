@@ -146,13 +146,48 @@ class CopyParityTest(TR.RepoCase):
         plain = self.run_copy()
         self.assertIn("risk:medium 65점", plain)
 
+    def test_non_utf8_console_still_prints_korean(self):
+        """Windows Actions(cp1252 콘솔) 재현: 자식의 기본 출력 인코딩이 UTF-8이 아니어도 한국어 출력이 깨지지 않는다.
+        -I는 PYTHON* 환경 변수를 무시하므로 이 사례만 -I 없이 PYTHONIOENCODING=cp1252·PYTHONUTF8=0으로 띄운다."""
+        import os
+        self.branch("feat/t", {"src/auth/login.py": "changed\n" + TR.lines(20)})
+        env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+        env.update(PYTHONIOENCODING="cp1252", PYTHONUTF8="0")
+        for args in ((), ("--json",), ("--markdown",), ("--base=-bad",)):
+            with self.subTest(args):
+                cmd = [sys.executable, str(self.copy), "--base", "origin/main", "--head", "origin/feat/t",
+                       "--repo", "me/app", *args]
+                r = subprocess.run(cmd, cwd=self.work, env=env, capture_output=True, text=True, encoding="utf-8")
+                self.assertNotIn("UnicodeEncodeError", r.stderr)
+                if args == ("--base=-bad",):
+                    self.assertEqual(r.returncode, 2, r.stderr)
+                    self.assertIn("커밋 이름을 쓸 수 없습니다", r.stderr)
+                else:
+                    self.assertEqual(r.returncode, 0, r.stderr)
+                    self.assertIn("risk:medium", r.stdout)
+                    if not args:
+                        self.assertIn("65점", r.stdout)
+
     def test_rejects_option_like_refs_and_missing_config(self):
         r = subprocess.run([sys.executable, "-I", str(self.copy), "--base", "--output=/tmp/x", "--head", "HEAD"],
-                           cwd=self.work, capture_output=True, text=True)
+                           cwd=self.work, capture_output=True, text=True, encoding="utf-8")
         self.assertNotEqual(r.returncode, 0)
         r = subprocess.run([sys.executable, "-I", str(Path(C.__file__)), "--base", "HEAD", "--head", "HEAD"],
-                           cwd=self.work, capture_output=True, text=True)
+                           cwd=self.work, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(r.stdout, "")  # review_core.py 자체는 실행부가 없다(복사본만 실행)
+
+
+class ApplyLabelTest(unittest.TestCase):
+    def test_lower_label_keeps_manager_grade(self):
+        """라벨이 매니저 위험 등급보다 낮으면 매니저 값 유지 — 등급·이유·점수 그대로, 둘 다 기록."""
+        for mgr, label in (("red", "green"), ("red", "orange"), ("orange", "green")):
+            with self.subTest(mgr=mgr, label=label):
+                res = {"grade": mgr, "score": 42, "reasons": [[42, "원래 이유"]]}
+                R.apply_label(res, label)
+                self.assertEqual((res["grade"], res["manager_grade"], res["actions_grade"]), (mgr, mgr, label))
+                self.assertEqual(res["reasons"], [[42, "원래 이유"]])
+                self.assertEqual(res["score"], 42)
+                self.assertNotIn("warnings", res)
 
 
 class CopyStatusTest(TR.RepoCase):
@@ -205,6 +240,7 @@ class KitTest(unittest.TestCase):
         self.assertIn("head.repo.full_name == github.repository", text)  # 포크 PR은 라벨·댓글 건너뜀
         self.assertIn('git show "$BASE:.github/review/review_risk.py"', text)  # base의 복사본으로 계산
         self.assertIn(C.COMMENT_MARK, text)
+        self.assertNotIn("| head", text)  # pipefail에서 SIGPIPE로 단계가 실패하지 않게
         for label in C.LABELS.values():
             self.assertIn(label, text)
 

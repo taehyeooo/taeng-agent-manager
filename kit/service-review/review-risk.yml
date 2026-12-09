@@ -47,7 +47,7 @@ jobs:
           head -n 1 "$copy"
           python3 "$copy" --base "$BASE" --head "$HEAD" --json > "$RUNNER_TEMP/risk.json"
           python3 "$copy" --base "$BASE" --head "$HEAD" --markdown > "$RUNNER_TEMP/risk.md"
-          python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["label"])' "$RUNNER_TEMP/risk.json" > "$RUNNER_TEMP/label"
+          python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["label"])' "$RUNNER_TEMP/risk.json" > "$RUNNER_TEMP/label"
           cat "$RUNNER_TEMP/risk.md" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/risk.md"
 
@@ -73,8 +73,10 @@ jobs:
             fi
           done
           gh pr edit "$PR" --add-label "$label"
-          id="$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- review-risk -->"))) | .id' | head -n 1)"
+          # head 파이프 없이 전부 받은 뒤 첫 줄만 — pipefail에서 head가 먼저 닫아 gh가 SIGPIPE로 실패하는 일을 막는다
+          ids="$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- review-risk -->"))) | .id')"
+          id="${ids%%$'\n'*}"
           if [ -n "$id" ]; then
             gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/risk.md" >/dev/null
           else
