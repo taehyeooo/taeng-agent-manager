@@ -1,0 +1,230 @@
+"""T23 4단계 준비: 서비스 레포용 점수 복사본(am review export)과 설치 묶음(kit/service-review/)."""
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+TESTS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TESTS.parent))
+sys.path.insert(0, str(TESTS))
+from am import review as R, review_core as C  # noqa: E402
+import test_review as TR  # noqa: E402 — 임시 git 레포 도우미(RepoCase)를 같이 쓴다
+
+KIT = TESTS.parent / "kit" / "service-review"
+_HOME = tempfile.TemporaryDirectory()
+
+
+def setUpModule():
+    # test_review와 같이: 공통 기본값은 이 작업 폴더의 config/review.json을 커밋한 임시 가드 위치에서 읽는다
+    home = TR.make_home(Path(_HOME.name) / "home", TR.CONFIG_FILE.read_text(encoding="utf-8"))
+    pointer = Path(_HOME.name) / "pointer"
+    pointer.write_text(str(home), encoding="utf-8")
+    for p in (patch.object(R, "HOME_POINTER", pointer), patch.object(R, "gh_json", return_value=None)):
+        p.start()
+        unittest.addModuleCleanup(p.stop)
+    unittest.addModuleCleanup(_HOME.cleanup)
+
+
+class ExportTest(unittest.TestCase):
+    def test_header_hash_and_determinism(self):
+        a, b = R.export_text(), R.export_text()
+        self.assertEqual(a, b)  # 결정론
+        first, _, body = a.partition("\n")
+        m = re.fullmatch(r"# review_risk version=(\S+) sha256=([0-9a-f]{64})", first)
+        self.assertTrue(m, first)
+        self.assertEqual(m.group(1), R.REVIEW_VERSION)
+        self.assertEqual(m.group(2), hashlib.sha256(body.encode("utf-8")).hexdigest())
+        self.assertTrue(body.startswith("# 원본: taeng-agent-manager am/review.py"))
+        self.assertIn("직접 고치지 말고 매니저 레포에서 export", body.splitlines()[0])
+        # 표준 라이브러리만 — 패키지 상대 불러오기·상태·gh·가드 위치에 기대지 않는다
+        for bad in ("from .", "import state", "gh_json", "HOME_POINTER", "agent-manager/home"):
+            self.assertNotIn(bad, body)
+        self.assertEqual(body.count("DEFAULT_CONFIG = json.loads("), 1)
+        self.assertNotIn("DEFAULT_CONFIG = None", body)
+        self.assertTrue(body.endswith('if __name__ == "__main__":\n    import sys\n    sys.exit(standalone())\n'))
+
+    def test_embedded_config_is_the_default(self):
+        ns = {}
+        exec(compile(R.export_text().partition("\n")[2], "review_risk.py", "exec"), ns)  # noqa: S102 — 만든 글자 그대로
+        self.assertEqual(ns["DEFAULT_CONFIG"], R.load_config())
+        self.assertEqual(ns["REVIEW_VERSION"], R.REVIEW_VERSION)
+
+    def test_cli_export_writes_same_bytes_twice(self):
+        from am import cli
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / ".github" / "review" / "review_risk.py"
+            for _ in range(2):
+                with patch("sys.stdout"):
+                    cli.main(["review", "export", str(out)])
+                self.assertEqual(out.read_bytes(), R.export_text().encode("utf-8"))
+            self.assertNotIn(b"\r\n", out.read_bytes())
+
+    def test_copy_info(self):
+        text = R.export_text()
+        info = R.copy_info(text)
+        self.assertEqual((info["version"], info["body_ok"]), (R.REVIEW_VERSION, True))
+        self.assertFalse(R.copy_info(text.replace("def score_changes", "def score_changez"))["body_ok"])
+        self.assertIsNone(R.copy_info("print('hi')\n"))
+
+
+class CopyParityTest(TR.RepoCase):
+    """복사본을 임시 git 레포에서 실행한 결과 = am review score의 등급·점수·이유."""
+
+    def setUp(self):
+        super().setUp()
+        self.copy = Path(self.tmp.name) / "review_risk.py"  # 레포 밖에 둔다(Actions도 RUNNER_TEMP에서 실행)
+        self.copy.write_bytes(R.export_text().encode("utf-8"))
+
+    def run_copy(self, *args, copy=None):
+        r = subprocess.run([sys.executable, "-I", str(copy or self.copy), "--base", "origin/main", "--head", "origin/feat/t",
+                            "--repo", "me/app", *args], cwd=self.work, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def both(self, files):
+        mgr = self.score(files, repo_name="me/app")
+        got = json.loads(self.run_copy("--json"))
+        return mgr, got
+
+    def main_files(self, files):
+        TR.RuleFilesTest.main_files(self, files)
+
+    def assertSame(self, mgr, got):
+        for k in ("grade", "score", "reasons", "kind", "alt_grade", "pinned", "files", "lines", "version"):
+            self.assertEqual(got[k], mgr[k], k)
+        self.assertEqual(got["label"], C.LABELS[mgr["grade"]])
+
+    def test_cases_match_manager_score(self):
+        self.main_files({"CLAUDE.md": "@docs/rules.md\n", "docs/rules.md": "r\n",
+                         ".github/review-risk.json": json.dumps({"sensitive_paths": ["(^|/)billing2/"]})})
+        cases = {
+            "문서만": {"README.md": "hello\nmore\n", "docs/guide.md": "x\n"},
+            "테스트 동반 코드": {"src/app.py": "y\n" + TR.lines(20), "tests/test_app.py": TR.lines(31, "t")},
+            "민감 경로": {"src/auth/login.py": "changed\n" + TR.lines(20)},
+            "레포 설정 민감 경로": {"src/billing2/a.py": "x\n"},
+            "고정 🔴": {".github/workflows/ci.yml": "on: push\n", "docs/a.md": "y\n"},
+            "규칙 파일 @불러오기": {"docs/rules.md": "r\nweaker\n"},
+            "큰 변경": {f"src/m{i}.py": TR.lines(30) for i in range(16)},
+        }
+        grades = set()
+        for name, files in cases.items():
+            with self.subTest(name):
+                mgr, got = self.both(files)
+                self.assertSame(mgr, got)
+                grades.add(mgr["grade"])
+        self.assertEqual(grades, {"green", "orange", "red"})
+
+    def test_claude_dir_link_matches(self):
+        TR.RuleFilesTest.main_symlink(self, ".claude", "tools/agent")
+        self.main_files({"tools/agent/settings.json": "{}\n"})
+        mgr, got = self.both({"tools/agent/settings.json": "{\"hooks\": 1}\n"})
+        self.assertSame(mgr, got)
+        self.assertEqual(mgr["grade"], "red")
+
+    def test_tampered_copy_is_caught(self):
+        """변형 검사: 복사본 배점 하나를 바꾸면 매니저 점수와 달라진다(비교 테스트가 실패를 잡는다)."""
+        bad = Path(self.tmp.name) / "bad.py"
+        bad.write_text(self.copy.read_text(encoding="utf-8").replace('"code": 25', '"code": 26'), encoding="utf-8")
+        mgr = self.score({"src/new.py": "x\n"}, repo_name="me/app")
+        got = json.loads(self.run_copy("--json", copy=bad))
+        self.assertNotEqual(got["score"], mgr["score"])
+        with self.assertRaises(AssertionError):
+            self.assertSame(mgr, got)
+
+    def test_markdown_and_plain(self):
+        self.branch("feat/t", {"src/auth/login.py": "changed\n" + TR.lines(20)})
+        md = self.run_copy("--markdown")
+        self.assertTrue(md.startswith(C.COMMENT_MARK + "\n"))
+        self.assertIn(f"version={R.REVIEW_VERSION}", md)
+        self.assertIn("`risk:medium`", md)
+        self.assertIn("| +65 |", md)
+        plain = self.run_copy()
+        self.assertIn("risk:medium 65점", plain)
+
+    def test_rejects_option_like_refs_and_missing_config(self):
+        r = subprocess.run([sys.executable, "-I", str(self.copy), "--base", "--output=/tmp/x", "--head", "HEAD"],
+                           cwd=self.work, capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        r = subprocess.run([sys.executable, "-I", str(Path(C.__file__)), "--base", "HEAD", "--head", "HEAD"],
+                           cwd=self.work, capture_output=True, text=True)
+        self.assertEqual(r.stdout, "")  # review_core.py 자체는 실행부가 없다(복사본만 실행)
+
+
+class CopyStatusTest(TR.RepoCase):
+    def put_copy(self, text):
+        TR.write(self.work, R.COPY_PATH, text)
+        self.commit("copy")
+        TR.git(self.work, "push", "-q", "origin", "main")
+
+    def test_missing_same_different(self):
+        self.assertEqual(R.copy_status(str(self.work))["status"], "missing")
+        self.assertEqual(R.copy_status(None)["status"], "missing")
+        text = R.export_text()
+        self.put_copy(text)
+        self.assertEqual(R.copy_status(str(self.work))["status"], "same")
+        # 예전 버전(첫 줄·본문이 다른 정상 복사본)
+        old_body = text.partition("\n")[2].replace(f'REVIEW_VERSION = "{R.REVIEW_VERSION}"', 'REVIEW_VERSION = "6"', 1)
+        self.put_copy(f"# review_risk version=6 sha256={hashlib.sha256(old_body.encode()).hexdigest()}\n" + old_body)
+        st = R.copy_status(str(self.work))
+        self.assertEqual(st["status"], "different")
+        self.assertIn("version=6", st["reason"])
+        # 손으로 고친 복사본(첫 줄은 그대로, 본문만 바뀜)
+        self.put_copy(text.replace('"code": 25', '"code": 1'))
+        st = R.copy_status(str(self.work))
+        self.assertEqual(st["status"], "different")
+        self.assertIn("손으로", st["reason"])
+        self.put_copy("print('x')\n")
+        self.assertIn("형식", R.copy_status(str(self.work))["reason"])
+
+
+class KitTest(unittest.TestCase):
+    def test_files_exist(self):
+        for name in ("pull_request_template.md", "REVIEW.md", "review-risk.yml", "CODEOWNERS", "README.md"):
+            self.assertTrue((KIT / name).is_file(), name)
+
+    def test_workflow_is_display_only(self):
+        text = (KIT / "review-risk.yml").read_text(encoding="utf-8")
+        low = text.lower()
+        for bad in ("merge", "approve", "curl", "wget", "http://", "https://", "github-script", "secrets."):
+            self.assertNotIn(bad, low, bad)
+        perms = re.search(r"^permissions:\n((?:  .+\n)+)", text, re.M).group(1)
+        self.assertEqual(sorted(line.strip() for line in perms.splitlines()),
+                         ["contents: read", "issues: write", "pull-requests: write"])
+        self.assertEqual(text.count("permissions:"), 1)  # 작업 단위로 권한을 넓히지 않는다
+        uses = re.findall(r"uses:\s*(\S+)", text)
+        self.assertEqual(sorted(u.split("@")[0] for u in uses), ["actions/checkout", "actions/setup-python"])
+        for u in uses:
+            self.assertRegex(u, r"@[0-9a-f]{40}$")  # 커밋 SHA로 고정
+        self.assertIn("types: [opened, synchronize, reopened, ready_for_review]", text)
+        self.assertIn("fetch-depth: 0", text)
+        self.assertIn("head.repo.full_name == github.repository", text)  # 포크 PR은 라벨·댓글 건너뜀
+        self.assertIn('git show "$BASE:.github/review/review_risk.py"', text)  # base의 복사본으로 계산
+        self.assertIn(C.COMMENT_MARK, text)
+        for label in C.LABELS.values():
+            self.assertIn(label, text)
+
+    def test_codeowners_and_templates(self):
+        owners = (KIT / "CODEOWNERS").read_text(encoding="utf-8")
+        self.assertTrue(owners.startswith("# 표시용 — 보호 규칙은 켜지 않음"))
+        for path in ("/REVIEW.md", "/.github/workflows/", "/.github/review/", "/.github/review-risk.json", "CODEOWNERS"):
+            self.assertIn(path, owners)
+        self.assertTrue(all(line.endswith("@taehyeooo") for line in owners.splitlines() if line and not line.startswith("#")))
+        pr = (KIT / "pull_request_template.md").read_text(encoding="utf-8")
+        for part in ("## Summary", "## 변경 사항", "## Test Plan", "<테스트 명령>"):
+            self.assertIn(part, pr)
+        review = (KIT / "REVIEW.md").read_text(encoding="utf-8")
+        for part in ("## 목적", "R-01", "R-02", "## 검사 명령", "## 위험 경로", ".github/review-risk.json", "## 있었던 일",
+                     "| 날짜 | PR | 무슨 일 | 배운 것 |", "## 판정 기준 요약", "🟢", "🟠", "🔴", "고정 🔴"):
+            self.assertIn(part, review)
+        readme = (KIT / "README.md").read_text(encoding="utf-8")
+        for part in ("am review export", "am review copy-check", "## 설치 순서", "## 확인 방법"):
+            self.assertIn(part, readme)
+
+
+if __name__ == "__main__":
+    unittest.main()

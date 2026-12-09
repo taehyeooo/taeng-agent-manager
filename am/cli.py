@@ -100,12 +100,23 @@ def cmd_review_score(a):
     # T22 8: 위험 점수만으로는 자동 병합하지 않으므로 병합 명령을 안내하지 않는다(검증 판정 am review record 뒤에만)
     for pts, why in res["reasons"]:
         print(f"  {'+' + str(pts) if pts else '  '} {why}")
+    _print_label(res)
     v = t["review_verdict"]
     if kept:
         print(f"같은 head의 검증 판정({R.MARK.get(v['grade'], '?')} {v['grade']}, am review record)이 있고 위험 점수가 "
               "더 나쁘지 않아 그대로 둡니다")
     elif v.get("superseded_review"):
         print(f"예전 검증 판정은 무효입니다: {v['superseded_review'].get('reason')} — 지금 판정은 위험 점수만이라 병합은 사람")
+
+
+def _print_label(res):
+    """T23: Actions 라벨(risk:*)과 매니저 위험 등급 비교 결과 한 줄(라벨이 없으면 경고 한 줄)."""
+    from . import review as R
+    for w in res.get("warnings", []):
+        print(f"경고: {w}")
+    if res.get("actions_grade"):
+        print(f"Actions 라벨 {R.LABELS[res['actions_grade']]} · 매니저 {R.MARK[res['manager_grade']]} {res['manager_grade']}"
+              f" → 위험 등급 {R.MARK[res['grade']]} {res['grade']}(높은 쪽)")
 
 
 def _task(p, tid):
@@ -166,6 +177,8 @@ def cmd_review_record(a):
           f"{R.MARK[combined['review_grade']]}) — head {head[:8]} · {S.pr_ref(t['pr'])}")
     for r in combined["reasons"]:
         print(f"  - {r}")
+    _print_label(risk)
+    copy = R.copy_status(repo)  # T23: 점수 복사본이 있는 레포는 버전이 같아야 자동 병합 (fetch는 score가 이미 함)
     print(f"검증 기록: tests={a.tests} review={review_val} security={security}"
           + (" (보안 관점 높음 지적 → security fail)" if R.security_high(doc) and a.security != "fail" else ""))
     print(f"복사본: {copy_rel}" + (" (미리 보기라 만들지 않음)" if a.dry_run else ""))
@@ -174,6 +187,9 @@ def cmd_review_record(a):
     elif S.verified(t) and a.dry_run:
         # T22 수정 6: 미리 보기의 판정은 저장되지 않았다 — 그 head를 고정한 병합 명령은 기록한 뒤에만 안내한다
         print("🟢/🟠 — 병합 명령은 기록 후 안내(--dry-run 없이 다시 실행)")
+    elif S.verified(t) and copy["status"] == "different":
+        print(f"🟢/🟠지만 {R.COPY_DIFFERENT}({copy['reason']}) — 자동 병합 안 함, 사람 병합. "
+              f"am review copy-check {p['slug']}")
     elif S.verified(t):
         print("🟢/🟠 — PR을 ready로 바꾸고 병합 규칙대로(🟢 자동 병합 조건·🟠 사용자 merge_auto 설정)")
         # 가드가 자동 병합으로 인정하는 형태 그대로(위치 인수 PR 하나, -R 대상 레포, 판정 head 고정) — 다른 옵션을 붙이면 사람 확인
@@ -243,6 +259,36 @@ def cmd_review_calibrate(a):
         repo = a.path
     settings = {"sensitive_paths": a.sensitive or [], "config_paths": a.config or []}
     print(R.calibrate_tables(R.calibrate(repo, a.last, a.root, repo_name=name, settings=settings)))
+
+
+def cmd_review_export(a):
+    """T23: 서비스 레포용 단독 실행 복사본(.github/review/review_risk.py) 만들기 — 같은 코드·설정이면 같은 바이트."""
+    from . import review as R
+    text = R.export_text()
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(text.encode("utf-8"))
+    print(f"복사본: {out} — {text.splitlines()[0][2:]}")
+
+
+def cmd_review_copy_check(a):
+    """T23: 그 프로젝트 레포 origin/main의 복사본 첫 줄이 지금 export 결과와 같은지(같음 / 다름 / 없음). 다르면 종료 코드 1."""
+    from . import review as R
+    p = _p(a)
+    repo = S.local_path(p, a.root)
+    if not repo or not Path(repo).is_dir():
+        raise S.StateError(f"{p['slug']}: 이 기기에 로컬 레포가 없습니다 — am set --local-path 또는 am restore")
+    R.fetch_main(repo)
+    st = R.copy_status(repo)
+    want = R.copy_info(R.export_text())
+    if st["status"] == "same":
+        print(f"같음 — {R.COPY_PATH} version={want['version']} sha256={want['sha256'][:12]}")
+    elif st["status"] == "missing":
+        print(f"없음 — {st['reason']} (설치 전이면 지금처럼; 설치는 kit/service-review/README.md)")
+    else:
+        print(f"다름 — {st['reason']}\n{R.COPY_DIFFERENT}: python -m am review export {R.COPY_PATH}로 만든 파일을 "
+              "그 레포에 올리는 PR(자동 병합 안 함)")
+        sys.exit(1)
 
 
 def cmd_phase(a):
@@ -531,7 +577,7 @@ def build_parser():
     s = r.add_parser("record", help="검증 워커의 review.json + 위험 점수로 판정·검증을 한 번에 기록 (review 값은 판정에서)")
     s.add_argument("slug"); s.add_argument("id")
     s.add_argument("--review-json", required=True, help="검증 워커 작업 폴더의 .am-review/review.json")
-    s.add_argument("--by", required=True, help="검증자 <모델>:ctx_<dispatch> — review.json의 reviewer와 같아야")
+    s.add_argument("--by", required=True, help="검증자 <모델>:<검증 워커 dispatch id 전체, 예: ctx_1a2b3c> — review.json의 reviewer와 같아야")
     s.add_argument("--head", required=True, help="검증한 커밋 40자리 — review.json head_sha·GitHub 작업 브랜치 head와 같아야")
     s.add_argument("--tests", required=True, choices=["pass", "fail", "skip"])
     s.add_argument("--security", required=True, choices=["pass", "fail", "skip"])
@@ -551,6 +597,10 @@ def build_parser():
     s.add_argument("--sensitive", action="append", help="보정용 추가 민감 경로 정규식 (여러 번)")
     s.add_argument("--config", action="append", help="보정용 추가 설정 경로 정규식 (여러 번)")
     s.set_defaults(fn=cmd_review_calibrate)
+    s = r.add_parser("export", help="서비스 레포용 점수 복사본(단독 실행, 첫 줄에 버전·해시) 만들기")
+    s.add_argument("out", help="출력 경로 (서비스 레포의 .github/review/review_risk.py)"); s.set_defaults(fn=cmd_review_export)
+    s = r.add_parser("copy-check", help="프로젝트 레포 main의 점수 복사본이 지금 export와 같은지 (같음 / 다름 / 없음)")
+    s.add_argument("slug"); s.set_defaults(fn=cmd_review_copy_check)
 
     s = sub.add_parser("request", help="승인 요청 기록 (명령·영향 범위·위험)")
     s.add_argument("slug"); s.add_argument("gate", choices=list(S.GATES)); s.add_argument("--ref")

@@ -240,9 +240,14 @@ class ScoreTest(RepoCase):
             R.score(str(Path(self.tmp.name) / "none"), "main")
 
     def test_version_first_line(self):
-        first = Path(R.__file__).read_text(encoding="utf-8").splitlines()[0]
-        self.assertEqual(first.split("#")[0].strip(), 'REVIEW_VERSION = "6"')
-        self.assertEqual(CFG["version"], "5")
+        """T23: 점수 계산은 review_core.py로 옮겼다 — 그 첫 줄이 판정 버전(복사본 첫 줄 version과 같은 값)."""
+        from am import review_core as C
+        first = Path(C.__file__).read_text(encoding="utf-8").splitlines()[0]
+        self.assertEqual(first.split("#")[0].strip(), 'REVIEW_VERSION = "7"')
+        self.assertEqual(R.REVIEW_VERSION, "7")
+        self.assertEqual(CFG["version"], "6")
+        self.assertIn("^am/review_core\\.py$", CFG["pinned_paths"])
+        self.assertEqual(R.classify("am/review_core.py", CFG), "pinned")
 
     # ---- T20 ----
     def test_agent_rule_files_stay_red_after_docs_exemption(self):
@@ -461,6 +466,83 @@ class RuleFilesTest(RepoCase):
         self.assertEqual(self.score({"docs/other.md": "o\np\n"})["grade"], "green")
         self.main_symlink("web/.claude", "../../outside")
         self.assertEqual(R.rule_sets(str(self.work), CFG)["dirs"], ["tools/agent/"])
+
+    def branch_symlink(self, name, rel, target):
+        """작업 브랜치에서 링크(git 모드 120000)를 만들거나 대상을 바꿔 올린다."""
+        git(self.work, "checkout", "-q", "-B", name, "main")
+        blob = subprocess.run(["git", "-C", str(self.work), "hash-object", "-w", "--stdin"], input=target,
+                              check=True, capture_output=True, text=True).stdout.strip()
+        git(self.work, "update-index", "--add", "--cacheinfo", f"120000,{blob},{rel}")
+        git(self.work, "commit", "-q", "-m", f"link {rel}")
+        git(self.work, "push", "-q", "-f", "origin", name)
+        git(self.work, "checkout", "-q", "-f", "main")
+        return name
+
+    def test_rule_dir_link_path_itself_is_rule_file(self):
+        """T23 (T22-2 중간): .claude 같은 규칙 폴더 이름의 링크 경로 자체를 바꾸거나 새로 만드는 PR은 규칙 파일(🔴)."""
+        self.main_files({"tools/agent/settings.json": "{}\n", "tools/evil/settings.json": "{\"hooks\": 1}\n"})
+        res = R.score(str(self.work), self.branch_symlink("feat/t", ".claude", "tools/evil"))  # main에 없던 링크를 새로
+        self.assertEqual((res["kind"], res["grade"]), ("sensitive", "red"))
+        self.assertTrue(res["agent_rules"])
+        self.main_symlink(".claude", "tools/agent")
+        self.assertIn(".claude", R.rule_sets(str(self.work), CFG)["files"])
+        res = R.score(str(self.work), self.branch_symlink("feat/t", ".claude", "tools/evil"))  # 링크 대상을 바꿈
+        self.assertEqual((res["kind"], res["grade"]), ("sensitive", "red"))
+        res = R.score(str(self.work), self.branch_symlink("feat/t", "web/.claude", "../tools/evil"))  # 하위 폴더에 새로
+        self.assertEqual(res["grade"], "red")
+        for path in (".claude", "web/.claude"):
+            self.assertTrue(R.is_rule_file(path, CFG))
+        for path in (".claudex", "docs/claude", ".claude.md"):
+            self.assertFalse(R.is_rule_file(path, CFG), path)
+
+    def test_import_dir_link_keeps_link_path_and_link(self):
+        """T23 (T22-2 낮음): 불러오기의 중간 폴더 링크는 링크 쪽 경로(shared/rules.md)와 링크 경로(shared)도 규칙 목록에 —
+        링크를 지우고 진짜 폴더를 넣는 PR, 링크 대상을 바꾸는 PR도 🔴."""
+        self.main_files({"docs/shared/rules.md": "r\n", "CLAUDE.md": "@shared/rules.md\n"})
+        self.main_symlink("shared", "docs/shared")
+        sets = R.rule_sets(str(self.work), CFG)
+        self.assertIn("docs/shared/rules.md", sets["files"])
+        self.assertIn("shared", sets["files"])
+        self.assertIn("shared/rules.md", sets["missing"])
+        git(self.work, "checkout", "-q", "-B", "feat/t", "main")
+        git(self.work, "rm", "-q", "shared")
+        write(self.work, "shared/rules.md", "weaker\n")
+        self.commit("replace link")
+        git(self.work, "push", "-q", "-f", "origin", "feat/t")
+        git(self.work, "checkout", "-q", "-f", "main")
+        res = R.score(str(self.work), "feat/t")
+        self.assertEqual((res["kind"], res["grade"]), ("sensitive", "red"))
+        self.assertIn("에이전트 규칙 파일", res["reasons"][0][1])
+        res = R.score(str(self.work), self.branch_symlink("feat/t", "shared", "docs/other"))
+        self.assertEqual(res["grade"], "red")
+
+    def test_dir_link_entry_imports_from_both_locations(self):
+        """T23 (T22-2 낮음): 진입 파일 .claude/CLAUDE.md가 폴더 링크로 풀려도 불러오기 기준 폴더를 링크 위치·실제 위치 둘 다로."""
+        self.main_files({"tools/agent/CLAUDE.md": "@../docs/x.md\n", "docs/x.md": "x\n", "tools/docs/x.md": "y\n"})
+        self.main_symlink(".claude", "tools/agent")
+        files = R.rule_sets(str(self.work), CFG)["files"]
+        self.assertIn("docs/x.md", files)  # 링크 위치(.claude/) 기준
+        self.assertIn("tools/docs/x.md", files)  # 실제 위치 기준
+        self.assertEqual(self.score({"docs/x.md": "x\nweaker\n"})["grade"], "red")
+
+    def test_file_link_target_through_dir_link(self):
+        """T22-2 낮음(빠진 테스트): 파일 링크 대상의 중간 폴더가 링크(CLAUDE.md -> shared/AGENTS.md, shared -> docs/shared)."""
+        self.main_files({"docs/shared/AGENTS.md": "rules\n"})
+        self.main_symlink("shared", "docs/shared")
+        self.main_symlink("CLAUDE.md", "shared/AGENTS.md")
+        self.assertIn("docs/shared/AGENTS.md", R.rule_sets(str(self.work), CFG)["files"])
+        self.assertEqual(self.score({"docs/shared/AGENTS.md": "rules\nweaker\n"})["grade"], "red")
+
+    def test_dir_link_chain_and_cycle(self):
+        """T22-2 낮음(빠진 테스트): 연쇄 폴더 링크(.claude -> a, a -> b/agent)는 끝까지, 폴더 링크 순환(x -> y, y -> x)은 멈춘다."""
+        self.main_files({"b/agent/settings.json": "{}\n", "CLAUDE.md": "@x/r.md\n"})
+        self.main_symlink("a", "b/agent")
+        self.main_symlink(".claude", "a")
+        self.main_symlink("x", "y")
+        self.main_symlink("y", "x")
+        sets = R.rule_sets(str(self.work), CFG)  # 끝나야 한다(순환에서 멈춤)
+        self.assertEqual(sets["dirs"], ["b/agent/"])
+        self.assertEqual(self.score({"b/agent/settings.json": "{\"hooks\": 1}\n"})["grade"], "red")
 
     def test_missing_import_matches_case_insensitively(self):
         """T22 수정 5: main에 아직 없는 불러오기 대상은 대소문자 무시로 비교 — PR이 대소문자만 다른 이름으로 만들어도 규칙 파일."""

@@ -1,0 +1,87 @@
+# 리뷰 위험 점수 — taeng-agent-manager kit/service-review에서 복사 (.github/workflows/review-risk.yml)
+# PR마다 점수를 계산해 risk:low|medium|high 라벨 하나와 판정 표 댓글 하나(숨은 표시로 찾아 갱신)를 남긴다.
+# 표시용이다: 머지·승인 명령 없음, 외부 서비스 호출 없음, GitHub 기본 토큰(GITHUB_TOKEN)만 쓴다.
+# 점수는 PR이 바꾼 복사본이 아니라 base 커밋에 있는 .github/review/review_risk.py로 계산한다(PR이 점수 코드를 약하게 고쳐도 효과 없음).
+name: review-risk
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: review-risk-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  risk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: "3.12"
+
+      - name: 위험 점수 계산
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          copy="$RUNNER_TEMP/review_risk.py"
+          if git cat-file -e "$BASE:.github/review/review_risk.py" 2>/dev/null; then
+            git show "$BASE:.github/review/review_risk.py" > "$copy"
+          else
+            # 복사본을 처음 넣는 PR — base에 아직 없으므로 이 PR의 파일로 계산한다(그 PR은 고정 🔴 경로라 사람이 본다)
+            cp .github/review/review_risk.py "$copy"
+          fi
+          head -n 1 "$copy"
+          python3 "$copy" --base "$BASE" --head "$HEAD" --json > "$RUNNER_TEMP/risk.json"
+          python3 "$copy" --base "$BASE" --head "$HEAD" --markdown > "$RUNNER_TEMP/risk.md"
+          python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["label"])' "$RUNNER_TEMP/risk.json" > "$RUNNER_TEMP/label"
+          cat "$RUNNER_TEMP/risk.md" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/risk.md"
+
+      - name: 라벨과 판정 표 댓글
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          label="$(cat "$RUNNER_TEMP/label")"
+          case "$label" in
+            risk:low) color=2da44e ;;
+            risk:medium) color=fb8500 ;;
+            risk:high) color=d1242f ;;
+            *) echo "알 수 없는 라벨: $label"; exit 1 ;;
+          esac
+          gh label create "$label" --color "$color" --description "리뷰 위험 점수 (review-risk)" --force
+          for other in risk:low risk:medium risk:high; do
+            if [ "$other" != "$label" ]; then
+              gh pr edit "$PR" --remove-label "$other" >/dev/null 2>&1 || true
+            fi
+          done
+          gh pr edit "$PR" --add-label "$label"
+          id="$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- review-risk -->"))) | .id' | head -n 1)"
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/risk.md" >/dev/null
+          else
+            gh pr comment "$PR" --body-file "$RUNNER_TEMP/risk.md"
+          fi
+
+      - name: 포크 PR — 라벨·댓글 건너뜀
+        if: github.event.pull_request.head.repo.full_name != github.repository
+        run: |
+          echo "포크 PR은 토큰이 읽기 전용이라 라벨·댓글을 남기지 않습니다. 결과: $(cat "$RUNNER_TEMP/label")"
