@@ -66,21 +66,35 @@ taeng-agent-manager/            ← Orca에서 여는 매니저 레포
   `{version, score, grade(green|orange|red), alt_grade, reasons[[점수, 이유]], pinned, kind(pinned|sensitive|config|code|code-small-tested|docs), base_sha, head_sha, pr, files, lines, at, source:"risk-only"}`.
   비교는 `git fetch origin main <브랜치>` 뒤 `origin/main...origin/<브랜치>`(로컬 브랜치가 GitHub와 다르면 오류). 작업에 PR 번호가 있으면 `gh pr view`로 PR의 head 브랜치·head 커밋·base(main)를 확인하고, 다르면 판정을 남기지 않는다.
   판정 순서는 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 레포 설정(`.github/review-risk.json`)은 origin/main에서만 읽고 고정 🔴·민감·설정 경로·민감 문서(`sensitive_docs`)를 더하기만 한다. 점수를 넣는 인수는 없다.
-  고정 🔴(배점·보정과 상관없이 100점): `REVIEW.md`, `.github/workflows/`, `CODEOWNERS`, 점수 코드 `am/review.py`, 검증 판정 코드 `am/verification.py`(T20), 서비스 레포의 점수 코드 복사본 `review_risk.py`(어느 폴더에 있든 — 4단계에서 `.github/review/`에 둔다, T20), 점수 설정 `config/review.json`·`.github/review-risk.json`, `am/guard.py`.
-  (T20) 실행되지 않는 문서(`.md`·`.txt`·이미지 등)는 경로에 민감 단어가 있어도 민감이 아니다 — `sensitive_docs`에 나열된 문서(모든 레포의 `AGENTS.md`·`CLAUDE.md`·`.claude/`·`.codex/`, 매니저 레포의 `docs/tool-security-review.md`·`docs/design-guide.md`·`docs/marketing-guide.md`·`docs/architecture.md`, 레포 설정이 나열한 문서)만 민감.
-  `AGENTS.md`·`CLAUDE.md`를 바꾼 PR은 새 파일이어도 `points.agent_rules`(70, 🔴). 기존 민감 파일 수정 가산(`sensitive_modified`, T20 보정 10→5)은 실행되는 파일이나 에이전트 규칙 파일을 고쳤을 때만. `docs/` 아래 `.sql`은 마이그레이션으로 보지 않는다. 의존성 목록(`*requirements*.txt`·`constraints*.txt` 등)은 설정. 매니저 레포는 `am/*.py` 전부 민감이고, 테스트에서 지운 줄이 더한 줄보다 50줄 넘게 많으면 +20(최소 🟠, 공통 파일의 `repos.<이름>.points`).
+  고정 🔴(배점·보정과 상관없이 100점): `REVIEW.md`, `.github/workflows/`, `CODEOWNERS`, 점수 코드 `am/review.py`, 검증 판정 코드 `am/verification.py`(T20), 서비스 레포의 점수 코드 복사본 `review_risk.py`(어느 폴더에 있든 — 4단계에서 `.github/review/`에 둔다, T20), 점수 설정 `config/review.json`·`.github/review-risk.json`, `am/guard.py`, 상태 코드 `am/state.py`(T21).
+  (T20) 실행되지 않는 문서(`.md`·`.txt`·이미지 등)는 경로에 민감 단어가 있어도 민감이 아니다 — 규칙 파일(T21, 아래)과 `sensitive_docs`에 나열된 문서(모든 레포의 `CLAUDE.md`·`.claude/`·`.codex/`, 매니저 레포의 `docs/tool-security-review.md`·`docs/design-guide.md`·`docs/marketing-guide.md`·`docs/architecture.md`, 레포 설정이 나열한 문서)만 민감.
+  규칙 파일(T21: `CLAUDE.md`·`.claude/`·main의 `CLAUDE.md`가 불러오는 파일)을 바꾼 PR은 새 파일이어도 `points.agent_rules`(70, 🔴). 기존 민감 파일 수정 가산(`sensitive_modified`, T20 보정 10→5)은 실행되는 파일이나 에이전트 규칙 파일을 고쳤을 때만. `docs/` 아래 `.sql`은 마이그레이션으로 보지 않는다. 의존성 목록(`*requirements*.txt`·`constraints*.txt` 등)은 설정. 매니저 레포는 `am/*.py` 전부 민감이고, 테스트에서 지운 줄이 더한 줄보다 50줄 넘게 많으면 +20(최소 🟠, 공통 파일의 `repos.<이름>.points`).
   테스트로 보는 것은 테스트 소스 루트(`src/test/`·`src/androidTest/`, 레포 루트의 `tests/`·`test/`·`__tests__/`), `*.test.*`·`*.spec.*`, 그리고 파일 이름 형태(`*Test.kt|java`, `*Tests.*`, `*_test.*`, `test_*.py`) — 단 파일 이름 형태는 운영 소스 루트(`src/main/`, `app/`, 테스트 루트가 아닌 `src/`)에서는 코드(T20). 운영 코드 속 `test/` 폴더는 일반 코드.
   대안 기준(민감·설정 아님, 50줄 이하, 테스트 함께 → 🟢)은 `config/review.json`의 `small_tested_green`(기본 false)이 true일 때만 판정에 쓰고, 보정 표에는 늘 함께 보인다.
   공통 기본값·배점(`config/review.json`)은 가드 위치 레포(`~/.config/agent-manager/home`)의 origin/main, 없으면 HEAD에서 읽는다(작업 트리 파일은 커밋된 적이 없을 때만).
   병합 전에 바뀐 설정으로 보정 표를 보려면 `tests/test_calibration_local.py`(이 기기의 실제 레포가 있을 때만, 없으면 skip — 읽기만, fetch 없음).
   `review_flags[{note, at}]`: 사용자가 문제 삼은 PR(`am review flag`).
+- (T21 2단계, 2026-12-10) `review_verdict.source`: `"risk-only"`(위험 점수만, `am review score`) 또는 `"review"`(검증 판정, `am review record`).
+  `am review record <slug> <작업> --review-json <경로> --by <모델>:ctx_<dispatch> --head <40자리> --tests … --security …`가
+  검증 워커의 `.am-review/review.json`을 검사(형식·길이·`head_sha` = `--head` = 다시 계산한 origin 작업 브랜치 head, `pr` = 작업 PR,
+  `reviewer` = `--by`, 리뷰어 ≠ 구현자 — `check_reviewer`, 구현 dispatch들(`dispatch`·`past_dispatches`)과 다른 세션)하고, 위험 점수를 다시 계산(fetch 포함)해
+  가장 나쁜 신호로 전체 판정을 낸다: 위험 점수 등급, 평가 3개(의도·아키텍처·테스트), 지적(높음 → 🔴, 중간 → 🟠, 낮음 → 영향 없음, 위치가 바뀐 파일 밖이어도 그대로).
+  검증자는 위험 점수보다 낮출 수 없다. 검증 판정 추가 필드: `risk_grade`, `review_grade`, `red_cause`(🔴일 때 `"review"` 검증 내용 / `"risk"` 위험 점수만),
+  `assessments`, `finding_counts{높음,중간,낮음}`, `dropped`, `reviewer`, `verdict_reasons`, `review_json{source, copy, sha256}`.
+  검증 기록의 review 값은 판정에서 나온다: `red_cause == "review"`이면 fail, 아니면 pass(위험 점수만으로 🔴이면 pass이지만 판정은 🔴 그대로 → 사람 병합, 매니저 결정 2026-12-10 A).
+  보안 관점 높음 지적이 있으면 security는 fail로 강제. `am task verify --review pass` 직접 입력은 검증 내용으로 🔴인 판정이 있으면 거절.
+- `projects/<slug>/reviews/<작업>-<회차>.json`: `am review record`가 기록한 review.json 원본 복사본(회차는 1부터). `am review show`가 이것으로 🔴 보고(의도·아키텍처·판정 이유·지적 표)를 만든다.
+- tasks[].fix_rounds (T21): 검증이 실패(tests·review·security 중 하나라도 pass 아님)로 기록될 때마다 +1(`am review record`·`am task verify` 모두, 에이전트를 바꿔도 이어서).
+  `am task round <slug> <작업>`은 수정 요청 전에 부르고, 이미 3번(`MAX_FIX_ROUNDS`) 실패했으면 종료 코드 1로 거절 — 사용자에게 보고한다. `am status` "다음:"에 횟수·한도와 🔴 이유(위험 점수/검증 내용)가 나온다.
+  `tasks[].past_dispatches`: dispatch를 바꿀 때 예전 구현 dispatch를 남긴다(리뷰어 ≠ 구현자 검사용).
+- (T21) 규칙 파일: Claude가 실제로 읽는 파일만 — `CLAUDE.md`(어디든)·`.claude/`, 그리고 origin/main의 `CLAUDE.md`·`.claude/CLAUDE.md`가 `@경로`로 불러오는 파일(5단계까지, 코드 블록·홈·절대 경로 제외, `rule_files`). 이름이 `AGENTS.md`라는 것만으로는 규칙 파일이 아니다(매니저 레포·trova-app의 `AGENTS.md`는 불러오므로 🔴, trova-frontend의 `AGENTS.md`는 문서). PR에서 `CLAUDE.md`를 바꿔도 불러오기 목록은 main 기준. 실행 중 읽는 리소스(`runtime_text_paths`: `src/<…>/resources/`·`src/main/assets/`·`res/raw/`) 아래의 `.txt`·`.md`는 코드. 고정 🔴에 `am/state.py` 추가, `scripts/check_approvals.py`는 민감. `REVIEW_VERSION` 5.
 - 자동 병합: `merge_auto_ok(p, ref, root, head, merge)` 하나로 판단한다(`allow_gate`·`done` 검사·가드의 `gh pr merge`/`pulls/<n>/merge`·`am approve`의 auto 판정).
-  `merge_main`이 사용자 `auto_gates`에 있고, 그 PR 작업이 검증 통과이고, 판정이 이 PR 번호·이 버전으로 매겨졌고 🟢(사용자 `merge_auto`에 `"orange"`가 있으면 🟠도)이고, 판정 뒤 작업 브랜치 head(로컬·원격 추적)가 그대로일 때만 자동.
+  `merge_main`이 사용자 `auto_gates`에 있고, 그 PR 작업이 검증 통과이고, 판정이 검증 판정(`source: "review"`, T21 — `risk-only`는 🟢여도 사람)이고 이 PR 번호·이 버전으로 매겨졌고 🟢(사용자 `merge_auto`에 `"orange"`가 있으면 🟠도)이고, 판정 뒤 작업 브랜치 head(로컬·원격 추적)가 그대로일 때만 자동.
   실제 병합 명령(`merge=True`)은 판정 head를 고정해야 한다: `gh pr merge <n> --match-head-commit <head_sha>`, API는 본문 `sha`. 🔴·판정 없음·head 바뀜·고정 없음 → 사람. 자동 병합 기록에는 판정 head를 남겨, 병합 뒤 브랜치를 지워도 `done` 검사가 같은 판정임을 안다.
   사람 승인(`am approve merge_main --ref PR#n`)에도 그때의 판정 `head`를 남기고, 판정 head·브랜치 head가 바뀌면 그 승인은 쓰지 않는다(`has_approval`).
   (T20) 검증 head는 검증자가 실제로 본 커밋(`am task verify … --head <40자리>`)만 — 기록 순간 작업 브랜치를 가져와 GitHub head와 다르면 거절, `--head`가 없으면 검증은 기록되지만 자동 병합에는 못 쓴다.
   (T20) 병합 명령 줄에 셸 확장 문자(`{`·`}`·`*`·`?`·`[`·`~`·`$`·백틱)가 있으면 자동 병합하지 않는다(원래 줄 기준). PR 번호는 옵션 값(`--subject 4`)을 건너뛴 위치 인수에서만(`_pr_merge_parse` — 사람 승인 ref와 같은 함수).
-  (T20) main을 바꿀 수 있는데 판정 head 고정을 확인할 수 없는 경로는 모두 사람(merge_main, PR 없음): main을 가리키는 모든 refspec(`x:main`·`x:heads/main`·`x:refs/heads/main`), main에서 refspec 없는 push(`--tags`만은 예외), graphql `mergePullRequest`·`mergeBranch`·`createCommitOnBranch`·`updateRef(s)`·`enablePullRequestAutoMerge`·본문을 볼 수 없는 요청, `PUT`/`DELETE repos/…/contents/…`(branch가 main이거나 없을 때), `merge-upstream`, 쿼리 문자열·절대 URL을 붙인 `merges`·`git/refs/heads/main`. `pulls/<n>/merge`도 절대 URL·쿼리 문자열·`--hostname`이면 사람.
+  (T20) main을 바꿀 수 있는데 판정 head 고정을 확인할 수 없는 경로는 모두 사람(merge_main, PR 없음): main을 가리키는 모든 refspec(`x:main`·`x:heads/main`·`x:refs/heads/main`), main에서 refspec 없는 push(`--tags`만은 예외), graphql `mergePullRequest`·`mergeBranch`·`createCommitOnBranch`·`updateRef(s)`·`enablePullRequestAutoMerge`·`enqueuePullRequest`(T21)·본문을 볼 수 없는 요청·GHES 주소(`https://<호스트>/api/graphql`)나 `--hostname`의 모든 mutation(T21), `PUT`/`DELETE repos/…/contents/…`(branch가 main이거나 없을 때), `merge-upstream`, 쿼리 문자열·절대 URL을 붙인 `merges`·`git/refs/heads/main`. `pulls/<n>/merge`도 절대 URL·쿼리 문자열·`--hostname`이면 사람.
 - 관찰 기간: 판정 뒤 병합된 PR 중 코드가 바뀐 것(kind가 docs가 아님)을 모든 프로젝트 합산으로 센다(`config/review.json`의 `observation_count`, 기본 10). `am status`에 "관찰 기간 n/10", 다 차면 "관찰 기간 끝 — am review log로 보고, 🟠 자동 병합 여부 제안".
 - requests: 가드가 막은 승인 요청 `{gate, ref, cmd, impact, risk}` — 승인이 기록되면 대기 목록에서 빠진다(`am report`).
 - `am status <slug>`의 "다음:" 줄이 이어하기 힌트.

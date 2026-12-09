@@ -502,6 +502,208 @@ class ReviewCliTest(unittest.TestCase):
         self.assertEqual(self.am("review", "calibrate")[0], 2)
         self.assertEqual(self.am("review", "calibrate", "app", "--path", str(self.repo))[0], 2)
 
+    # ---- T21 2단계: am review record·show, am task round ----
+    BY = "claude:ctx_beef01"
+
+    def write_review(self, head=None, findings=(), grades=None, name="review.json", **over):
+        doc = {"version": 1, "pr": 5, "head_sha": head or self.pr_info["headRefOid"], "reviewer": self.BY,
+               "intent": "문서 a.md를 더한다", "architecture": "코드 구조 변화 없음",
+               "assessments": {k: {"grade": (grades or {}).get(k, "green"), "reason": f"{k} 이유"}
+                               for k in ("intent", "architecture", "tests")},
+               "findings": list(findings), "dropped": 0}
+        doc.update(over)
+        f = Path(self.root) / ".am-review" / name
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+        return f
+
+    def record(self, f, head=None, by=None, tests="pass", security="pass"):
+        return self.am("review", "record", "app", "T1", "--review-json", str(f), "--by", by or self.BY,
+                       "--head", head or self.pr_info["headRefOid"], "--tests", tests, "--security", security)
+
+    def ready(self):
+        self.am("task", "set", "app", "T1", "--branch", "feat/a", "--pr", "5", "--dispatch", "ctx_1111")
+        p = S.load("app", self.root)
+        p["phase"] = "developing"  # am status '다음:' 줄을 보려고 (단계 승인은 이 테스트의 관심 밖)
+        S.save(p, self.root)
+
+    def push_branch(self, files, branch="feat/a"):
+        _git(self.repo, "checkout", "-q", branch)
+        for rel, text in files.items():
+            (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / rel).write_text(text, encoding="utf-8")
+        _git(self.repo, "add", "-A")
+        _git(self.repo, "commit", "-q", "-m", "more")
+        _git(self.repo, "push", "-q", "origin", branch)
+        _git(self.repo, "checkout", "-q", "main")
+        self.pr_info["headRefOid"] = _git(self.repo, "rev-parse", branch)
+
+    def test_record_writes_verdict_verification_and_copy(self):
+        self.ready()
+        f = self.write_review(findings=[{"severity": "낮음", "lens": "정확성", "location": "docs/a.md:1", "summary": "오타",
+                                          "scenario": ""}])
+        code, out = self.record(f)
+        self.assertEqual(code, 0, out)
+        t = S.load("app", self.root)["tasks"][0]
+        v, ver = t["review_verdict"], t["verification"]
+        self.assertEqual((v["source"], v["grade"], v["risk_grade"], v["review_grade"], v["red_cause"]),
+                         ("review", "green", "green", "green", None))
+        self.assertEqual((v["finding_counts"], v["reviewer"], v["head_sha"], v["pr"]),
+                         ({"높음": 0, "중간": 0, "낮음": 1}, self.BY, self.pr_info["headRefOid"], "PR#5"))
+        self.assertEqual(v["review_json"]["copy"], "projects/app/reviews/T1-1.json")
+        copy = Path(self.root) / v["review_json"]["copy"]
+        self.assertEqual(copy.read_bytes(), f.read_bytes())
+        import hashlib
+        self.assertEqual(v["review_json"]["sha256"], hashlib.sha256(f.read_bytes()).hexdigest())
+        self.assertEqual((ver["tests"], ver["review"], ver["security"], ver["by"], ver["head_sha"]),
+                         ("pass", "pass", "pass", self.BY, self.pr_info["headRefOid"]))
+        self.assertEqual(t.get("fix_rounds", 0), 0)
+        # 같은 작업을 다시 기록하면 다음 회차 복사본
+        self.assertEqual(self.record(f)[0], 0)
+        self.assertTrue((Path(self.root) / "projects/app/reviews/T1-2.json").exists())
+        # 자동 병합 판단: 검증 판정(source review)이라 대상이 된다
+        S.USER_GUARD_FILE.parent.mkdir(parents=True, exist_ok=True)
+        S.USER_GUARD_FILE.write_text(json.dumps({"auto_gates": ["merge_main"]}), encoding="utf-8")
+        self.addCleanup(S.USER_GUARD_FILE.unlink)
+        self.assertTrue(S.merge_auto_ok(S.load("app", self.root), "PR#5", self.root))
+
+    def test_record_red_by_findings_fails_review_and_counts_round(self):
+        self.ready()
+        f = self.write_review(findings=[{"severity": "높음", "lens": "보안", "location": "src/x.py:1", "summary": "토큰 노출",
+                                          "scenario": "로그에 남음"}])
+        code, out = self.record(f)
+        self.assertEqual(code, 0, out)
+        self.assertIn("검증 내용", out)
+        t = S.load("app", self.root)["tasks"][0]
+        self.assertEqual((t["review_verdict"]["grade"], t["review_verdict"]["red_cause"]), ("red", "review"))
+        self.assertEqual((t["verification"]["review"], t["verification"]["security"]), ("fail", "fail"))  # 보안 높음 → fail 강제
+        self.assertEqual(t["fix_rounds"], 1)
+        self.assertIn("am review show", self.am("status", "app")[1])
+        self.assertIn("검증 내용", self.am("status", "app")[1])
+        # --review pass 직접 입력은 검증 내용으로 🔴이면 거절
+        code, out = self.am("task", "verify", "app", "T1", "--by", self.BY, "--tests", "pass", "--review", "pass",
+                            "--security", "pass")
+        self.assertEqual(code, 2, out)
+        self.assertIn("--review pass", out)
+        # 중간 지적은 🟠 — review pass
+        f = self.write_review(findings=[{"severity": "중간", "lens": "테스트", "location": "tests/x.py:1", "summary": "빠짐"}])
+        self.assertEqual(self.record(f)[0], 0)
+        t = S.load("app", self.root)["tasks"][0]
+        self.assertEqual((t["review_verdict"]["grade"], t["verification"]["review"], t["fix_rounds"]), ("orange", "pass", 1))
+
+    def test_record_red_by_risk_only_passes_review_but_needs_a_person(self):
+        """매니저 결정(2026-12-10 A): 위험 점수만으로 🔴이면 review=pass, 수정 루프 안 셈, 판정 🔴 그대로(사람 병합)."""
+        self.ready()
+        self.push_branch({".github/workflows/ci.yml": "on: push\n"})
+        code, out = self.record(self.write_review())
+        self.assertEqual(code, 0, out)
+        self.assertIn("위험 점수만", out)
+        t = S.load("app", self.root)["tasks"][0]
+        self.assertEqual((t["review_verdict"]["grade"], t["review_verdict"]["red_cause"]), ("red", "risk"))
+        self.assertEqual((t["verification"]["review"], t.get("fix_rounds", 0)), ("pass", 0))
+        self.assertTrue(S.verified(t))
+        S.USER_GUARD_FILE.parent.mkdir(parents=True, exist_ok=True)
+        S.USER_GUARD_FILE.write_text(json.dumps({"auto_gates": ["merge_main"]}), encoding="utf-8")
+        self.addCleanup(S.USER_GUARD_FILE.unlink)
+        self.assertFalse(S.merge_auto_ok(S.load("app", self.root), "PR#5", self.root))
+        self.assertIn("위험 점수만", self.am("status", "app")[1])
+        # 위험 점수만으로 🔴인 판정에서는 --review pass 직접 입력도 거절하지 않는다
+        code, out = self.am("task", "verify", "app", "T1", "--by", self.BY, "--tests", "pass", "--review", "pass",
+                            "--security", "pass")
+        self.assertEqual(code, 0, out)
+
+    def test_record_rejects_mismatches(self):
+        self.ready()
+        head = self.pr_info["headRefOid"]
+        other = "b" * 40
+        cases = {
+            "review.json head ≠ --head": (self.write_review(head=other, name="1.json"), {}, "head_sha"),
+            "--head ≠ GitHub head": (self.write_review(head=other, name="2.json"), {"head": other}, "GitHub"),
+            "pr 다름": (self.write_review(pr=6, name="3.json"), {}, "pr"),
+            "reviewer ≠ --by": (self.write_review(name="4.json"), {"by": "claude:ctx_0f0f"}, "reviewer"),
+            "리뷰어 = 구현 세션": (self.write_review(reviewer="claude:ctx_1111", name="5.json"), {"by": "claude:ctx_1111"}, "구현"),
+            "리뷰어 = 구현 모델": (self.write_review(reviewer="codex:ctx_2222", name="6.json"), {"by": "codex:ctx_2222"},
+                             "다른 에이전트"),
+            "형식 오류": (self.write_review(findings=[{"severity": "치명"}], name="7.json"), {}, "형식 오류"),
+        }
+        for name, (f, kw, word) in cases.items():
+            with self.subTest(name=name):
+                code, out = self.record(f, **kw)
+                self.assertEqual(code, 2, out)
+                self.assertIn(word, out)
+                t = S.load("app", self.root)["tasks"][0]
+                self.assertNotIn("review_verdict", t)
+                self.assertNotIn("verification", t)
+        self.assertFalse((Path(self.root) / "projects/app/reviews").exists())
+        self.assertEqual(head, self.pr_info["headRefOid"])
+        self.assertEqual(self.am("review", "record", "app", "T1", "--review-json", "x", "--by", self.BY, "--head", "x",
+                                 "--tests", "pass", "--security", "pass")[0], 2)
+
+    def test_show(self):
+        self.ready()
+        self.assertEqual(self.am("review", "show", "app", "T1")[0], 2)  # 검증 판정 없음
+        f = self.write_review(grades={"architecture": "red"}, findings=[
+            {"severity": "중간", "lens": "테스트", "location": "tests/x.py:1", "summary": "a|b", "scenario": "줄\n바꿈"},
+            {"severity": "높음", "lens": "정확성", "location": "src/y.py:9", "summary": "널 참조", "scenario": "빈 목록이면 죽음"}])
+        self.record(f)
+        code, out = self.am("review", "show", "app", "T1")
+        self.assertEqual(code, 0, out)
+        for part in ("### 의도", "문서 a.md를 더한다", "### 아키텍처", "코드 구조 변화 없음", "🔴 이유: 검증 내용",
+                     "아키텍처 평가 🔴: architecture 이유", "지적 높음 1 · 중간 1 · 낮음 0", "수정 루프: 1/3",
+                     "| 심각도 | 관점 | 위치 | 내용 | 실패 상황 |", "| 높음 | 정확성 | src/y.py:9 | 널 참조 | 빈 목록이면 죽음 |",
+                     "| 중간 | 테스트 | tests/x.py:1 | a/b | 줄 바꿈 |", "위험 점수 🟢 5점 (docs)"):
+            self.assertIn(part, out)
+        self.assertLess(out.index("| 높음 |"), out.index("| 중간 |"))
+
+    def test_round_limit_survives_agent_change(self):
+        self.ready()
+        code, out = self.am("task", "round", "app", "T1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("0/3", out)
+        by = "claude:ctx_9999"
+        for i in range(3):
+            if i == 1:  # 에이전트를 바꿔도 횟수는 이어진다
+                self.assertEqual(self.am("task", "set", "app", "T1", "--agent", "claude", "--dispatch", "ctx_3333")[0], 0)
+                by = "codex:ctx_9999"
+            self.assertEqual(self.am("task", "round", "app", "T1")[0], 0)
+            code, out = self.am("task", "verify", "app", "T1", "--by", by, "--tests", "fail",
+                                "--review", "pass", "--security", "pass")
+            self.assertEqual(code, 0, out)
+            self.assertIn(f"수정 루프 {i + 1}/3", out)
+        code, out = self.am("task", "round", "app", "T1")
+        self.assertEqual(code, 1, out)
+        self.assertIn("사용자에게 보고", out)
+        self.assertIn("한도", self.am("status", "app")[1])
+        self.assertEqual(S.load("app", self.root)["tasks"][0]["fix_rounds"], 3)
+
+    def test_verify_without_head_and_without_review_prints_guidance(self):
+        """T20 검증에서 빠진 테스트: --head 없이 기록하면 CLI가 자동 병합에 못 쓴다고 안내한다."""
+        self.ready()
+        code, out = self.am("task", "verify", "app", "T1", "--by", self.BY, "--tests", "pass", "--review", "pass",
+                            "--security", "pass")
+        self.assertEqual(code, 0, out)
+        self.assertIn("검증한 커밋(--head)이 없어 자동 병합에는 쓰지 못합니다", out)
+        self.assertIn("검증 판정(am review record) 없이", out)
+
+    def test_verify_head_errors_name_the_cause(self):
+        """T20 검증에서 빠진 테스트: --head 확인에서 로컬 레포 없음·GitHub 브랜치 없음은 이유를 말하고 거절."""
+        self.ready()
+        head = self.pr_info["headRefOid"]
+        args = ["task", "verify", "app", "T1", "--by", self.BY, "--tests", "pass", "--review", "pass", "--security", "pass",
+                "--head", head]
+        self.am("task", "set", "app", "T1", "--branch", "feat/never-pushed")
+        code, out = self.am(*args)
+        self.assertEqual(code, 2, out)
+        self.assertIn("feat/never-pushed", out)
+        self.am("task", "set", "app", "T1", "--branch", "feat/a")
+        cfg = S.load_local(self.root)
+        cfg["paths"]["app"] = str(Path(self.root) / "gone")
+        S.save_local(cfg, self.root)
+        code, out = self.am(*args)
+        self.assertEqual(code, 2, out)
+        self.assertIn("로컬 레포가 없어", out)
+        self.assertNotIn("verification", S.load("app", self.root)["tasks"][0])
+
     def done_task(self, p, tid, kind, verdict_at, merged_at):
         p["tasks"].append({"id": tid, "title": tid, "agent": "codex", "kind": "general", "status": "done", "pr": tid,
                            "merged_at": merged_at, "review_verdict": {"grade": "green", "score": 5, "kind": kind, "at": verdict_at}})

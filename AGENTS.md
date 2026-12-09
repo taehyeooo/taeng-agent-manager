@@ -70,20 +70,26 @@ UI·UX·화면 구성·사용자 흐름·인터랙션·애니메이션·모션 �
 ## 신뢰 계층 (이 순서로 검증 — 앞 단계가 실패하면 뒤로 가지 않는다)
 1. **코드 구조·프로젝트 규칙**: 워커 워크트리에서 `git diff --stat main...HEAD` — 맡은 파일만, 커밋 형식(intaeng 커밋 훅).
 2. **Lint·Test·CI**: `test_cmd` 직접 실행, `gh pr checks <번호>`. CI로 강제할 수 있는 검사는 CI에 둔다(intaeng `rules.yml` + 레포의 테스트 워크플로).
-3. **AGENTS.md·CLAUDE.md 지침**: 검증 에이전트가 reviewflow 4관점(정확성·테스트·보안/시크릿·프로젝트 규칙)과 검증자 재확인. API가 있으면 qaflow `qa-api` 스모크.
+3. **AGENTS.md·CLAUDE.md 지침 — review.json 흐름**(T21, 2026-12-10): 검증 워커(다른 세션)가 reviewflow 4관점(정확성·테스트·보안/시크릿·프로젝트 규칙)과 검증자 재확인을 돌리고, `findings.json` 지적을 그대로 옮겨 의도·아키텍처·테스트 평가를 더해 **자기 작업 폴더의 `.am-review/review.json`**에 쓴다(커밋 안 함, 지시문 템플릿과 형식은 [리뷰 가이드](docs/review-guide.md)). 매니저는 `am review record <slug> <작업> --review-json <경로> --by <모델>:ctx_<dispatch> --head <40자리> --tests pass|fail --security pass|fail`로 판정·검증을 한 번에 기록한다. API가 있으면 qaflow `qa-api` 스모크.
+   - 전체 판정 = 가장 나쁜 신호(위험 점수, 평가 3개, 지적 높음 → 🔴·중간 → 🟠·낮음 → 영향 없음). 검증자는 위험 점수보다 낮출 수 없다.
+   - review 값은 판정에서 나온다 — **검증 내용(지적 높음·평가 🔴)으로 🔴이면 fail**, 위험 점수만으로 🔴이면 pass(판정은 🔴 그대로라 자동 병합 안 됨, 사람 병합). 보안 관점 높음 지적이 있으면 security는 fail.
+   - 🟢/🟠 → 매니저가 PR을 ready로 바꾸고 병합 규칙대로. 🔴 → PR은 초안 유지, `am review show <slug> <작업>`(의도·아키텍처·판정 이유·지적 표, 🔴 이유가 위험 점수인지 검증 내용인지 표시)으로 사용자에게 보고.
 4. **사용자 리뷰**: 승인 필요 작업과 중요한 변경만.
 
 - **위험 판정**(T19 1단계, 2026-12-09): 검증이 통과하고 PR을 올려 PR 번호가 기록되면 `am review score <slug> <id>` — 최신 origin/main과 GitHub에 올라간 작업 브랜치(`origin/<브랜치>`)를 비교해 점수(🟢·🟠·🔴)를 `review_verdict`(PR 번호·head 커밋 포함)로 남긴다. PR의 head 브랜치·head 커밋·대상(main)이 맞지 않거나 올리지 않은 커밋이 있으면 판정하지 않는다. 점수는 `am/review.py`만 계산하고 넣는 인수는 없다. 병합 직전에 커밋이 더 생겼으면 다시 매긴다(판정 뒤 head가 바뀌면 자동 병합 안 됨).
   - 자동 병합은 판정이 출력하는 `gh pr merge <번호> -R <owner/repo> --match-head-commit <판정 head>` 형태로만 한다(API는 본문 `sha`). 셸이 실제로 실행하는 인수(`#` 뒤 주석 제외)가 정확히 이 형태(위치 인수 PR 하나, 고정 커밋 하나, 그 밖은 `--squash`·`--merge`·`--rebase`·`--delete-branch`·`--subject`·`--body`·`--body-file`만)일 때만 자동이고, `--admin`·`--auto` 등 그 밖의 모든 형태는 사람이 본다.
   - 검증 기록(`am task verify`)에는 검증자가 실제로 본 커밋을 `--head <40자리>`로 넣는다(T20) — 기록하는 순간 작업 브랜치를 GitHub에서 가져와 origin head와 다르면 거절한다. `--head`가 없으면 검증은 기록되지만 검증 head가 없어 자동 병합에는 쓰지 못한다(병합은 사람). 판정 head = 검증 head = 병합 명령 head일 때만 자동 — 검증 뒤 커밋이 올라오면 다시 매겨 🟢여도 다시 검증하거나 사람.
-  - main을 바꾸는 다른 경로(`git push … x:main`·main에서 그냥 push·`--all`, `gh api graphql`의 `mergePullRequest`나 본문을 볼 수 없는 요청, `repos/<o>/<r>/merges`, `git/refs/heads/main` 변경)도 main 병합이며, 판정 head 고정을 확인할 수 없어 항상 사람이 본다.
-  - 판정 순서: 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 에이전트 규칙 파일(`AGENTS.md`·`CLAUDE.md`·`.claude/`·`.codex/`)은 모든 레포에서 민감, 의존성 목록은 설정, 문서는 실행되지 않는 확장자만.
-  - 고정 🔴: `REVIEW.md`·`.github/workflows/`·`CODEOWNERS`·점수 코드(`am/review.py`)·점수 설정(`config/review.json`, `.github/review-risk.json`)·`am/guard.py`. 그 밖의 배점·민감 경로는 `config/review.json`(가드 위치 레포의 origin/main에서 읽음), 레포별 추가는 그 레포 main의 `.github/review-risk.json`(고정 🔴·민감·설정 경로 더하기만).
+  - main을 바꾸는 다른 경로(`git push … x:main`·main에서 그냥 push·`--all`, `gh api graphql`의 `mergePullRequest`·`enqueuePullRequest`나 본문을 볼 수 없는 요청, GHES 주소(`https://<호스트>/api/graphql`)·`--hostname`의 mutation, `repos/<o>/<r>/merges`, `git/refs/heads/main` 변경)도 main 병합이며, 판정 head 고정을 확인할 수 없어 항상 사람이 본다.
+  - 판정 순서: 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 의존성 목록은 설정, 문서는 실행되지 않는 확장자만(실행 중 읽는 리소스 `src/main/resources/` 등의 `.txt`·`.md`는 코드).
+  - 규칙 파일(T21) = Claude가 실제로 읽는 파일: `CLAUDE.md`·`.claude/`, 그리고 origin/main의 `CLAUDE.md`·`.claude/CLAUDE.md`가 `@경로` 줄로 불러오는 파일. 바꾸면 🔴(70점 이상). 이름이 `AGENTS.md`라는 것만으로는 규칙 파일이 아니다(이 레포·trova-app의 `AGENTS.md`는 `CLAUDE.md`가 불러오므로 🔴, trova-frontend의 `AGENTS.md`는 문서). PR에서 `CLAUDE.md`를 바꿔도 판정은 main 기준. `.codex/`는 민감.
+  - 고정 🔴: `REVIEW.md`·`.github/workflows/`·`CODEOWNERS`·점수 코드(`am/review.py`, 서비스 레포 복사본 `review_risk.py`)·검증 판정 코드(`am/verification.py`)·점수 설정(`config/review.json`, `.github/review-risk.json`)·`am/guard.py`·`am/state.py`. 그 밖의 배점·민감 경로는 `config/review.json`(가드 위치 레포의 origin/main에서 읽음), 레포별 추가는 그 레포 main의 `.github/review-risk.json`(고정 🔴·민감·설정 경로 더하기만).
   - 사용자가 문제 삼은 PR은 `am review flag <slug> --ref PR#n --note "..."`, 판정 기록 표는 `am review log`, 배점 보정은 `am review calibrate`.
 - **리뷰어 = 구현자 금지**: `am task verify`의 검증자는 다른 모델(쓸 수 없으면 같은 모델의 다른 세션 `<모델>:ctx_<dispatch>`, 구현 dispatch와 달라야). 매니저 세션은 리뷰어가 될 수 없다(`claude:manager` 거부).
 - 결과 기록: `am task verify <slug> <id> --by <검증자> --tests pass|fail --review pass|fail --security pass|fail --summary "..." --files <파일...>`
   — 셋 다 pass가 아니면 `review`·`done`으로 못 간다. `done`은 그 PR의 `merge_main` 승인도 있어야 한다(CLI가 막음).
-- 실패 → 같은 워커에 `orca orchestration send`로 고치게 한다(`dispatched` 유지). 2번 실패하면 다른 에이전트로.
+- 자동 병합은 검증 판정(`am review record`, `source: review`)만 대상이다. 위험 점수만 있는 판정(`am review score`)이나 `am task verify`로만 기록한 2단계 이전 작업은 🟢여도 사람이 병합한다. `am task verify --review pass` 직접 입력은 검증 내용으로 🔴인 판정이 있으면 거절된다.
+- 실패 → 먼저 `am task round <slug> <작업>`(이미 3번 실패면 종료 코드 1로 거절) → 같은 워커에 `orca orchestration send`로 고치게 한다(`dispatched` 유지). **수정 루프는 최대 3회(에이전트 교체 포함, 횟수는 작업에 붙어 이어진다)** — 넘으면 더 고치게 하지 말고 사용자에게 보고(`am review show`).
+- 🔴 보고 형식: `am review show <slug> <작업>` 출력(의도·아키텍처·전체 판정과 🔴 이유·지적 표)을 그대로 보여 주고, 아래 승인 요청 형식으로 "병합할까요 / 고치게 할까요"를 묻는다.
 - 검증 단계를 의도적으로 건너뛰지 않는다. 못 한 검사는 `skip`으로 기록하고 보고에 이유를 쓴다.
 
 ## 승인 정책
@@ -92,7 +98,7 @@ UI·UX·화면 구성·사용자 흐름·인터랙션·애니메이션·모션 �
 | **자동 진행** | 코드 읽기·분석, 승인된 작업 범위 안 코드 수정, 격리된 워크트리에서 개발, 테스트·린트·빌드, 코드 리뷰·오류 수정, 로컬 커밋 |
 | **사용자 승인** (gate) | `repo_create` 레포 생성·공개 설정 · `push` 원격 push · `merge_main` main 병합 · `deploy` 배포 · `destructive_delete` 파괴적 삭제 · `db_change` 운영 DB 변경 · `credentials` 인증정보 접근 · `system_permission` 시스템 권한·전역 설치 · `paid_service` 유료 서비스 · `architecture_policy` 주요 아키텍처·서비스 정책 변경(ADR) · `spec` 요구사항 확정 |
 | **자동 승인** (`auto_gates`, 선택) | 사용자가 레포 밖 `~/.config/agent-manager/guard.json`의 `"auto_gates"`에 적은 gate는 묻지 않고 진행하고, `project.json`에 자동 승인(`auto: true`, note "auto_gates 사용자 설정")과 "자동 승인 실행: <gate>(<ref>)" 이벤트를 남긴다. 파일·키가 없거나 빈 목록이면 전부 묻는다(기본). 알 수 없는 이름은 무시하고 경고(`am status <slug>`에 표시, 적용 중인 목록도 함께). 목록에서 빼면 자동 기록 승인은 더 이상 승인으로 치지 않는다 |
-| **병합 등급** (T19, 2026-12-09) | `merge_main`이 `auto_gates`에 있어도 그 PR의 위험 판정으로 나눈다: 🟢 자동 병합 · 🟠 관찰 기간 동안 묻기(사용자가 `merge_auto`에 `"orange"`를 넣으면 자동) · 🔴·판정 없음·검증 통과 전·판정 뒤 커밋이 바뀜·병합 명령이 판정 커밋을 고정하지 않음은 항상 사용자. `merge_main`이 `auto_gates`에 없으면 🟢도 묻는다. 🟢가 아닌 PR의 `am approve <slug> merge_main --ref PR#n`은 사람 확인(Claude 확인 창, 작업자 차단+안내, Codex 차단)을 거치고 auto가 아닌 진짜 승인으로 남으며, 그때의 판정 head를 함께 기록해 승인 뒤 커밋이 바뀌면 그 승인은 쓰지 않는다. 판단은 `merge_auto_ok` 하나 |
+| **병합 등급** (T19, 2026-12-09) | `merge_main`이 `auto_gates`에 있어도 그 PR의 위험 판정으로 나눈다(T21: 검증 판정 `am review record`만, 위험 점수만이면 사람): 🟢 자동 병합 · 🟠 관찰 기간 동안 묻기(사용자가 `merge_auto`에 `"orange"`를 넣으면 자동) · 🔴·판정 없음·검증 통과 전·판정 뒤 커밋이 바뀜·병합 명령이 판정 커밋을 고정하지 않음은 항상 사용자. `merge_main`이 `auto_gates`에 없으면 🟢도 묻는다. 🟢가 아닌 PR의 `am approve <slug> merge_main --ref PR#n`은 사람 확인(Claude 확인 창, 작업자 차단+안내, Codex 차단)을 거치고 auto가 아닌 진짜 승인으로 남으며, 그때의 판정 head를 함께 기록해 승인 뒤 커밋이 바뀌면 그 승인은 쓰지 않는다. 판단은 `merge_auto_ok` 하나 |
 | **금지** (승인으로도 불가) | 승인 우회 옵션(`--dangerously-skip-permissions`, `--dangerously-bypass-approvals-and-sandbox`, `--yolo`, `--no-verify`, main 강제 push), 인증정보 노출(`gh auth token`, 비밀값 출력), 관련 없는 프로젝트 무단 수정, 상태 파일 직접 수정, 검증 단계 의도적 생략 — `auto_gates`와 상관없이 금지 |
 
 **사용자 전용 가드 설정 — `~/.config/agent-manager/guard.json`** (레포 밖, 가드 home 파일과 같은 폴더, 기기마다 사용자가 직접 만든다).

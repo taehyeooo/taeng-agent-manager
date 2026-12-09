@@ -104,6 +104,86 @@ def cmd_review_score(a):
         print(f"  {'+' + str(pts) if pts else '  '} {why}")
 
 
+def _task(p, tid):
+    t = next((t for t in p["tasks"] if t["id"] == tid), None)
+    if not t:
+        raise S.StateError(f"작업이 없습니다: {tid}")
+    return t
+
+
+def cmd_review_record(a):
+    """T21 2단계: 검증 워커의 review.json + 위험 점수(새로 가져와 다시 계산) → 판정·검증을 한 번에 기록."""
+    import re
+    from . import review as R
+    p = _p(a)
+    t = _task(p, a.id)
+    if t["status"] == "done":
+        raise S.StateError(f"{a.id}는 이미 main에 병합된 작업입니다")
+    if not t.get("branch") or not t.get("pr"):
+        raise S.StateError(f"{a.id}: 작업 브랜치와 PR 번호가 기록돼야 합니다 (am task set --branch --pr)")
+    repo = S.local_path(p, a.root)
+    if not repo:
+        raise S.StateError(f"{p['slug']}: 이 기기에 로컬 레포가 없습니다 — am set --local-path 또는 am restore")
+    head = str(a.head).strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{40}", head):
+        raise S.StateError("--head는 검증한 커밋의 40자리 해시여야 합니다")
+    doc, data = R.load_review(a.review_json)  # 형식·길이 검사 (네트워크 전에)
+    R.check_binding(doc, head, t["pr"], a.by)  # head_sha == --head, pr == 작업 PR, reviewer == --by
+    S.check_reviewer(t, a.by, a.root)  # 리뷰어 ≠ 구현자
+    risk = R.score(repo, t["branch"], a.root, repo_name=p.get("repo") or p["slug"], pr=t["pr"])
+    if risk["head_sha"] != head:
+        raise S.StateError(f"{a.id}: 검증한 커밋({head[:8]})이 지금 GitHub 작업 브랜치({risk['head_sha'][:8]})와 다릅니다 — "
+                           "새 커밋을 다시 검증하세요")
+    combined = R.combine(risk, doc)
+    review_val = "fail" if combined["red_cause"] == "review" else "pass"
+    security = "fail" if R.security_high(doc) else a.security
+    reviews = Path(a.root or S.ROOT) / "projects" / p["slug"] / "reviews"
+    n = 1
+    while (reviews / f"{a.id}-{n}.json").exists():
+        n += 1
+    copy_rel = f"projects/{p['slug']}/reviews/{a.id}-{n}.json"
+    verdict = R.review_verdict_record(risk, doc, combined, Path(a.review_json).resolve(), copy_rel, data)
+    S.record_verdict(p, a.id, verdict)
+    counts = combined["counts"]
+    summary = a.summary or ("review.json: 지적 " + " · ".join(f"{k} {v}" for k, v in counts.items())
+                            + f", 판정 {combined['grade']}")
+    S.verify_task(p, a.id, a.by, a.tests, review_val, security, summary, a.files, a.root, head=head, from_review=True)
+    reviews.mkdir(parents=True, exist_ok=True)
+    (reviews / f"{a.id}-{n}.json").write_bytes(data)
+    S.save(p, a.root)
+    g = combined["grade"]
+    print(f"리뷰 판정 {a.id}: {R.MARK[g]} {g} (위험 점수 {R.MARK[risk['grade']]} {risk['score']}점 · 검증 내용 "
+          f"{R.MARK[combined['review_grade']]}) — head {head[:8]} · {S.pr_ref(t['pr'])}")
+    for r in combined["reasons"]:
+        print(f"  - {r}")
+    print(f"검증 기록: tests={a.tests} review={review_val} security={security}"
+          + (" (보안 관점 높음 지적 → security fail)" if R.security_high(doc) and a.security != "fail" else ""))
+    print(f"복사본: {copy_rel}")
+    if g == "red":
+        print(f"🔴 이유: {R.red_cause_text(verdict)} — PR은 초안 유지, am review show {p['slug']} {a.id}로 사용자에게 보고")
+    elif S.verified(t):
+        print("🟢/🟠 — PR을 ready로 바꾸고 병합 규칙대로(🟢 자동 병합 조건·🟠 사용자 merge_auto 설정)")
+    if not S.verified(t):
+        print(f"미통과 — 수정 루프 {t.get('fix_rounds', 0)}/{S.MAX_FIX_ROUNDS}. 수정 요청 전에 am task round {p['slug']} {a.id}")
+
+
+def cmd_review_show(a):
+    from . import review as R
+    p = _p(a)
+    print(R.show_markdown(p, _task(p, a.id), a.root))
+
+
+def cmd_task_round(a):
+    """수정 요청을 보내기 전에 — 이미 한도만큼 실패했으면 종료 코드 1(사용자에게 보고)."""
+    p = _p(a)
+    try:
+        n, limit = S.fix_round(p, a.id)
+    except S.StateError as e:
+        print(f"거절: {e}")
+        sys.exit(1)
+    print(f"수정 요청 가능: 지금까지 검증 실패 {n}/{limit} (에이전트를 바꿔도 이어서 셉니다)")
+
+
 def cmd_review_log(a):
     from . import review as R
     ps = [S.load(a.slug, a.root)] if a.slug else S.all_projects(a.root)
@@ -258,6 +338,10 @@ def cmd_task_verify(a):
     print(f"검증 기록 {a.id}: " + ("통과 — review로 넘길 수 있음" if S.verified(t) else "미통과 — 같은 워커에 수정 요청"))
     if S.verified(t) and not t["verification"].get("head_sha"):
         print("  검증한 커밋(--head)이 없어 자동 병합에는 쓰지 못합니다 — 병합은 사람이 확인합니다")
+    if S.verified(t) and (t.get("review_verdict") or {}).get("source") != "review":
+        print("  검증 판정(am review record) 없이 기록한 검증이라 자동 병합 대상이 아닙니다 — 병합은 사람이 확인합니다")
+    if not S.verified(t):
+        print(f"  수정 루프 {t.get('fix_rounds', 0)}/{S.MAX_FIX_ROUNDS} — 수정 요청 전에 am task round {p['slug']} {a.id}")
 
 
 def cmd_request(a):
@@ -422,10 +506,23 @@ def build_parser():
     s.add_argument("--summary", default=""); s.add_argument("--files", nargs="*")
     s.add_argument("--head", help="검증자가 실제로 본 커밋(40자리) — 지금 GitHub 작업 브랜치 head와 같아야 기록. 없으면 자동 병합에 못 씀")
     s.set_defaults(fn=cmd_task_verify)
+    s = t.add_parser("round", help=f"수정 요청 전에 호출 — 검증 실패가 이미 {S.MAX_FIX_ROUNDS}번이면 거절(종료 코드 1, 사용자에게 보고)")
+    s.add_argument("slug"); s.add_argument("id"); s.set_defaults(fn=cmd_task_round)
 
     r = sub.add_parser("review", help="리뷰 위험 판정").add_subparsers(dest="rcmd", required=True)
     s = r.add_parser("score", help="작업 브랜치를 최신 origin/main과 비교해 위험 점수를 계산·기록 (점수를 넣는 인수 없음)")
     s.add_argument("slug"); s.add_argument("id"); s.set_defaults(fn=cmd_review_score)
+    s = r.add_parser("record", help="검증 워커의 review.json + 위험 점수로 판정·검증을 한 번에 기록 (review 값은 판정에서)")
+    s.add_argument("slug"); s.add_argument("id")
+    s.add_argument("--review-json", required=True, help="검증 워커 작업 폴더의 .am-review/review.json")
+    s.add_argument("--by", required=True, help="검증자 <모델>:ctx_<dispatch> — review.json의 reviewer와 같아야")
+    s.add_argument("--head", required=True, help="검증한 커밋 40자리 — review.json head_sha·GitHub 작업 브랜치 head와 같아야")
+    s.add_argument("--tests", required=True, choices=["pass", "fail", "skip"])
+    s.add_argument("--security", required=True, choices=["pass", "fail", "skip"])
+    s.add_argument("--summary", default=""); s.add_argument("--files", nargs="*")
+    s.set_defaults(fn=cmd_review_record)
+    s = r.add_parser("show", help="검증 판정 보고용 마크다운 (의도·아키텍처·판정 이유·지적 표)")
+    s.add_argument("slug"); s.add_argument("id"); s.set_defaults(fn=cmd_review_show)
     s = r.add_parser("log", help="판정·병합 여부·문제 제기 표")
     s.add_argument("--slug"); s.set_defaults(fn=cmd_review_log)
     s = r.add_parser("flag", help="사용자가 문제 삼은 PR 기록")

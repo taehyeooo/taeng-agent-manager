@@ -1,18 +1,24 @@
-REVIEW_VERSION = "4"  # 서비스 레포 복사본과 맞추는 기준 — 점수 규칙을 바꾸면 올린다
-"""리뷰 위험 점수(T19 1단계). 점수는 이 모듈의 score()만 계산한다 — 바깥에서 점수를 넣는 길은 없다.
+REVIEW_VERSION = "5"  # 서비스 레포 복사본과 맞추는 기준 — 점수 규칙을 바꾸면 올린다
+"""리뷰 위험 점수(T19 1단계)와 review.json 판정(T21 2단계). 점수는 이 모듈의 score()만 계산한다 — 바깥에서 점수를 넣는 길은 없다.
 
 - 비교 기준은 최신 origin/main과 GitHub에 올라간 작업 브랜치: score()는 먼저 `git fetch origin main <브랜치>`를 부른 뒤
   origin/main...origin/<브랜치>(merge-base 기준)를 읽는다. PR 번호가 있으면 그 PR의 head 브랜치·head 커밋·base(main)가
   계산한 것과 같은지 gh로 확인하고, 다르면 판정을 남기지 않는다(--pr 오타, 아직 올리지 않은 커밋).
 - 판정 순서: 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 문서는 실행되지 않는 확장자만.
-- (T20) 실행되지 않는 문서는 민감 단어가 있어도 민감이 아니다(sensitive_docs만 민감). AGENTS.md·CLAUDE.md를 바꾼 PR은 🔴 기준 이상.
+- (T20) 실행되지 않는 문서는 민감 단어가 있어도 민감이 아니다(sensitive_docs만 민감).
+- (T21) 규칙 파일 = Claude가 실제로 읽는 파일: CLAUDE.md(어디든)·.claude/, 그리고 origin/main의 CLAUDE.md·.claude/CLAUDE.md가
+  `@경로` 줄로 불러오는 파일(불러온 파일 안의 `@경로`도 5단계까지). 이름이 AGENTS.md라는 것만으로는 규칙 파일이 아니다.
+  규칙 파일을 바꾼 PR은 🔴 기준 이상. PR에서 CLAUDE.md를 바꿔도 불러오기 목록은 main 기준.
+- (T21) 실행 중 읽는 리소스(src/main/resources/ 등) 아래의 .txt·.md는 문서가 아니라 코드.
   파일 이름 형태의 테스트(*Test.java, test_*.py …)는 운영 소스 루트에서는 코드. 대안 기준은 small_tested_green으로 켠다.
 - 공통 기본값(config/review.json)은 작업 트리가 아니라 가드 위치 레포의 origin/main(없으면 HEAD)에서 읽는다.
 - 레포별 설정(.github/review-risk.json)은 작업 브랜치가 아니라 origin/main에서 읽는다 — 작업자가 자기 PR에서 약하게 고쳐도 효과가 없다.
   레포 설정은 고정 🔴·민감·설정 경로·민감 문서를 더할 수만 있고(내리는 길 없음), 배점은 공통 기본값(과 그 안의 repos.<이름>.points)만 쓴다.
 - 서비스 레포에 둘 점수 코드 복사본의 이름은 review_risk.py(위치는 4단계에서 .github/review/) — 어디에 있든 고정 🔴.
 """
+import hashlib
 import json
+import posixpath
 import re
 import subprocess
 from pathlib import Path
@@ -24,6 +30,8 @@ GRADES = ("green", "orange", "red")
 MARK = {"green": "🟢", "orange": "🟠", "red": "🔴"}
 KINDS = ("pinned", "sensitive", "config", "code", "code-small-tested", "docs")
 EXTRA_KEYS = ("pinned_paths", "sensitive_paths", "config_paths", "sensitive_docs")  # 레포 설정이 더할 수 있는 것 (더하기만)
+TEXT_DOC_RE = r"\.(md|txt|rst|adoc)$"
+IMPORT_DEPTH = 5  # Claude Code의 @불러오기 최대 단계
 HOME_POINTER = Path.home() / ".config" / "agent-manager" / "home"  # 가드 위치 기록(읽기만). 테스트는 이 값을 바꾼다
 CONFIG_REL = "config/review.json"
 BRANCH_RE = re.compile(r"[A-Za-z0-9._/-]+")
@@ -141,6 +149,57 @@ def repo_settings(repo, ref="origin/main"):
     return {k: [x for x in cfg.get(k, []) if isinstance(x, str)] for k in EXTRA_KEYS if isinstance(cfg.get(k), list)}
 
 
+IMPORT_RE = re.compile(r"(?<![\w`@])@([^\s`'\"<>()\[\]]+)")
+
+
+def _imports(text, origin):
+    """CLAUDE.md 본문의 `@경로` 불러오기 → 레포 루트 기준 경로들. 코드 블록·인라인 코드 안, 홈(~)·절대 경로, 레포 밖은 뺀다."""
+    out, fenced = [], False
+    base = posixpath.dirname(origin)
+    for line in text.splitlines():
+        if line.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
+        line = re.sub(r"`[^`]*`", "", line)
+        for m in IMPORT_RE.finditer(line):
+            ref = m.group(1).rstrip(".,;:")
+            if ref.startswith(("~", "/")) or re.match(r"[A-Za-z]:", ref):
+                continue
+            path = posixpath.normpath(posixpath.join(base, ref))
+            if path.startswith("..") or path == ".":
+                continue
+            out.append(path)
+    return out
+
+
+def rule_files(repo, cfg, ref="origin/main"):
+    """Claude가 실제로 읽는 규칙 파일 중 불러오기로 들어오는 것 — ref(main)의 CLAUDE.md·.claude/CLAUDE.md가 `@경로`로
+    불러오는 파일(불러온 파일 안의 불러오기도 IMPORT_DEPTH단계까지). CLAUDE.md 자신·.claude/는 agent_rule_paths가 맡는다.
+    작업 브랜치가 아니라 main 기준 — PR에서 CLAUDE.md의 불러오기를 지워도 그 PR의 판정은 바뀌지 않는다."""
+    found, todo = set(), [(f, 0) for f in cfg.get("rule_entry_files", ["CLAUDE.md", ".claude/CLAUDE.md"])]
+    seen = set()
+    while todo:
+        name, depth = todo.pop(0)
+        if name in seen:
+            continue
+        seen.add(name)
+        text = _git(repo, "show", f"{ref}:{name}", check=False)
+        if not text:
+            continue
+        for path in _imports(text, name):
+            found.add(path)
+            if depth + 1 < IMPORT_DEPTH:
+                todo.append((path, depth + 1))
+    return sorted(found)
+
+
+def is_rule_file(path, cfg, extra=None):
+    norm = path.replace("\\", "/")
+    return _match(norm, cfg.get("agent_rule_paths", [])) or norm in (extra or {}).get("rule_files", [])
+
+
 def diff_files(repo, base, head):
     """base...head(merge-base 기준) 변경 → [{path, added, deleted, new}]. 바이너리는 0줄."""
     common = ["--no-renames", "--no-ext-diff", "--no-textconv", "-z", f"{base}...{head}"]
@@ -186,14 +245,19 @@ def is_test(path, cfg):
 
 
 def is_docs(path, cfg):
-    """문서는 실행되지 않는 확장자만 — docs/ 아래라도 .js·.py 같은 실행 파일은 일반 코드."""
-    return _match(path, cfg["docs_paths"])
+    """문서는 실행되지 않는 확장자만 — docs/ 아래라도 .js·.py 같은 실행 파일은 일반 코드.
+    실행 중 읽는 리소스(runtime_text_paths, 예: src/main/resources/) 아래의 .txt·.md도 문서가 아니다(프롬프트·템플릿)."""
+    if not _match(path, cfg["docs_paths"]):
+        return False
+    return not (_match(path, cfg.get("runtime_text_paths", [])) and _match(path, [TEXT_DOC_RE]))
 
 
 def is_sensitive(path, cfg, extra=None):
     """민감 경로. 실행되지 않는 문서(.md·.txt·이미지 등)는 경로에 민감 단어가 있어도 민감이 아니다 — 예외는
-    sensitive_docs(AGENTS.md·CLAUDE.md·.claude/·.codex/, 레포 설정이 명시적으로 나열한 문서)."""
+    규칙 파일(CLAUDE.md·.claude/·main의 CLAUDE.md가 불러오는 파일)과 sensitive_docs(.codex/, 레포 설정이 나열한 문서)."""
     extra = extra or {}
+    if is_rule_file(path, cfg, extra):
+        return True
     if is_docs(path, cfg):
         return _match(path, cfg.get("sensitive_docs", []) + extra.get("sensitive_docs", []))
     return _match(path, cfg["sensitive_paths"] + extra.get("sensitive_paths", []))
@@ -235,12 +299,12 @@ def score_changes(files, cfg, extra=None):
     else:
         candidates = []
         if cats.get("sensitive"):
-            modified = any(not f["new"] for f in cats["sensitive"])
-            rules = [f["path"] for f in cats["sensitive"] if _match(f["path"], cfg.get("agent_rule_paths", []))]
-            # 기존 파일 수정 가산은 실행되는 파일(또는 에이전트 규칙 파일)을 고쳤을 때만 — 명시적 민감 문서만 고치면 60(🟠)
-            s_pts = pts["sensitive"] + (pts["sensitive_modified"] if any(
-                not f["new"] and (not is_docs(f["path"], cfg) or f["path"] in rules) for f in cats["sensitive"]) else 0)
-            if rules:  # AGENTS.md·CLAUDE.md를 바꾼 PR은 새 파일이어도 🔴 기준 이상
+            rules = [f["path"] for f in cats["sensitive"] if is_rule_file(f["path"], cfg, extra)]
+            # 기존 파일 수정 가산은 실행되는 파일(또는 규칙 파일)을 고쳤을 때만 — 명시적 민감 문서만 고치면 60(🟠).
+            # 이유 문구의 '(기존 파일 수정)'도 가산이 붙었을 때만(T21: 민감 문서만 고친 PR이 '기존 파일 수정'으로 보이지 않게)
+            modified = any(not f["new"] and (not is_docs(f["path"], cfg) or f["path"] in rules) for f in cats["sensitive"])
+            s_pts = pts["sensitive"] + (pts["sensitive_modified"] if modified else 0)
+            if rules:  # 규칙 파일을 바꾼 PR은 새 파일이어도 🔴 기준 이상
                 s_pts = max(s_pts, pts.get("agent_rules", 0))
             candidates.append(("sensitive", s_pts,
                                ("에이전트 규칙 파일" if rules else "민감 경로") + (" (기존 파일 수정)" if modified else "") + ": " +
@@ -281,16 +345,18 @@ def score_changes(files, cfg, extra=None):
         if cfg.get("small_tested_green"):
             grade = "green"
             reasons.append([0, "대안 기준 적용(small_tested_green): 작은 일반 코드 + 테스트 → 🟢"])
-    rule_files = any(_match(f["path"], cfg.get("agent_rule_paths", [])) for f in files)
+    touched_rules = any(is_rule_file(f["path"], cfg, extra) for f in files)
     return {"version": REVIEW_VERSION, "score": score, "grade": grade, "alt_grade": alt_grade,
             "reasons": reasons, "pinned": kind == "pinned", "kind": kind, "files": len(files), "lines": lines,
-            "agent_rules": rule_files}
+            "agent_rules": touched_rules}
 
 
-def extra_for(cfg, repo_name=None, repo_cfg=None, settings=None):
-    """공통 기본값의 레포 이름별 추가(매니저 레포 자신) + 대상 레포 origin/main의 설정 + 보정용 인수."""
+def extra_for(cfg, repo_name=None, repo_cfg=None, settings=None, rules=None):
+    """공통 기본값의 레포 이름별 추가(매니저 레포 자신) + 대상 레포 origin/main의 설정 + 보정용 인수.
+    rules: main의 CLAUDE.md가 불러오는 규칙 파일(rule_files)."""
     named = cfg.get("repos", {}).get((repo_name or "").split("/")[-1].lower(), {})
     out = _merge_extra(named, repo_cfg, settings)
+    out["rule_files"] = list(rules or [])
     if isinstance(named.get("points"), dict):  # 레포별 배점은 공통 파일(가드 위치 origin/main)에서만
         out["points"] = dict(named["points"])
     return out
@@ -329,15 +395,229 @@ def score(repo, branch, root=None, repo_name=None, pr=None):
     if pr:
         check_pr(repo, repo_name, pr, branch, head)
     base = (_git(repo, "merge-base", "origin/main", head) or "").strip()
-    res = score_changes(diff_files(repo, "origin/main", head), cfg, extra_for(cfg, repo_name, repo_settings(repo)))
+    extra = extra_for(cfg, repo_name, repo_settings(repo), rules=rule_files(repo, cfg))
+    res = score_changes(diff_files(repo, "origin/main", head), cfg, extra)
     res.update(base_sha=base, head_sha=head, pr=S.pr_ref(pr) if pr else None)
     return res
 
 
 def verdict_record(res):
-    """작업에 남길 판정(review_verdict). source: risk-only — 2단계(review.json) 전까지는 위험 점수만."""
-    keep = ("version", "score", "grade", "alt_grade", "reasons", "pinned", "kind", "base_sha", "head_sha", "pr", "files", "lines")
-    return {**{k: res[k] for k in keep if k in res}, "at": S.now(), "source": "risk-only"}
+    """작업에 남길 판정(review_verdict). source: risk-only — 위험 점수만(am review score). 자동 병합 대상이 아니다."""
+    return {**{k: res[k] for k in VERDICT_KEEP if k in res}, "at": S.now(), "source": "risk-only"}
+
+
+VERDICT_KEEP = ("version", "score", "grade", "alt_grade", "reasons", "pinned", "kind", "base_sha", "head_sha", "pr", "files", "lines")
+
+
+# ---- 2단계: 검증 워커의 review.json (T21) ----
+# 검증 워커가 자기 작업 폴더의 .am-review/review.json에 쓴다(커밋 안 함). 매니저가 am review record로 검사·판정·기록한다.
+SEVERITIES = ("높음", "중간", "낮음")
+LENSES = ("정확성", "테스트", "보안", "규칙")
+ASSESS_KEYS = ("intent", "architecture", "tests")
+ASSESS_NAMES = {"intent": "의도", "architecture": "아키텍처", "tests": "테스트"}
+TOP_KEYS = {"version", "pr", "head_sha", "reviewer", "intent", "architecture", "assessments", "findings", "dropped"}
+FINDING_KEYS = {"severity", "lens", "location", "summary", "scenario"}
+FINDING_OPTIONAL = {"scenario", "verdict"}  # reviewflow가 PLAUSIBLE 표시를 남길 수 있다
+LIMITS = {"intent": 2000, "architecture": 2000, "reason": 1000, "location": 300, "summary": 1000, "scenario": 2000,
+          "findings": 200, "file_bytes": 512 * 1024}
+SEVERITY_GRADE = {"높음": "red", "중간": "orange", "낮음": "green"}
+SHA_RE = re.compile(r"[0-9a-f]{40}")
+REVIEWER_RE = re.compile(r"(claude|codex):ctx_[0-9a-f]+")
+
+
+def _rank(grade):
+    return GRADES.index(grade)
+
+
+def worst(*grades):
+    return max((g for g in grades if g), key=_rank, default="green")
+
+
+def _text(errors, where, value, limit, empty_ok=False):
+    if not isinstance(value, str) or (not empty_ok and not value.strip()):
+        errors.append(f"{where}: 글자여야 합니다" + ("" if empty_ok else "(비어 있으면 안 됨)"))
+    elif len(value) > limit:
+        errors.append(f"{where}: {limit}자를 넘습니다({len(value)}자)")
+
+
+def validate_review(doc):
+    """review.json 형식 검사 — 하나라도 어기면 ReviewError(모든 문제를 한 번에)."""
+    if not isinstance(doc, dict):
+        raise ReviewError("review.json은 JSON 객체여야 합니다")
+    errors = []
+    missing = sorted(TOP_KEYS - set(doc))
+    if missing:
+        errors.append("빠진 키: " + ", ".join(missing))
+    unknown = sorted(set(doc) - TOP_KEYS)
+    if unknown:
+        errors.append("알 수 없는 키: " + ", ".join(unknown))
+    if "version" in doc and doc["version"] != 1:
+        errors.append("version은 1이어야 합니다")
+    if "pr" in doc and (isinstance(doc["pr"], bool) or not isinstance(doc["pr"], int) or doc["pr"] <= 0):
+        errors.append("pr은 PR 번호(양의 정수)여야 합니다")
+    if "head_sha" in doc and not (isinstance(doc["head_sha"], str) and SHA_RE.fullmatch(doc["head_sha"])):
+        errors.append("head_sha는 소문자 40자리 커밋 해시여야 합니다")
+    if "reviewer" in doc and not (isinstance(doc["reviewer"], str) and REVIEWER_RE.fullmatch(doc["reviewer"])):
+        errors.append("reviewer는 '<모델>:ctx_<검증 워커 dispatch id>' 형식이어야 합니다 (예: claude:ctx_1a2b)")
+    for k in ("intent", "architecture"):
+        if k in doc:
+            _text(errors, k, doc[k], LIMITS[k])
+    a = doc.get("assessments")
+    if "assessments" in doc:
+        if not isinstance(a, dict) or set(a) != set(ASSESS_KEYS):
+            errors.append("assessments는 intent·architecture·tests 세 칸만 있는 객체여야 합니다")
+        else:
+            for k in ASSESS_KEYS:
+                v = a[k]
+                if not isinstance(v, dict) or set(v) != {"grade", "reason"}:
+                    errors.append(f"assessments.{k}: grade·reason 두 칸이어야 합니다")
+                    continue
+                if v["grade"] not in GRADES:
+                    errors.append(f"assessments.{k}.grade: green|orange|red 중 하나")
+                _text(errors, f"assessments.{k}.reason", v["reason"], LIMITS["reason"])
+    fs = doc.get("findings")
+    if "findings" in doc:
+        if not isinstance(fs, list):
+            errors.append("findings는 목록이어야 합니다")
+        elif len(fs) > LIMITS["findings"]:
+            errors.append(f"findings가 {LIMITS['findings']}개를 넘습니다")
+        else:
+            for i, f in enumerate(fs):
+                where = f"findings[{i}]"
+                if not isinstance(f, dict):
+                    errors.append(f"{where}: 객체여야 합니다")
+                    continue
+                miss = sorted(FINDING_KEYS - FINDING_OPTIONAL - set(f))
+                extra = sorted(set(f) - FINDING_KEYS - FINDING_OPTIONAL)
+                if miss:
+                    errors.append(f"{where}: 빠진 키 " + ", ".join(miss))
+                if extra:
+                    errors.append(f"{where}: 알 수 없는 키 " + ", ".join(extra))
+                if f.get("severity") not in SEVERITIES:
+                    errors.append(f"{where}.severity: {'|'.join(SEVERITIES)} 중 하나")
+                if f.get("lens") not in LENSES:
+                    errors.append(f"{where}.lens: {'|'.join(LENSES)} 중 하나")
+                for k in ("location", "summary"):
+                    if k in f:
+                        _text(errors, f"{where}.{k}", f[k], LIMITS[k])
+                if "scenario" in f:
+                    _text(errors, f"{where}.scenario", f["scenario"], LIMITS["scenario"], empty_ok=True)
+                if "verdict" in f and f["verdict"] not in ("CONFIRMED", "PLAUSIBLE"):
+                    errors.append(f"{where}.verdict: CONFIRMED|PLAUSIBLE 중 하나")
+    if "dropped" in doc and (isinstance(doc["dropped"], bool) or not isinstance(doc["dropped"], int) or doc["dropped"] < 0):
+        errors.append("dropped는 0 이상의 정수여야 합니다")
+    if errors:
+        raise ReviewError("review.json 형식 오류 — 기록하지 않습니다:\n  - " + "\n  - ".join(errors))
+    return doc
+
+
+def load_review(path):
+    """→ (doc, 원본 바이트). 읽지 못하거나 너무 크거나 JSON이 아니면 ReviewError."""
+    f = Path(path)
+    try:
+        data = f.read_bytes()
+    except OSError as e:
+        raise ReviewError(f"review.json을 읽지 못했습니다: {path} ({type(e).__name__})")
+    if len(data) > LIMITS["file_bytes"]:
+        raise ReviewError(f"review.json이 너무 큽니다({len(data)}바이트 > {LIMITS['file_bytes']})")
+    try:
+        doc = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as e:
+        raise ReviewError(f"review.json이 JSON이 아닙니다: {type(e).__name__}")
+    return validate_review(doc), data
+
+
+def check_binding(doc, head, pr, by):
+    """review.json이 이 기록과 같은 대상을 말하는가 — head_sha == --head, pr == 작업 PR, reviewer == --by."""
+    if doc["head_sha"] != head:
+        raise ReviewError(f"review.json의 head_sha({doc['head_sha'][:8]})가 --head({head[:8]})와 다릅니다 — 검증한 커밋을 확인하세요")
+    if str(doc["pr"]) != str(S._pr_number(pr)):
+        raise ReviewError(f"review.json의 pr({doc['pr']})이 작업의 PR({S.pr_ref(pr) if pr else '없음'})과 다릅니다")
+    if doc["reviewer"] != by:
+        raise ReviewError(f"review.json의 reviewer({doc['reviewer']})가 --by({by})와 다릅니다")
+
+
+def finding_counts(doc):
+    return {s: sum(f["severity"] == s for f in doc["findings"]) for s in SEVERITIES}
+
+
+def combine(risk, doc):
+    """전체 판정 = 가장 나쁜 신호: 위험 점수 등급, 평가 3개, 지적(높음 → 🔴, 중간 → 🟠, 낮음 → 영향 없음).
+    지적의 위치가 바뀐 파일 밖이어도 그대로 센다. 검증자는 위험 점수보다 낮출 수 없다(가장 나쁜 것을 고르므로).
+    → {grade, risk_grade, review_grade, red_cause, reasons}
+    red_cause: 🔴일 때 그 원인 — "review"(지적 높음·평가 red, 검증 내용) 또는 "risk"(위험 점수만). review=fail은 "review"일 때만."""
+    counts = finding_counts(doc)
+    assess = {k: doc["assessments"][k]["grade"] for k in ASSESS_KEYS}
+    review_grade = worst(*assess.values(), *(SEVERITY_GRADE[f["severity"]] for f in doc["findings"]))
+    grade = worst(risk["grade"], review_grade)
+    reasons = [f"위험 점수 {MARK[risk['grade']]} {risk['score']}점 ({risk['kind']})"]
+    reasons += [f"{ASSESS_NAMES[k]} 평가 {MARK[g]}: {doc['assessments'][k]['reason']}" for k, g in assess.items()]
+    reasons.append("지적 " + " · ".join(f"{s} {n}" for s, n in counts.items()))
+    cause = None
+    if grade == "red":
+        cause = "review" if review_grade == "red" else "risk"
+    return {"grade": grade, "risk_grade": risk["grade"], "review_grade": review_grade, "red_cause": cause,
+            "reasons": reasons, "assessments": assess, "counts": counts}
+
+
+def security_high(doc):
+    """보안 관점 높음 지적이 있는가 — 있으면 security는 fail로 강제."""
+    return any(f["lens"] == "보안" and f["severity"] == "높음" for f in doc["findings"])
+
+
+def review_verdict_record(risk, doc, combined, source_path, copy_rel, data):
+    """am review record가 남길 판정: 위험 점수 기록 + 검증 내용. source: review — 자동 병합은 이 판정만."""
+    rec = {k: risk[k] for k in VERDICT_KEEP if k in risk}
+    rec.update(grade=combined["grade"], risk_grade=combined["risk_grade"], review_grade=combined["review_grade"],
+               red_cause=combined["red_cause"], assessments=combined["assessments"], finding_counts=combined["counts"],
+               dropped=doc["dropped"], reviewer=doc["reviewer"], verdict_reasons=combined["reasons"],
+               review_json={"source": str(source_path), "copy": copy_rel, "sha256": hashlib.sha256(data).hexdigest()},
+               at=S.now(), source="review")
+    return rec
+
+
+def red_cause_text(v):
+    """🔴 이유를 사람 말로 — 위험 점수 때문인지 검증 내용 때문인지."""
+    if (v or {}).get("grade") != "red":
+        return ""
+    if v.get("source") != "review":
+        return "위험 점수(검증 기록 전)"
+    return "검증 내용(지적 높음·평가 🔴)" if v.get("red_cause") == "review" else "위험 점수만(검증 내용은 🔴 아님 — 사람 병합)"
+
+
+def _cell(text):
+    return str(text).replace("|", "/").replace("\n", " ").strip()
+
+
+def show_markdown(p, t, root=None):
+    """🔴 보고용 마크다운: 의도, 아키텍처, 전체 판정과 이유, 지적 표. root: 복사본이 있는 매니저 레포."""
+    v = t.get("review_verdict") or {}
+    if v.get("source") != "review":
+        raise ReviewError(f"{t['id']}: 검증 판정(am review record)이 없습니다 — 위험 점수만 있거나 판정 전입니다")
+    copy = (v.get("review_json") or {}).get("copy")
+    doc = None
+    if copy:
+        try:
+            doc = json.loads((Path(root or S.ROOT) / copy).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            doc = None
+    L = [f"## {p['slug']} {t['id']} 리뷰 판정 — {MARK.get(v['grade'], '?')} {v['grade']}"
+         + (f" ({S.pr_ref(t['pr'])})" if t.get("pr") else ""), ""]
+    if doc:
+        L += ["### 의도", doc["intent"], "", "### 아키텍처", doc["architecture"], ""]
+    else:
+        L += ["(review.json 복사본을 읽지 못해 의도·아키텍처를 보여 줄 수 없습니다)", ""]
+    L += ["### 전체 판정과 이유", f"- 전체: {MARK.get(v['grade'], '?')} {v['grade']}"]
+    if v["grade"] == "red":
+        L.append(f"- 🔴 이유: {red_cause_text(v)}")
+    L += [f"- {r}" for r in v.get("verdict_reasons", [])]
+    L += [f"  - 위험 점수 이유: {why}" for pts, why in v.get("reasons", []) if pts]
+    L += [f"- 수정 루프: {t.get('fix_rounds', 0)}/{S.MAX_FIX_ROUNDS}", ""]
+    L += ["### 지적", "| 심각도 | 관점 | 위치 | 내용 | 실패 상황 |", "|---|---|---|---|---|"]
+    rows = [f"| {f['severity']} | {f['lens']} | {_cell(f['location'])} | {_cell(f['summary'])} | {_cell(f.get('scenario', ''))} |"
+            for f in sorted((doc or {}).get("findings", []), key=lambda f: SEVERITIES.index(f["severity"]))]
+    L += rows or ["| (지적 없음) | | | | |"]
+    return "\n".join(L)
 
 
 # ---- 보정: main의 최근 병합에 점수를 다시 매긴다 (읽기만, fetch하지 않음) ----
@@ -390,7 +670,7 @@ def calibrate(repo, last=40, root=None, repo_name=None, settings=None, cfg=None)
         raise ReviewError(f"로컬 레포가 없습니다: {repo}")
     cfg = cfg or load_config()
     ref = _main_ref(repo)
-    extra = extra_for(cfg, repo_name, repo_settings(repo, ref), settings)
+    extra = extra_for(cfg, repo_name, repo_settings(repo, ref), settings, rules=rule_files(repo, cfg, ref))
     near = _sensitive_dirs(repo, ref, cfg, extra)
     rows = []
     for sha, subject, base, head in recent_merges(repo, last, ref):
@@ -429,7 +709,7 @@ def calibrate_tables(cal):
     s = summary(cal)
     pct = f"{s['red_ratio'] * 100:.0f}%"
     L = [f"### {cal['name']} — 최근 병합 {s['n']}건 ({cal['ref']})", "",
-         "표 1 — 지금 기준", "| 레포 | 표본 | 🟢 | 🟠 | 🔴 | 🔴 비율(고정 🔴 제외) | 고정 🔴 | AGENTS.md·CLAUDE.md 🔴 | 🔴 비율(둘 다 제외) |",
+         "표 1 — 지금 기준", "| 레포 | 표본 | 🟢 | 🟠 | 🔴 | 🔴 비율(고정 🔴 제외) | 고정 🔴 | 규칙 파일 🔴 | 🔴 비율(둘 다 제외) |",
          "|---|---|---|---|---|---|---|---|---|",
          f"| {cal['name']} | {s['n']} | {s['green']} | {s['orange']} | {s['red']} | {pct} | {s['pinned']} | {s['rule_red']} | "
          f"{s['red_ratio_no_rules'] * 100:.0f}% |", "",

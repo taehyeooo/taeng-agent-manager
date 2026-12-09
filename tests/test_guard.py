@@ -34,9 +34,10 @@ def fetched_baseline(repo):
     git(repo, "update-ref", "-m", "fetch origin: fast-forward", "refs/remotes/origin/main", "HEAD")
 
 
-def put_verdict(root, slug, pr, repo, branch, grade="green", head=None, verified=True, verdict_pr=None):
+def put_verdict(root, slug, pr, repo, branch, grade="green", head=None, verified=True, verdict_pr=None, source="review"):
     """그 PR 작업에 위험 판정(review_verdict)을 남긴다 — head는 지금 브랜치 커밋(T19: 자동 병합은 판정이 있어야).
-    판정에는 PR 번호도 남고, 작업은 검증 통과(verified)로 둔다. → 판정 head"""
+    판정에는 PR 번호도 남고, 작업은 검증 통과(verified)로 둔다. → 판정 head
+    source: 기본은 검증 판정(review, T21 2단계 — 자동 병합 대상). "risk-only"는 위험 점수만(자동 병합 아님)."""
     from am import review as R
     p = S.load(slug, root)
     t = S.task_for_pr(p, pr)
@@ -51,7 +52,7 @@ def put_verdict(root, slug, pr, repo, branch, grade="green", head=None, verified
         t.pop("verification", None)
     S.record_verdict(p, t["id"], {"version": R.REVIEW_VERSION, "grade": grade, "score": {"green": 5, "orange": 30, "red": 100}[grade],
                                   "kind": "code", "head_sha": head, "pr": S.pr_ref(verdict_pr or pr), "at": S.now(),
-                                  "source": "risk-only"})
+                                  "source": source})
     S.save(p, root)
     return head
 
@@ -4556,6 +4557,66 @@ class MergeVerdictTest(GuardTest):
                 self.assertEqual(self.bash(cmd)[0], "deny")
                 self.assertEqual(self.bash(cmd, agent="codex")[0], "deny")
         self.assertFalse(any(a["gate"] == "merge_main" for a in self.project()["approvals"]))
+
+    # ---- T21 ----
+    def test_risk_only_green_is_never_automatic(self):
+        """T21 3: 위험 점수만 있는 판정(risk-only)은 🟢여도 사람 — 검증 판정(source review)만 자동 병합 대상."""
+        self.config({"auto_gates": ["merge_main"]})
+        put_verdict(self.root, "app", 3, self.app, "feat/x", "green", source="risk-only")
+        self.assertFalse(S.merge_auto_ok(self.project(), "PR#3", self.root))
+        self.assertEqual(self.bash(self.MERGE)[0], "deny")
+        self.assertEqual(self.bash(self.API_MERGE)[0], "deny")
+        self.assertFalse(any(a["gate"] == "merge_main" for a in self.project()["approvals"]))
+        put_verdict(self.root, "app", 3, self.app, "feat/x", "green")  # 같은 커밋의 검증 판정 🟢 → 자동
+        self.assertTrue(S.merge_auto_ok(self.project(), "PR#3", self.root))
+        self.assertEqual(self.bash(self.MERGE)[0], "allow")
+        p = self.project()  # 출처가 없는(예전) 판정도 자동 아님
+        S.task_for_pr(p, "PR#3")["review_verdict"].pop("source")
+        S.save(p, self.root)
+        self.assertFalse(S.merge_auto_ok(self.project(), "PR#3", self.root))
+
+    def test_graphql_enqueue_and_ghes_change_main(self):
+        """T21 5: graphql enqueuePullRequest(병합 대기열), GHES 주소(https://<호스트>/api/graphql)·--hostname의 변경은 main 변경."""
+        self.config({"auto_gates": ["merge_main", "push"]})
+        put_verdict(self.root, "app", 3, self.app, "feat/x", "green")
+        q = "mutation { addComment(input: {}) { clientMutationId } }"
+        for cmd in ("gh api graphql -f query='mutation { enqueuePullRequest(input: {pullRequestId: \"x\"}) { clientMutationId } }'",
+                    "gh api https://api.github.com/graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'",
+                    "gh api https://ghes.example.com/api/graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'",
+                    f"gh api https://ghes.example.com/api/graphql -f query='{q}'",
+                    f"gh api --hostname ghes.example.com graphql -f query='{q}'",
+                    f"gh --hostname ghes.example.com api graphql -f query='{q}'",
+                    "gh api https://ghes.example.com/api/graphql --input q.json"):
+            with self.subTest(cmd=cmd):
+                self.assert_main_change(cmd)
+        # 읽기는 그대로, github.com의 main과 무관한 변경은 push
+        self.assertEqual(self.bash("gh api https://ghes.example.com/api/graphql -f query='query { viewer { login } }'")[0], "allow")
+        self.assertFalse(any(f.get("gate") == "merge_main" for f in G.classify_command(f"gh api graphql -f query='{q}'",
+                                                                                          self.app, self.root)))
+
+    def test_force_push_to_main_spellings(self):
+        """T20 검증에서 빠진 테스트: 강제 push(+x:heads/main 등)도 main 변경(사람)."""
+        self.config({"auto_gates": ["merge_main", "push"]})
+        put_verdict(self.root, "app", 3, self.app, "feat/x", "green")
+        for cmd in ("git push origin +feat/x:heads/main", "git push origin +feat/x:main", "git push origin +HEAD:refs/heads/main",
+                    "git push -f origin feat/x:heads/main"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd)[0], "deny")
+                self.assertTrue(any(f.get("gate") in ("merge_main", "forbidden") or f.get("kind") == "forbidden"
+                                    for f in G.classify_command(cmd, self.app, self.root)), cmd)
+        self.assertFalse(any(a["gate"] == "merge_main" for a in self.project()["approvals"]))
+
+    def test_contents_api_branch_variable_or_duplicate_is_main(self):
+        """T20 검증에서 빠진 테스트: contents API의 branch가 변수·여러 개면 무엇인지 몰라 main으로 본다(사람)."""
+        self.config({"auto_gates": ["merge_main", "push"]})
+        put_verdict(self.root, "app", 3, self.app, "feat/x", "green")
+        base = "gh api -X PUT repos/me/app/contents/a.txt -f message=m -f content=eA=="
+        for cmd in (f"{base} -f branch=$B", f'{base} -f "branch=${{B}}"', f"{base} -f branch=feat/x -f branch=main",
+                    f"{base} -f branch=feat/x -f branch=feat/x"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd)[0], "deny")
+        self.assert_main_change(f"{base} -f branch=feat/x -f branch=main")
+        self.assertEqual(self.bash(f"{base} -f branch=feat/x")[0], "allow")
 
     def test_api_merge_with_hostname_is_human(self):
         """T20 15: gh --hostname x api repos/o/r/pulls/3/merge — 다른 호스트일 수 있어 판정 head 고정을 믿지 않는다."""
