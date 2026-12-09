@@ -501,20 +501,25 @@ def check_reviewer(t, by, root=None):
             raise StateError(f"같은 모델로 검증할 때는 다른 세션이어야 합니다: --by {t['agent']}:<검증 워커 dispatch id> (구현 dispatch {t.get('dispatch')}와 달라야 함)")
 
 
-def verification_head(p, t, root=None):
-    """검증을 기록할 때의 head: 그때의 판정 head, 판정이 없으면 작업 브랜치의 GitHub(origin) head. 모르면 None."""
-    got = (t.get("review_verdict") or {}).get("head_sha")
-    if got:
-        return got
-    if not t.get("branch"):
-        return None
+def remote_branch_head(p, t, root=None):
+    """작업 브랜치의 지금 GitHub(origin) head — 브랜치를 새로 가져온 뒤 origin/<브랜치>. 확인할 수 없으면 StateError."""
     from . import review
-    repo = local_path(p, root)
-    return review.rev(repo, f"refs/remotes/origin/{t['branch']}") if repo and Path(repo).is_dir() else None
+    repo, branch = local_path(p, root), t.get("branch")
+    if not branch:
+        raise StateError(f"{t['id']}: 작업 브랜치가 기록되지 않아 검증 head를 확인할 수 없습니다 (am task set --branch)")
+    if not repo or not Path(repo).is_dir():
+        raise StateError(f"{t['id']}: 이 기기에 로컬 레포가 없어 검증 head를 확인할 수 없습니다")
+    review.fetch_main(repo, branch)  # 실패하면 ReviewError(StateError) — 예전 기록과 비교하지 않는다
+    got = review.rev(repo, f"refs/remotes/origin/{branch}")
+    if not got:
+        raise StateError(f"{t['id']}: GitHub에서 작업 브랜치를 찾지 못했습니다: {branch}")
+    return got
 
 
-def verify_task(p, task_id, by, tests, review, security, summary="", files=None, root=None):
-    """Record the verification agent's result. Anything other than pass keeps the task out of review/done."""
+def verify_task(p, task_id, by, tests, review, security, summary="", files=None, root=None, head=None):
+    """Record the verification agent's result. Anything other than pass keeps the task out of review/done.
+    head: 검증자가 실제로 본 커밋(40자리). 기록 순간의 GitHub 작업 브랜치 head와 다르면 거절한다.
+    head가 없으면 검증은 기록되지만 검증 head가 없어 자동 병합에는 쓰지 못한다(T20 8)."""
     t = next((t for t in p["tasks"] if t["id"] == task_id), None)
     if not t:
         raise StateError(f"작업이 없습니다: {task_id}")
@@ -525,8 +530,15 @@ def verify_task(p, task_id, by, tests, review, security, summary="", files=None,
     check_reviewer(t, by, root)
     if t["status"] == "done" and any(v != "pass" for v in vals.values()):
         raise StateError(f"{task_id}는 이미 main에 병합된 작업입니다 — 문제는 새 작업(수정)으로 등록하세요: am task add")
+    if head is not None:
+        head = str(head).strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{40}", head):
+            raise StateError("--head는 검증한 커밋의 40자리 해시여야 합니다")
+        current = remote_branch_head(p, t, root)
+        if current != head:
+            raise StateError(f"{task_id}: 검증한 커밋({head[:8]})이 지금 GitHub 작업 브랜치({current[:8]})와 다릅니다 — "
+                             "새 커밋을 다시 검증하세요")
     t["verification"] = {**vals, "by": by, "summary": summary, "at": now()}
-    head = verification_head(p, t, root)
     if head:
         t["verification"]["head_sha"] = head  # 어떤 커밋을 검증했는지 — 자동 병합은 판정·검증·병합 명령이 같은 head일 때만
     if t["status"] == "review" and not verified(t):

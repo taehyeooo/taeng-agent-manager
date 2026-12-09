@@ -120,7 +120,10 @@ class ScoreTest(RepoCase):
         new_sens = self.score({"src/payment/charge.py": "x\n"})
         mod_sens = self.score({"src/auth/login.py": "changed\n" + lines(20)})
         self.assertEqual((new_sens["score"], new_sens["grade"]), (60, "orange"))
-        self.assertEqual((mod_sens["score"], mod_sens["grade"], mod_sens["kind"]), (70, "red", "sensitive"))
+        # T20 보정: 기존 민감 파일 수정 가산 10 → 5 (작은 수정은 🟠, 큰 변경·파일 많음이 붙으면 🔴)
+        self.assertEqual((mod_sens["score"], mod_sens["grade"], mod_sens["kind"]), (65, "orange", "sensitive"))
+        big_sens = self.score({"src/auth/login.py": lines(301, "z")})
+        self.assertEqual((big_sens["score"], big_sens["grade"]), (75, "red"))
         # 판정 순서는 민감이 문서·테스트보다 먼저 — 민감 단어가 든 테스트도 민감, 그 밖의 테스트는 문서·테스트
         self.assertEqual(self.score({"tests/test_auth_token.py": "x\n"})["kind"], "sensitive")
         self.assertEqual(self.score({"tests/test_other.py": "x\n"})["kind"], "docs")
@@ -195,10 +198,28 @@ class ScoreTest(RepoCase):
         big = self.score({"src/app.py": lines(60, "y"), "tests/test_app.py": lines(30, "t") + "t-new\n"})
         self.assertEqual(big["kind"], "code")
         sens = self.score({"src/auth/login.py": "y\n" + lines(20), "tests/test_app.py": lines(30, "t") + "t-new\n"})
-        self.assertEqual((sens["kind"], sens["alt_grade"]), ("sensitive", "red"))
+        self.assertEqual((sens["kind"], sens["alt_grade"]), ("sensitive", sens["grade"]))  # 민감은 대안 기준 대상 아님
+
+    def test_small_tested_green_switch(self):
+        """T20 4: 대안 기준은 config의 small_tested_green(기본 false)으로 켠다 — 켜면 판정도 🟢, 표에는 늘 둘 다."""
+        self.assertIs(CFG["small_tested_green"], False)
+        files = [{"path": "src/app.py", "added": 3, "deleted": 1, "new": False},
+                 {"path": "tests/test_app.py", "added": 5, "deleted": 0, "new": False}]
+        off = R.score_changes(files, CFG)
+        on = R.score_changes(files, {**CFG, "small_tested_green": True})
+        self.assertEqual((off["grade"], off["alt_grade"], off["kind"]), ("orange", "green", "code-small-tested"))
+        self.assertEqual((on["grade"], on["alt_grade"]), ("green", "green"))
+        # 민감·설정·큰 변경·테스트 없음은 켜도 그대로
+        for bad in ([{"path": "src/auth/a.py", "added": 3, "deleted": 0, "new": False}, files[1]],
+                    [{"path": "Dockerfile", "added": 3, "deleted": 0, "new": False}, files[1]],
+                    [{"path": "src/app.py", "added": 60, "deleted": 0, "new": False}, files[1]],
+                    [files[0]]):
+            with self.subTest(bad=[f["path"] for f in bad]):
+                self.assertNotEqual(R.score_changes(bad, {**CFG, "small_tested_green": True})["grade"], "green")
 
     def test_manager_repo_extra_sensitive_paths(self):
-        for rel in ("am/state.py", "am/cli.py", "config/agents.json", ".claude/settings.json", "AGENTS.md", "CLAUDE.md"):
+        for rel in ("am/state.py", "am/cli.py", "config/agents.json", ".claude/settings.json", "AGENTS.md", "CLAUDE.md",
+                    "am/__main__.py", "am/report.py", "am/new_module.py"):  # T20 10: am/*.py 전부
             with self.subTest(rel=rel):
                 res = self.score({rel: "x\n"}, repo_name="taehyeooo/taeng-agent-manager")
                 self.assertEqual(res["kind"], "sensitive")
@@ -218,8 +239,55 @@ class ScoreTest(RepoCase):
 
     def test_version_first_line(self):
         first = Path(R.__file__).read_text(encoding="utf-8").splitlines()[0]
-        self.assertEqual(first.split("#")[0].strip(), 'REVIEW_VERSION = "3"')
-        self.assertEqual(CFG["version"], "3")
+        self.assertEqual(first.split("#")[0].strip(), 'REVIEW_VERSION = "4"')
+        self.assertEqual(CFG["version"], "4")
+
+    # ---- T20 ----
+    def test_agent_rule_files_stay_red_after_docs_exemption(self):
+        """T20 1·2: 문서는 민감 단어가 있어도 민감이 아니지만, AGENTS.md·CLAUDE.md를 바꾼 PR은 새 파일이어도 🔴(70점 이상)."""
+        write(self.work, "web/CLAUDE.md", "rules\n")
+        write(self.work, "AGENTS.md", "rules\n")
+        self.commit("rules")
+        git(self.work, "push", "-q", "origin", "main")
+        for files in ({"AGENTS.md": "rules\nmore\n"}, {"web/CLAUDE.md": "rules\nmore\n"}, {"CLAUDE.md": "new\n"},
+                      {"sub/AGENTS.md": "new\n", "docs/a.md": "x\n"}, {"AGENTS.md": "rules\nmore\n", "src/x.py": "x\n"}):
+            with self.subTest(files=list(files)):
+                res = self.score(files)
+                self.assertGreaterEqual(res["score"], 70)
+                self.assertEqual((res["grade"], res["kind"]), ("red", "sensitive"))
+        # 민감 단어가 든 문서만 바꾼 PR은 문서(🟢)
+        for files in ({"docs/deploy-guide.md": "x\n"}, {"docs/memory/token-report.txt": "x\n", "img/login.png": "p"}):
+            with self.subTest(files=list(files)):
+                self.assertEqual((self.score(files)["kind"], self.score(files)["grade"]), ("docs", "green"))
+
+    def test_explicit_sensitive_docs(self):
+        """T20 1·5: 레포 설정·공통 기본값이 명시적으로 나열한 문서는 민감. 매니저 레포의 규칙 문서 4개."""
+        write(self.work, ".github/review-risk.json", json.dumps({"sensitive_docs": ["^docs/runbook\\.md$"]}))
+        self.commit("risk settings")
+        git(self.work, "push", "-q", "origin", "main")
+        self.assertEqual(self.score({"docs/runbook.md": "x\n"})["kind"], "sensitive")
+        self.assertEqual(self.score({"docs/other.md": "x\n"})["kind"], "docs")
+        for rel in ("docs/tool-security-review.md", "docs/design-guide.md", "docs/marketing-guide.md", "docs/architecture.md"):
+            with self.subTest(rel=rel):
+                self.assertEqual(self.score({rel: "x\n"}, repo_name="taehyeooo/taeng-agent-manager")["kind"], "sensitive")
+                self.assertEqual(self.score({rel: "x\n"}, repo_name="me/trova-app")["kind"], "docs")
+
+    def test_manager_repo_test_net_deletion(self):
+        """T20 5: 매니저 레포는 테스트에서 지운 줄이 더한 줄보다 50줄 넘게 많으면 +20(최소 🟠). 다른 레포는 지금처럼 +15."""
+        def files(t_del, t_add=0, path="docs/a.md"):
+            return [{"path": path, "added": 1, "deleted": 0, "new": False},
+                    {"path": "tests/test_x.py", "added": t_add, "deleted": t_del, "new": False}]
+        mgr = R.extra_for(CFG, "taehyeooo/taeng-agent-manager")
+        res = R.score_changes(files(60), CFG, mgr)
+        self.assertEqual((res["score"], res["grade"]), (25, "orange"))  # 문서·테스트 5 + 20 → 최소 🟠(25)
+        self.assertIn(20, [r[0] for r in res["reasons"]])
+        code = R.score_changes(files(80, 10, "lib/x.py"), CFG, mgr)
+        self.assertEqual(code["score"], 25 + 5 + 20)
+        self.assertEqual(R.score_changes(files(55, 10), CFG, mgr)["score"], 5 + 15)  # 순감소 45줄: 공통 +15 규칙
+        other = R.score_changes(files(60), CFG, R.extra_for(CFG, "me/trova-app"))
+        self.assertEqual((other["score"], other["grade"]), (20, "green"))
+        # 레포별 배점은 대상 레포 설정(.github/review-risk.json)에서는 오지 않는다
+        self.assertNotIn("points", R.extra_for(CFG, "me/trova-app", {"points": {"test_net_deleted": 99}}))
 
     def test_pinned_wins_over_sensitive_overlap(self):
         """수정 2회차 지적 7: 고정 🔴과 민감이 겹치면(.github/workflows/deploy.yml) 고정 100."""
@@ -304,9 +372,21 @@ class ClassifyTest(unittest.TestCase):
         "knowledge-base/tool.py": "code", "docs/guide.md": "docs", "notes.txt": "docs", "img/a.png": "docs",
         # 테스트 경로 경계 — Latest.kt·Contest.java는 테스트가 아님
         "app/src/main/java/a/Latest.kt": "code", "src/Contest.java": "code", "src/attest_x.py": "code", "contest/a.py": "code",
-        "app/src/main/java/a/LatestTest.kt": "docs", "src/FooTests.java": "docs", "src/FooTest.java": "docs",
+        "lib/a/LatestTest.kt": "docs", "web/FooTests.java": "docs", "pkg/FooTest.java": "docs",
         "web/a.test.ts": "docs", "web/a.spec.tsx": "docs", "pkg/a_test.go": "docs", "tests/helpers.py": "docs",
-        "src/test_utils.py": "docs", "app/src/test/java/a/Util.kt": "docs", "__tests__/a.js": "docs",
+        "scripts/test_utils.py": "docs", "app/src/test/java/a/Util.kt": "docs", "__tests__/a.js": "docs",
+        "src/a.test.ts": "docs", "app/x.spec.tsx": "docs", "app/src/test/java/a/UtilTest.kt": "docs",
+        # T20 9: 파일 이름 형태의 테스트는 운영 소스 루트(src/main/, app/, src/)에서는 코드
+        "src/main/java/a/ABTest.java": "code", "app/src/main/java/a/LatestTest.kt": "code", "app/test_mode.py": "code",
+        "src/FooTests.java": "code", "src/FooTest.java": "code", "src/test_utils.py": "code", "src/pkg/x_test.go": "code",
+        # T20 13: 의존성 목록 .txt는 설정
+        "dev-requirements.txt": "config", "api/requirements-lock.txt": "config", "constraints.txt": "config",
+        "constraints-dev.txt": "config",
+        # T20 10·14: 검증 판정 코드와 서비스 레포 점수 코드 복사본(어디에 있든)은 고정 🔴
+        "am/verification.py": "pinned", ".github/review/review_risk.py": "pinned", "tools/review_risk.py": "pinned",
+        # T20 1: 실행되지 않는 문서는 민감 단어가 있어도 민감이 아님 — 에이전트 규칙 파일만 예외
+        "docs/deploy.md": "docs", "docs/memory-diet/00-baseline/auth-token.png": "docs", "notes/login.txt": "docs",
+        "docs/deploy.sh": "sensitive", "docs/memory-diet/seed.sql": "code", "db/supabase/x.sql": "sensitive",
         "test/fixtures.js": "docs", "app/src/androidTest/java/a/Ui.kt": "docs", "pkg/tests/test_a.py": "docs",
         # 수정 2회차 지적 3: 테스트는 테스트 소스 루트와 파일 이름 형태만 — 운영 코드 속 test/ 폴더는 일반 코드
         "src/main/java/a/test/DebugController.java": "code", "pages/api/test/dump.ts": "code", "lib/test/helper.js": "code",
@@ -315,7 +395,7 @@ class ClassifyTest(unittest.TestCase):
         "config/SecurityConfig.kt": "sensitive", "src/main/java/a/config/SecurityConfig.java": "sensitive",
         "config/site.ts": "config", "src/main/resources/application.yml": "config",
         # 민감이 문서·테스트보다 먼저
-        "docs/deploy.md": "sensitive", "src/test/java/a/AuthServiceTest.kt": "sensitive",
+        "src/test/java/a/AuthServiceTest.kt": "sensitive", "docs/AGENTS.md": "sensitive",
         # 고정 🔴가 가장 먼저
         "am/guard.py": "pinned", ".github/workflows/x.yml": "pinned", "config/review.json": "pinned",
     }
@@ -396,6 +476,11 @@ class CalibrateTest(RepoCase):
         for part in ("표 1", "표 2", "표 3", "| 설정 | 1 |"):
             self.assertIn(part, table)
         self.assertEqual(len(R.calibrate(str(self.work), last=2)["rows"]), 2)
+        # 보정 표만을 위한 기본값(병합 전 작업 폴더의 설정 미리 보기) — score()에는 이 길이 없다
+        weak = {**CFG, "pinned_paths": []}
+        self.assertEqual([r["result"]["kind"] for r in R.calibrate(str(self.work), cfg=weak)["rows"]][1], "code")
+        self.assertNotIn("cfg", R.score.__code__.co_varnames[:R.score.__code__.co_argcount])
+        self.assertIn("small_tested_green 꺼짐", table)
 
 
 class VerdictStateTest(unittest.TestCase):

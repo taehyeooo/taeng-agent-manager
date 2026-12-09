@@ -1,12 +1,13 @@
 {
-  "_설명": "리뷰 위험 점수의 공통 기본값(am/review.py가 가드 위치 레포의 origin/main에서 읽는다). 판정 순서는 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 패턴은 소문자로 바꾼 경로(슬래시 구분)에 대한 정규식이다 — test_paths만 대소문자를 그대로 본다(LatestTest.kt와 Latest.kt를 가르려고). docs_paths는 실행되지 않는 확장자만 둔다. 대상 레포의 .github/review-risk.json(origin/main에서 읽음)은 pinned_paths·sensitive_paths·config_paths를 더할 수만 있고 배점은 바꾸지 못한다. 고정 🔴(pinned_paths)는 보정으로 바꾸지 않는다.",
-  "version": "3",
+  "_설명": "리뷰 위험 점수의 공통 기본값(am/review.py가 가드 위치 레포의 origin/main에서 읽는다). 판정 순서는 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 패턴은 소문자로 바꾼 경로(슬래시 구분)에 대한 정규식이다 — test_paths·test_name_paths만 대소문자를 그대로 본다(LatestTest.kt와 Latest.kt를 가르려고). docs_paths는 실행되지 않는 확장자만 둔다. 실행되지 않는 문서는 sensitive_paths(민감 단어)에 걸려도 민감으로 보지 않고, sensitive_docs에 나열된 문서만 민감이다. agent_rule_paths(AGENTS.md·CLAUDE.md)를 바꾼 PR은 points.agent_rules(🔴 기준 이상). test_name_paths(파일 이름 형태)는 prod_source_paths(운영 소스 루트) 아래에서는 테스트로 보지 않는다. small_tested_green이 true면 대안 기준(민감·설정 아님, 50줄 이하, 테스트 함께)을 🟢로 쓴다. 대상 레포의 .github/review-risk.json(origin/main에서 읽음)은 pinned_paths·sensitive_paths·config_paths·sensitive_docs를 더할 수만 있고 배점은 바꾸지 못한다. repos.<이름>.points는 이 공통 파일에서만 레포별 배점을 바꾼다. 고정 🔴(pinned_paths)는 보정으로 바꾸지 않는다.",
+  "version": "4",
   "observation_count": 10,
   "pinned_paths": [
     "(^|/)review\\.md$",
     "^\\.github/workflows/",
     "(^|/)codeowners$",
     "^am/review\\.py$",
+    "^am/verification\\.py$",
     "(^|/)review_risk\\.py$",
     "^config/review\\.json$",
     "^\\.github/review-risk\\.json$",
@@ -15,14 +16,21 @@
   "sensitive_paths": [
     "auth", "login", "oauth", "jwt", "token", "security", "permission",
     "payment", "billing", "checkout", "refund", "purchase", "(^|[/_.-])iap([/_.-]|$)", "subscription",
-    "migration", "\\.sql$", "deploy", "secret", "keystore", "credential",
+    "migration", "^(?!(.*/)?docs/).*\\.sql$", "deploy", "secret", "keystore", "credential",
     "(^|/)agents\\.md$", "(^|/)claude\\.md$", "(^|/)\\.claude/", "(^|/)\\.codex/"
+  ],
+  "sensitive_docs": [
+    "(^|/)agents\\.md$", "(^|/)claude\\.md$", "(^|/)\\.claude/", "(^|/)\\.codex/"
+  ],
+  "agent_rule_paths": [
+    "(^|/)agents\\.md$", "(^|/)claude\\.md$"
   ],
   "config_paths": [
     "(^|/)\\.env", "(^|/)dockerfile", "(^|/)docker-compose[^/]*$", "(^|/)compose\\.ya?ml$",
     "(^|/)application[^/]*\\.(ya?ml|properties)$", "(^|/)build\\.gradle(\\.kts)?$", "(^|/)gradle\\.properties$",
     "(^|/)eas\\.json$", "(^|/)app\\.json$", "(^|/)_redirects$", "(^|/)config/",
-    "(^|/)requirements[^/]*\\.txt$", "(^|/)requirements/[^/]*\\.txt$","(^|/)package\\.json$", "(^|/)package-lock\\.json$", "(^|/)pnpm-lock\\.yaml$",
+    "(^|/)[^/]*requirements[^/]*\\.txt$", "(^|/)requirements/[^/]*\\.txt$", "(^|/)constraints[^/]*\\.txt$",
+    "(^|/)package\\.json$", "(^|/)package-lock\\.json$", "(^|/)pnpm-lock\\.yaml$",
     "(^|/)yarn\\.lock$", "(^|/)pyproject\\.toml$",
     "(^|/)cmakelists\\.txt$", "(^|/)pom\\.xml$", "(^|/)libs\\.versions\\.toml$", "(^|/)go\\.mod$", "(^|/)cargo\\.toml$"
   ],
@@ -31,25 +39,36 @@
     "\\.(png|jpe?g|gif|svg|webp|ico|mp4|mov)$"
   ],
   "test_paths": [
-    "(^|/)src/(test|androidTest)/", "^(tests|test|__tests__)/",
-    "(^|/)[A-Za-z0-9_]*Test\\.(kt|java)$", "(^|/)[^/]*Tests\\.[A-Za-z]+$", "(^|/)[^/]+_test\\.[A-Za-z]+$",
-    "(^|/)test_[^/]*\\.py$", "(^|/)[^/]+\\.(test|spec)\\.[A-Za-z]+$"
+    "(^|/)src/(test|androidTest)/", "^(tests|test|__tests__)/", "(^|/)[^/]+\\.(test|spec)\\.[A-Za-z]+$"
   ],
+  "test_name_paths": [
+    "(^|/)[A-Za-z0-9_]*Test\\.(kt|java)$", "(^|/)[^/]*Tests\\.[A-Za-z]+$", "(^|/)[^/]+_test\\.[A-Za-z]+$",
+    "(^|/)test_[^/]*\\.py$"
+  ],
+  "prod_source_paths": [
+    "(^|/)src/main/", "^app/", "^src/"
+  ],
+  "small_tested_green": false,
   "points": {
     "pinned": 100,
-    "sensitive": 60, "sensitive_modified": 10,
+    "sensitive": 60, "sensitive_modified": 5,
+    "agent_rules": 70,
     "config": 45,
     "code": 25, "code_modified": 5,
     "docs": 5,
     "big_lines": 10, "big_lines_over": 300,
     "many_files": 10, "many_files_over": 15,
-    "test_deleted": 15, "test_deleted_over": 10
+    "test_deleted": 15, "test_deleted_over": 10,
+    "test_net_deleted": 0, "test_net_deleted_over": 50
   },
   "grades": {"red": 70, "orange": 25},
   "alternative": {"max_lines": 50},
   "repos": {
     "taeng-agent-manager": {
-      "sensitive_paths": ["^am/state\\.py$", "^am/cli\\.py$", "^config/"]
+      "sensitive_paths": ["^am/state\\.py$", "^am/cli\\.py$", "^am/[^/]*\\.py$", "^config/"],
+      "sensitive_docs": ["^docs/tool-security-review\\.md$", "^docs/design-guide\\.md$", "^docs/marketing-guide\\.md$",
+                         "^docs/architecture\\.md$"],
+      "points": {"test_net_deleted": 20}
     }
   }
 }
