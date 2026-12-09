@@ -252,10 +252,12 @@ def cmd_restore(a):
 
 def cmd_task_verify(a):
     p = _p(a)
-    S.verify_task(p, a.id, a.by, a.tests, a.review, a.security, a.summary, a.files, a.root)
+    S.verify_task(p, a.id, a.by, a.tests, a.review, a.security, a.summary, a.files, a.root, head=a.head)
     S.save(p, a.root)
     t = next(t for t in p["tasks"] if t["id"] == a.id)
     print(f"검증 기록 {a.id}: " + ("통과 — review로 넘길 수 있음" if S.verified(t) else "미통과 — 같은 워커에 수정 요청"))
+    if S.verified(t) and not t["verification"].get("head_sha"):
+        print("  검증한 커밋(--head)이 없어 자동 병합에는 쓰지 못합니다 — 병합은 사람이 확인합니다")
 
 
 def cmd_request(a):
@@ -418,6 +420,7 @@ def build_parser():
     for k in S.VERIFY_KEYS:
         s.add_argument(f"--{k}", required=True, choices=["pass", "fail", "skip"])
     s.add_argument("--summary", default=""); s.add_argument("--files", nargs="*")
+    s.add_argument("--head", help="검증자가 실제로 본 커밋(40자리) — 지금 GitHub 작업 브랜치 head와 같아야 기록. 없으면 자동 병합에 못 씀")
     s.set_defaults(fn=cmd_task_verify)
 
     r = sub.add_parser("review", help="리뷰 위험 판정").add_subparsers(dest="rcmd", required=True)

@@ -1,13 +1,16 @@
-REVIEW_VERSION = "3"  # 서비스 레포 복사본과 맞추는 기준 — 점수 규칙을 바꾸면 올린다
+REVIEW_VERSION = "4"  # 서비스 레포 복사본과 맞추는 기준 — 점수 규칙을 바꾸면 올린다
 """리뷰 위험 점수(T19 1단계). 점수는 이 모듈의 score()만 계산한다 — 바깥에서 점수를 넣는 길은 없다.
 
 - 비교 기준은 최신 origin/main과 GitHub에 올라간 작업 브랜치: score()는 먼저 `git fetch origin main <브랜치>`를 부른 뒤
   origin/main...origin/<브랜치>(merge-base 기준)를 읽는다. PR 번호가 있으면 그 PR의 head 브랜치·head 커밋·base(main)가
   계산한 것과 같은지 gh로 확인하고, 다르면 판정을 남기지 않는다(--pr 오타, 아직 올리지 않은 커밋).
 - 판정 순서: 고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 문서는 실행되지 않는 확장자만.
+- (T20) 실행되지 않는 문서는 민감 단어가 있어도 민감이 아니다(sensitive_docs만 민감). AGENTS.md·CLAUDE.md를 바꾼 PR은 🔴 기준 이상.
+  파일 이름 형태의 테스트(*Test.java, test_*.py …)는 운영 소스 루트에서는 코드. 대안 기준은 small_tested_green으로 켠다.
 - 공통 기본값(config/review.json)은 작업 트리가 아니라 가드 위치 레포의 origin/main(없으면 HEAD)에서 읽는다.
 - 레포별 설정(.github/review-risk.json)은 작업 브랜치가 아니라 origin/main에서 읽는다 — 작업자가 자기 PR에서 약하게 고쳐도 효과가 없다.
-  레포 설정은 고정 🔴·민감·설정 경로를 더할 수만 있고(내리는 길 없음), 배점은 공통 기본값만 쓴다.
+  레포 설정은 고정 🔴·민감·설정 경로·민감 문서를 더할 수만 있고(내리는 길 없음), 배점은 공통 기본값(과 그 안의 repos.<이름>.points)만 쓴다.
+- 서비스 레포에 둘 점수 코드 복사본의 이름은 review_risk.py(위치는 4단계에서 .github/review/) — 어디에 있든 고정 🔴.
 """
 import json
 import re
@@ -20,7 +23,7 @@ REPO_SETTINGS = ".github/review-risk.json"
 GRADES = ("green", "orange", "red")
 MARK = {"green": "🟢", "orange": "🟠", "red": "🔴"}
 KINDS = ("pinned", "sensitive", "config", "code", "code-small-tested", "docs")
-EXTRA_KEYS = ("pinned_paths", "sensitive_paths", "config_paths")  # 레포 설정이 더할 수 있는 것 (더하기만)
+EXTRA_KEYS = ("pinned_paths", "sensitive_paths", "config_paths", "sensitive_docs")  # 레포 설정이 더할 수 있는 것 (더하기만)
 HOME_POINTER = Path.home() / ".config" / "agent-manager" / "home"  # 가드 위치 기록(읽기만). 테스트는 이 값을 바꾼다
 CONFIG_REL = "config/review.json"
 BRANCH_RE = re.compile(r"[A-Za-z0-9._/-]+")
@@ -162,6 +165,11 @@ def _merge_extra(*extras):
     return out
 
 
+def points_for(cfg, extra=None):
+    """배점: 공통 기본값 + 공통 파일의 repos.<이름>.points(레포별 배점 — 대상 레포 설정에서는 오지 않는다)."""
+    return {**cfg["points"], **((extra or {}).get("points") or {})}
+
+
 def _match(path, patterns, lower=True):
     norm = path.replace("\\", "/")
     norm = norm.lower() if lower else norm
@@ -169,8 +177,12 @@ def _match(path, patterns, lower=True):
 
 
 def is_test(path, cfg):
-    """테스트 경로 — 대소문자를 그대로 본다(LatestTest.kt는 테스트, Latest.kt·Contest.java는 아님)."""
-    return _match(path, cfg["test_paths"], lower=False)
+    """테스트 경로 — 대소문자를 그대로 본다(LatestTest.kt는 테스트, Latest.kt·Contest.java는 아님).
+    테스트 소스 루트(src/test/ 등)·*.test.*·*.spec.*는 어디서나 테스트. 파일 이름 형태(*Test.java, test_*.py …)는
+    운영 소스 루트(src/main/, app/, src/ 아래 테스트 루트가 아닌 곳)에서는 코드다(src/main/…/ABTest.java, app/test_mode.py)."""
+    if _match(path, cfg["test_paths"], lower=False):
+        return True
+    return _match(path, cfg.get("test_name_paths", []), lower=False) and not _match(path, cfg.get("prod_source_paths", []))
 
 
 def is_docs(path, cfg):
@@ -178,12 +190,21 @@ def is_docs(path, cfg):
     return _match(path, cfg["docs_paths"])
 
 
+def is_sensitive(path, cfg, extra=None):
+    """민감 경로. 실행되지 않는 문서(.md·.txt·이미지 등)는 경로에 민감 단어가 있어도 민감이 아니다 — 예외는
+    sensitive_docs(AGENTS.md·CLAUDE.md·.claude/·.codex/, 레포 설정이 명시적으로 나열한 문서)."""
+    extra = extra or {}
+    if is_docs(path, cfg):
+        return _match(path, cfg.get("sensitive_docs", []) + extra.get("sensitive_docs", []))
+    return _match(path, cfg["sensitive_paths"] + extra.get("sensitive_paths", []))
+
+
 def classify(path, cfg, extra=None):
     """고정 🔴 → 민감 → 설정 → 일반 코드 → 문서·테스트. 레포 설정(extra)은 각 단계에 더하기만 한다."""
     extra = extra or {}
     if _match(path, cfg["pinned_paths"] + extra.get("pinned_paths", [])):
         return "pinned"
-    if _match(path, cfg["sensitive_paths"] + extra.get("sensitive_paths", [])):
+    if is_sensitive(path, cfg, extra):
         return "sensitive"
     if _match(path, cfg["config_paths"] + extra.get("config_paths", [])):
         return "config"
@@ -199,7 +220,7 @@ def grade_of(score, cfg):
 
 def score_changes(files, cfg, extra=None):
     """순수 계산: 같은 입력 → 같은 결과. → {score, grade, alt_grade, reasons, pinned, kind, files, lines}"""
-    pts = cfg["points"]
+    pts = points_for(cfg, extra)
     cats = {}
     for f in files:
         cats.setdefault(classify(f["path"], cfg, extra), []).append(f)
@@ -215,8 +236,14 @@ def score_changes(files, cfg, extra=None):
         candidates = []
         if cats.get("sensitive"):
             modified = any(not f["new"] for f in cats["sensitive"])
-            candidates.append(("sensitive", pts["sensitive"] + (pts["sensitive_modified"] if modified else 0),
-                               "민감 경로" + (" (기존 파일 수정)" if modified else "") + ": " +
+            rules = [f["path"] for f in cats["sensitive"] if _match(f["path"], cfg.get("agent_rule_paths", []))]
+            # 기존 파일 수정 가산은 실행되는 파일(또는 에이전트 규칙 파일)을 고쳤을 때만 — 명시적 민감 문서만 고치면 60(🟠)
+            s_pts = pts["sensitive"] + (pts["sensitive_modified"] if any(
+                not f["new"] and (not is_docs(f["path"], cfg) or f["path"] in rules) for f in cats["sensitive"]) else 0)
+            if rules:  # AGENTS.md·CLAUDE.md를 바꾼 PR은 새 파일이어도 🔴 기준 이상
+                s_pts = max(s_pts, pts.get("agent_rules", 0))
+            candidates.append(("sensitive", s_pts,
+                               ("에이전트 규칙 파일" if rules else "민감 경로") + (" (기존 파일 수정)" if modified else "") + ": " +
                                ", ".join(sorted(f["path"] for f in cats["sensitive"]))))
         if cats.get("config"):
             candidates.append(("config", pts["config"], "설정 파일: " + ", ".join(sorted(f["path"] for f in cats["config"]))))
@@ -236,22 +263,37 @@ def score_changes(files, cfg, extra=None):
             score += pts["many_files"]
             reasons.append([pts["many_files"], f"파일 많음: {len(files)}개 > {pts['many_files_over']}개"])
         t_add, t_del = sum(f["added"] for f in tests), sum(f["deleted"] for f in tests)
-        if t_del > t_add and t_del > pts["test_deleted_over"]:
+        net = pts.get("test_net_deleted", 0)
+        if net and t_del - t_add > pts.get("test_net_deleted_over", 50):
+            # 레포별(매니저 레포): 지운 테스트 줄이 더한 줄보다 크게 많으면 +20, 최소 🟠 (+15 규칙 대신)
+            score = max(score + net, cfg["grades"]["orange"])
+            reasons.append([net, f"테스트 줄 크게 감소: -{t_del} +{t_add} (최소 🟠)"])
+        elif t_del > t_add and t_del > pts["test_deleted_over"]:
             score += pts["test_deleted"]
             reasons.append([pts["test_deleted"], f"테스트 줄 감소: -{t_del} +{t_add}"])
     grade = grade_of(score, cfg)
     alt_grade = grade
-    # 비교용 대안 기준: 민감·설정이 아니고, 변경이 작고, 테스트가 함께 바뀐 일반 코드는 🟢
-    if kind == "code" and tests and lines <= cfg["alternative"]["max_lines"]:
+    # 대안 기준: 민감·설정이 아니고, 변경이 작고, 테스트가 함께 바뀐 일반 코드는 🟢.
+    # 표에는 늘 함께 보이고, 판정에 쓰는 것은 config의 small_tested_green이 true일 때만
+    if kind == "code" and tests and lines <= cfg["alternative"]["max_lines"] and not any(
+            r[1].startswith("테스트 줄") for r in reasons):
         kind, alt_grade = "code-small-tested", "green"
+        if cfg.get("small_tested_green"):
+            grade = "green"
+            reasons.append([0, "대안 기준 적용(small_tested_green): 작은 일반 코드 + 테스트 → 🟢"])
+    rule_files = any(_match(f["path"], cfg.get("agent_rule_paths", [])) for f in files)
     return {"version": REVIEW_VERSION, "score": score, "grade": grade, "alt_grade": alt_grade,
-            "reasons": reasons, "pinned": kind == "pinned", "kind": kind, "files": len(files), "lines": lines}
+            "reasons": reasons, "pinned": kind == "pinned", "kind": kind, "files": len(files), "lines": lines,
+            "agent_rules": rule_files}
 
 
 def extra_for(cfg, repo_name=None, repo_cfg=None, settings=None):
     """공통 기본값의 레포 이름별 추가(매니저 레포 자신) + 대상 레포 origin/main의 설정 + 보정용 인수."""
     named = cfg.get("repos", {}).get((repo_name or "").split("/")[-1].lower(), {})
-    return _merge_extra(named, repo_cfg, settings)
+    out = _merge_extra(named, repo_cfg, settings)
+    if isinstance(named.get("points"), dict):  # 레포별 배점은 공통 파일(가드 위치 origin/main)에서만
+        out["points"] = dict(named["points"])
+    return out
 
 
 def check_pr(repo, repo_name, pr, branch, head):
@@ -331,7 +373,7 @@ def orange_type(res, files, near_dirs):
     if res["kind"] == "config":
         return "설정"
     if res["kind"] == "sensitive":
-        return "민감 경로(새 파일)"
+        return "민감 경로(기존 파일 수정)" if "(기존 파일 수정)" in res["reasons"][0][1] else "민감 경로(새 파일·문서)"
     if res["kind"] == "docs":
         return "큰 변경 가산(문서·테스트)"
     if any(str(Path(f["path"]).parent) in near_dirs for f in files):
@@ -341,11 +383,12 @@ def orange_type(res, files, near_dirs):
     return "일반 코드"
 
 
-def calibrate(repo, last=40, root=None, repo_name=None, settings=None):
-    """→ {name, ref, rows:[{sha, subject, result, orange_type}]}"""
+def calibrate(repo, last=40, root=None, repo_name=None, settings=None, cfg=None):
+    """→ {name, ref, rows:[{sha, subject, result, orange_type}]}
+    cfg: 보정 표만을 위한 기본값(병합 전 작업 폴더의 config/review.json을 미리 보는 테스트용). 판정(score)에는 이 길이 없다."""
     if not repo or not Path(repo).is_dir():
         raise ReviewError(f"로컬 레포가 없습니다: {repo}")
-    cfg = load_config()
+    cfg = cfg or load_config()
     ref = _main_ref(repo)
     extra = extra_for(cfg, repo_name, repo_settings(repo, ref), settings)
     near = _sensitive_dirs(repo, ref, cfg, extra)
@@ -355,7 +398,8 @@ def calibrate(repo, last=40, root=None, repo_name=None, settings=None):
         res = score_changes(files, cfg, extra)
         rows.append({"sha": sha, "subject": subject, "result": res,
                      "orange_type": orange_type(res, files, near) if res["grade"] == "orange" else None})
-    return {"name": repo_name or Path(repo).name, "ref": ref, "rows": rows}
+    return {"name": repo_name or Path(repo).name, "ref": ref, "rows": rows,
+            "small_tested_green": bool(cfg.get("small_tested_green"))}
 
 
 def summary(cal):
@@ -364,8 +408,12 @@ def summary(cal):
     pinned = sum(r["result"]["pinned"] for r in rows)
     red_np = sum(r["result"]["grade"] == "red" and not r["result"]["pinned"] for r in rows)
     base_n = len(rows) - pinned
+    # AGENTS.md·CLAUDE.md를 바꿔 🔴인 것(정책상 늘 🔴)까지 뺀 비율 — 배점으로 조정할 수 있는 부분만 보려고
+    rules = sum(r["result"]["grade"] == "red" and not r["result"]["pinned"] and r["result"].get("agent_rules") for r in rows)
+    rule_n = base_n - rules
     return {"n": len(rows), "green": count("grade", "green"), "orange": count("grade", "orange"), "red": count("grade", "red"),
-            "pinned": pinned, "red_ratio": (red_np / base_n) if base_n else 0.0,
+            "pinned": pinned, "red_ratio": (red_np / base_n) if base_n else 0.0, "rule_red": rules,
+            "red_ratio_no_rules": ((red_np - rules) / rule_n) if rule_n else 0.0,
             "alt_green": count("alt_grade", "green"), "alt_orange": count("alt_grade", "orange"), "alt_red": count("alt_grade", "red"),
             "orange_types": _tally(r["orange_type"] for r in rows if r["orange_type"])}
 
@@ -381,11 +429,15 @@ def calibrate_tables(cal):
     s = summary(cal)
     pct = f"{s['red_ratio'] * 100:.0f}%"
     L = [f"### {cal['name']} — 최근 병합 {s['n']}건 ({cal['ref']})", "",
-         "표 1 — 지금 기준", "| 레포 | 표본 | 🟢 | 🟠 | 🔴 | 🔴 비율(고정 🔴 제외) | 고정 🔴 |", "|---|---|---|---|---|---|---|",
-         f"| {cal['name']} | {s['n']} | {s['green']} | {s['orange']} | {s['red']} | {pct} | {s['pinned']} |", "",
+         "표 1 — 지금 기준", "| 레포 | 표본 | 🟢 | 🟠 | 🔴 | 🔴 비율(고정 🔴 제외) | 고정 🔴 | AGENTS.md·CLAUDE.md 🔴 | 🔴 비율(둘 다 제외) |",
+         "|---|---|---|---|---|---|---|---|---|",
+         f"| {cal['name']} | {s['n']} | {s['green']} | {s['orange']} | {s['red']} | {pct} | {s['pinned']} | {s['rule_red']} | "
+         f"{s['red_ratio_no_rules'] * 100:.0f}% |", "",
          "표 2 — 🟠 종류별", "| 종류 | 건수 |", "|---|---|"]
     L += [f"| {k} | {v} |" for k, v in s["orange_types"].items()] or ["| (🟠 없음) | 0 |"]
-    L += ["", "표 3 — 대안 기준(민감·설정 아님, 50줄 이하, 테스트 함께 → 🟢)", "| 기준 | 🟢 | 🟠 | 🔴 |", "|---|---|---|---|",
+    on = "켜짐 — 판정에 씀" if cal.get("small_tested_green") else "꺼짐 — 비교만"
+    L += ["", f"표 3 — 대안 기준(민감·설정 아님, 50줄 이하, 테스트 함께 → 🟢; small_tested_green {on})",
+          "| 기준 | 🟢 | 🟠 | 🔴 |", "|---|---|---|---|",
           f"| 지금 | {s['green']} | {s['orange']} | {s['red']} |", f"| 대안 | {s['alt_green']} | {s['alt_orange']} | {s['alt_red']} |", "",
           "| 병합 | 제목 | 신호 | 점수 | 종류 | 대안 |", "|---|---|---|---|---|---|"]
     for r in cal["rows"]:

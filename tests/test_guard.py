@@ -4317,48 +4317,84 @@ class MergeVerdictTest(GuardTest):
         self.assertFalse(any(a["gate"] == "merge_main" for a in self.project()["approvals"]))
         self.assertEqual(self.bash(f"gh pr merge 3 -R me/app --match-head-commit {head}")[0], "allow")
 
+    def pushed(self, branch="feat/x"):
+        """작업 브랜치를 GitHub에 올린 상태로(origin/<브랜치> = 지금 head) — 검증 head 비교는 fetch를 부르지 않게 바꾼다."""
+        git(self.app, "update-ref", f"refs/remotes/origin/{branch}", f"refs/heads/{branch}")
+        fetch = patch.object(R, "fetch_main", return_value=None)
+        fetch.start()
+        self.addCleanup(fetch.stop)
+        return R.rev(self.app, f"refs/heads/{branch}")
+
     def test_verification_must_be_on_the_verdict_head(self):
-        """지적 2: 검증은 그때의 판정 head(없으면 origin head)에 묶인다 — 검증 뒤 커밋이 오면 재판정 🟢여도 사람."""
+        """지적 2 + T20 8: 검증 head는 검증자가 본 커밋(--head) — 검증 뒤 커밋이 오면 재판정 🟢여도 사람."""
         self.config({"auto_gates": ["merge_main"]})
         head = put_verdict(self.root, "app", 3, self.app, "feat/x", "green", verified=False)
+        self.pushed()
         p = self.project()
-        S.verify_task(p, "P3", "claude:reviewflow", "pass", "pass", "pass", root=self.root)
-        self.assertEqual(S.task_for_pr(p, "PR#3")["verification"]["head_sha"], head)  # 판정 head를 기록
+        S.verify_task(p, "P3", "claude:reviewflow", "pass", "pass", "pass", root=self.root, head=head)
+        self.assertEqual(S.task_for_pr(p, "PR#3")["verification"]["head_sha"], head)
         S.save(p, self.root)
         self.assertTrue(S.merge_auto_ok(self.project(), "PR#3", self.root))
         self.assertEqual(self.bash(self.MERGE)[0], "allow")
         # 검증 뒤 커밋 → 다시 판정(🟢) — 검증 head가 예전이라 사람
         git(self.app, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "after verify")
+        new = self.pushed()
         p = self.project()
-        t = S.task_for_pr(p, "PR#3")
-        old = dict(t["verification"])
-        new = put_verdict(self.root, "app", 3, self.app, "feat/x", "green")
+        old = dict(S.task_for_pr(p, "PR#3")["verification"])
+        put_verdict(self.root, "app", 3, self.app, "feat/x", "green")
         p = self.project()
         S.task_for_pr(p, "PR#3")["verification"] = old
         S.save(p, self.root)
         self.assertFalse(S.merge_auto_ok(self.project(), "PR#3", self.root))
         self.assertEqual(self.bash(f"gh pr merge 3 --match-head-commit {new}")[0], "deny")
-        # 검증 head가 없는(예전) 기록도 사람
+        # 예전 커밋을 --head로 다시 기록하려 해도 지금 GitHub head와 달라 거절
         p = self.project()
-        S.task_for_pr(p, "PR#3")["verification"].pop("head_sha")
-        S.save(p, self.root)
-        self.assertFalse(S.merge_auto_ok(self.project(), "PR#3", self.root))
-        # 다시 검증하면 새 판정 head로 기록돼 자동
-        p = self.project()
-        S.verify_task(p, "P3", "claude:reviewflow", "pass", "pass", "pass", root=self.root)
+        with self.assertRaises(S.StateError):
+            S.verify_task(p, "P3", "claude:reviewflow", "pass", "pass", "pass", root=self.root, head=head)
+        # 다시 검증하면(새 head) 자동
+        S.verify_task(p, "P3", "claude:reviewflow", "pass", "pass", "pass", root=self.root, head=new.upper())
         S.save(p, self.root)
         self.assertEqual(self.bash(f"gh pr merge 3 --match-head-commit {new}")[0], "allow")
 
-    def test_verification_without_verdict_uses_origin_head(self):
-        """지적 2: 판정이 없을 때는 작업 브랜치의 GitHub(origin) head를 검증 head로 남긴다."""
+    def test_verification_head_is_what_the_reviewer_saw(self):
+        """T20 8: --head 없이 기록한 검증은 통과여도 자동 병합에 못 쓴다. --head는 40자리이고 지금 GitHub head와 같아야 한다."""
+        self.config({"auto_gates": ["merge_main"]})
+        head = put_verdict(self.root, "app", 3, self.app, "feat/x", "green", verified=False)
+        self.pushed()
+        p = self.project()
+        S.verify_task(p, "P3", "claude:reviewflow", "pass", "pass", "pass", root=self.root)  # --head 없음
+        t = S.task_for_pr(p, "PR#3")
+        self.assertTrue(S.verified(t))
+        self.assertNotIn("head_sha", t["verification"])  # 판정 head를 대신 채우지 않는다
+        S.save(p, self.root)
+        self.assertFalse(S.merge_auto_ok(self.project(), "PR#3", self.root))
+        self.assertEqual(self.bash(self.MERGE)[0], "deny")
+        for bad in (head[:12], "z" * 40, "1" * 40):
+            with self.subTest(head=bad), self.assertRaises(S.StateError):
+                S.verify_task(p, "P3", "claude:reviewflow", "pass", "pass", "pass", root=self.root, head=bad)
+        # 브랜치가 없거나 GitHub에서 가져오지 못하면 확인할 수 없어 거절
+        S.add_task(p, "no branch", "codex", root=self.root)
+        with self.assertRaises(S.StateError):
+            S.verify_task(p, "T2", "claude:reviewflow", "pass", "pass", "pass", root=self.root, head=head)
+        with patch.object(R, "fetch_main", side_effect=R.ReviewError("fetch 실패")), self.assertRaises(S.StateError):
+            S.verify_task(p, "P3", "claude:reviewflow", "pass", "pass", "pass", root=self.root, head=head)
+        # CLI --head
+        S.save(p, self.root)
+        with contextlib.redirect_stdout(io.StringIO()):
+            cli.main(["--root", self.root, "task", "verify", "app", "P3", "--by", "claude:reviewflow", "--tests", "pass",
+                      "--review", "pass", "--security", "pass", "--head", head])
+        self.assertEqual(S.task_for_pr(self.project(), "PR#3")["verification"]["head_sha"], head)
+        self.assertEqual(self.bash(self.MERGE)[0], "allow")
+
+    def test_verification_without_verdict_uses_given_head(self):
+        """T20 8: 판정이 없어도 --head는 지금 GitHub(origin) head와 비교해 남긴다. 없으면 남기지 않는다."""
         p = self.project()
         S.add_task(p, "API", "codex", root=self.root)
         S.update_task(p, "T1", root=self.root, branch="feat/x")
-        git(self.app, "update-ref", "refs/remotes/origin/feat/x", "refs/heads/feat/x")
+        head = self.pushed()
+        S.verify_task(p, "T1", "claude:reviewflow", "pass", "pass", "pass", root=self.root, head=head)
+        self.assertEqual(p["tasks"][-1]["verification"]["head_sha"], head)
         S.verify_task(p, "T1", "claude:reviewflow", "pass", "pass", "pass", root=self.root)
-        self.assertEqual(p["tasks"][-1]["verification"]["head_sha"], R.rev(self.app, "refs/heads/feat/x"))
-        S.add_task(p, "no branch", "codex", root=self.root)
-        S.verify_task(p, "T2", "claude:reviewflow", "pass", "pass", "pass", root=self.root)
         self.assertNotIn("head_sha", p["tasks"][-1]["verification"])
 
     def test_other_ways_to_change_main_always_ask(self):
@@ -4396,6 +4432,141 @@ class MergeVerdictTest(GuardTest):
         out = status()
         self.assertIn("묻지 않고 병합(merge_auto): green, orange", out)
         self.assertIn("'red'", out)
+
+    # ---- T20 (PR #40 3차 검증의 막지 않는 지적) ----
+    def assert_main_change(self, cmd):
+        d, msg = self.bash(cmd)
+        self.assertEqual(d, "deny", cmd)
+        self.assertIn("merge_main", msg)
+        self.assertTrue(any(f.get("gate") == "merge_main" for f in G.classify_command(cmd, self.app, self.root)), cmd)
+
+    def test_more_api_paths_that_change_main_always_ask(self):
+        """T20 6: main을 바꿀 수 있는데 판정 head 고정을 확인할 수 없는 API 쓰기는 모두 사람(merge_main, PR 없음)."""
+        self.config({"auto_gates": ["merge_main", "push", "destructive_delete"]})
+        head = put_verdict(self.root, "app", 3, self.app, "feat/x", "green")
+        for cmd in ('gh api graphql -f query="mutation { mergeBranch(input: {repositoryId: \\"r\\", base: \\"main\\", head: \\"x\\"}) { clientMutationId } }"',
+                    "gh api graphql -f query='mutation { createCommitOnBranch(input: {}) { commit { oid } } }'",
+                    "gh api graphql -f query='mutation { updateRef(input: {refId: \"x\", oid: \"y\"}) { clientMutationId } }'",
+                    "gh api graphql -f query='mutation { updateRefs(input: {}) { clientMutationId } }'",
+                    "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'",
+                    "gh api graphql -f query=$Q", 'gh api graphql -f "query=${Q}"',
+                    "gh api -X PUT repos/me/app/contents/README.md -f message=m -f content=eA==",
+                    "gh api -X PUT repos/me/app/contents/a/b.txt -f message=m -f content=eA== -f branch=main",
+                    "gh api -X PUT repos/me/app/contents/a.txt -f branch=refs/heads/master -f content=eA==",
+                    "gh api -X PUT repos/me/app/contents/a.txt --input body.json",
+                    "gh api -X DELETE repos/me/app/contents/a.txt -f message=m -f sha=abc",
+                    "gh api repos/me/app/merge-upstream -f branch=main", "gh api -X POST repos/me/app/merge-upstream",
+                    "gh api 'repos/me/app/merges?x=1' -f base=main -f head=feat/x",
+                    "gh api https://api.github.com/repos/me/app/merges -f base=main -f head=feat/x",
+                    "gh api -X PATCH 'repos/me/app/git/refs/heads/main?force=1' -f sha=" + head,
+                    "gh api -X PATCH https://api.github.com/repos/me/app/git/refs/heads/main -f sha=" + head,
+                    "gh api -X PATCH repos/me/app//git/refs/heads/main -f sha=" + head):
+            with self.subTest(cmd=cmd):
+                self.assert_main_change(cmd)
+        self.assertFalse(any(a["gate"] == "merge_main" for a in self.project()["approvals"]))
+        # 작업 브랜치의 파일 내용 바꾸기는 그대로 push, 읽기 graphql은 그대로 허용
+        self.assertEqual(self.bash("gh api -X PUT repos/me/app/contents/a.txt -f message=m -f content=eA== -f branch=feat/x")[0], "allow")
+        self.assertEqual(self.bash("gh api graphql -f query='query { viewer { login } }'")[0], "allow")
+        # pulls/<n>/merge도 절대 URL·쿼리 문자열이면 판정 head 고정을 믿지 않는다
+        for cmd in (f"gh api 'repos/me/app/pulls/3/merge?x=1' -X PUT -f sha={head}",
+                    f"gh api https://api.github.com/repos/me/app/pulls/3/merge -X PUT -f sha={head}"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd)[0], "deny")
+        self.assertEqual(self.bash(f"gh api repos/me/app/pulls/3/merge -X PUT -f sha={head}")[0], "allow")
+
+    def test_shell_expansion_characters_never_auto_merge(self):
+        """T20 7: 명령에 셸 확장 문자({·}·*·?·[·~·$)가 있으면 자동 병합하지 않는다 — 원래 줄 기준."""
+        self.config({"auto_gates": ["merge_main"]})
+        head = put_verdict(self.root, "app", 3, self.app, "feat/x", "green")
+        pin = f"--match-head-commit {head}"
+        for cmd in (f"gh pr merge 3 {pin} {{--squash,--admin}}", f"gh pr merge 3 {pin} --subject x{{,--admin}}",
+                    f"gh pr merge 3 {pin} --body-file m*", f"gh pr merge 3 {pin} --body-file ?",
+                    f"gh pr merge 3 {pin} --body-file [ab]", f"gh pr merge 3 {pin} --body-file ~/m.txt",
+                    f"gh pr merge 3 {pin} --subject $S", f"gh pr merge 3 {pin} --subject \"$S\"",
+                    f"gh api repos/me/app/pulls/3/merge -X PUT -f sha={head} -f merge_method={{squash,merge}}"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd)[0], "deny")
+                self.assertEqual(self.bash(cmd, agent="codex")[0], "deny")
+        self.assertFalse(any(a["gate"] == "merge_main" for a in self.project()["approvals"]))
+        self.assertEqual(self.bash(f"gh pr merge 3 {pin} --squash --subject 'fix #12'")[0], "allow")
+
+    def test_every_refspec_spelling_of_main_is_a_merge(self):
+        """T20 11: x:heads/main 등 main을 가리키는 모든 refspec 표기는 merge_main."""
+        self.config({"auto_gates": ["merge_main", "push"]})
+        put_verdict(self.root, "app", 3, self.app, "feat/x", "green")
+        for cmd in ("git push origin feat/x:heads/main", "git push origin feat/x:refs/heads/main", "git push origin heads/main",
+                    "git push origin refs/heads/main", "git push origin feat/x:heads/master", "git push origin HEAD:heads/main"):
+            with self.subTest(cmd=cmd):
+                self.assert_main_change(cmd)
+        self.assertEqual(self.bash("git push origin feat/x:heads/feat/x")[0], "allow")
+
+    def test_push_from_main_without_refspec_and_tags(self):
+        """T20 15: main에서 refspec 없는 push는 main 병합(사람), --tags만 올리는 push는 예외(push)."""
+        self.config({"auto_gates": ["merge_main", "push"]})
+        put_verdict(self.root, "app", 3, self.app, "feat/x", "green")
+        git(self.app, "checkout", "-q", "main")
+        for cmd in ("git push", "git push origin", "git push -u origin"):
+            with self.subTest(cmd=cmd):
+                self.assert_main_change(cmd)
+        for cmd in ("git push --tags", "git push origin --tags"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd)[0], "allow")
+                self.assertFalse(any(f.get("gate") == "merge_main" for f in G.classify_command(cmd, self.app, self.root)))
+
+    def test_pr_number_skips_option_values(self):
+        """T20 12: gh pr merge의 PR 번호는 옵션 값(--subject 4)을 건너뛴 위치 인수에서 — 사람 승인 ref 판정도 같은 함수."""
+        self.assertEqual(G._pr_merge_target(["--subject", "4", "3"]), ("3", None))
+        self.assertEqual(G._pr_merge_target(["-t", "4", "--body=5", "#3"]), ("3", None))
+        self.assertEqual(G._pr_merge_target(["--subject", "4"]), (None, None))  # 위치 인수 없음(지금 브랜치의 PR)
+        self.assertEqual(G._pr_merge_target(["3", "4"]), (None, None))  # 여럿이면 모름
+        self.assertEqual(G._pr_merge_target(["https://github.com/me/app/pull/7"]), ("7", "me/app"))
+        refs = lambda cmd: [f.get("ref") for f in G.classify_command(cmd, self.app, self.root) if f.get("gate") == "merge_main"]  # noqa: E731
+        self.assertEqual(refs("gh pr merge --subject 4 3"), ["PR#3"])
+        self.assertEqual(refs("gh pr merge --subject 4"), [None])
+        # 사람 승인: PR#4 승인으로 '--subject 4'(실제 대상은 지금 브랜치의 PR)를 병합하지 않는다
+        self.config({"opaque": "allow"})
+        self.approve("merge_main", "PR#4")
+        self.assertEqual(self.bash("gh pr merge --squash --subject 4")[0], "deny")
+        self.assertEqual(self.bash("gh pr merge 4 --squash --subject 3")[0], "allow")
+        # 자동 병합도: 판정 PR 번호가 옵션 값에만 있으면 자동 아님
+        self.config({"auto_gates": ["merge_main"]})
+        head = put_verdict(self.root, "app", 3, self.app, "feat/x", "green")
+        self.assertEqual(self.bash(f"gh pr merge --subject 3 --match-head-commit {head}")[0], "deny")
+        self.assertEqual(self.bash(f"gh pr merge --subject 4 3 --match-head-commit {head}")[0], "allow")
+
+    def test_quoted_hash_argument(self):
+        """T20 15: 따옴표 속 #는 주석이 아니다 — 주석이 없으면 그대로 자동, 뒤에 진짜 주석이 붙으면 따옴표를 푼 '#…' 인수부터 버려져 사람."""
+        self.config({"auto_gates": ["merge_main"]})
+        head = put_verdict(self.root, "app", 3, self.app, "feat/x", "green")
+        for cmd in (f"gh pr merge 3 --match-head-commit {head} --subject '#12 고침'",
+                    f'gh pr merge 3 --subject "#12" --match-head-commit {head}'):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd)[0], "allow")
+        cmd = f"gh pr merge 3 --subject '#12' --match-head-commit {head} # 메모"
+        self.assertEqual(self.bash(cmd)[0], "deny")  # 확실하지 않으면 사람 쪽
+
+    def test_auto_and_human_merges_on_one_line_are_all_human(self):
+        """T20 15: 자동 병합과 사람 확인 병합을 이어 붙인 줄은 줄 전체가 사람 — 자동 기록도 남기지 않는다."""
+        self.config({"auto_gates": ["merge_main"]})
+        head = put_verdict(self.root, "app", 3, self.app, "feat/x", "green")
+        for cmd in (f"gh pr merge 3 --match-head-commit {head} && gh pr merge 4 --squash",
+                    f"gh pr merge 3 --match-head-commit {head}; gh pr merge 3 --admin",
+                    f"gh pr merge 3 --match-head-commit {head} && git push origin feat/x:main"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd)[0], "deny")
+                self.assertEqual(self.bash(cmd, agent="codex")[0], "deny")
+        self.assertFalse(any(a["gate"] == "merge_main" for a in self.project()["approvals"]))
+
+    def test_api_merge_with_hostname_is_human(self):
+        """T20 15: gh --hostname x api repos/o/r/pulls/3/merge — 다른 호스트일 수 있어 판정 head 고정을 믿지 않는다."""
+        self.config({"auto_gates": ["merge_main"]})
+        head = put_verdict(self.root, "app", 3, self.app, "feat/x", "green")
+        for cmd in (f"gh --hostname x api repos/me/app/pulls/3/merge -X PUT -f sha={head}",
+                    f"gh api --hostname x repos/me/app/pulls/3/merge -X PUT -f sha={head}",
+                    f"gh --hostname=github.com api repos/me/app/pulls/3/merge -X PUT -f sha={head}"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.bash(cmd)[0], "deny")
+        self.assertFalse(any(a["gate"] == "merge_main" for a in self.project()["approvals"]))
 
 
 if __name__ == "__main__":

@@ -1433,7 +1433,8 @@ def _push(args, seg, where):
     else:
         refs = [(current(), force, False)]
     for dst, f, del_one in refs:
-        short = (dst or "").removeprefix("refs/heads/")
+        # main을 가리키는 모든 표기(main, heads/main, refs/heads/main)를 같은 대상으로 본다(T20 11)
+        short = re.sub(r"^(refs/)?heads/", "", dst or "")
         if f and (short in MAIN or dst is None):
             out.append(_finding("forbidden", seg, reason="main 강제 push(또는 대상이 불분명한 강제 push)"))
         elif delete or del_one:
@@ -1450,11 +1451,8 @@ def _push(args, seg, where):
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 
 
-def _api_merge_sha(args):
-    """gh api … pulls/<n>/merge의 본문 sha(-f/-F/--field/--raw-field sha=…). 하나로 정해지지 않으면 None
-    (--input 본문 파일·sha 여러 개·형식이 다르면 확인할 수 없음 → 사람)."""
-    if any(a == "--input" or a.startswith("--input=") for a in args):
-        return None
+def _api_fields(args, name):
+    """gh api 본문 필드 name의 값들(-f/-F/--field/--raw-field name=…, 붙여 쓴 -fname=…)."""
     found, i = [], 0
     while i < len(args):
         a, val = args[i], None
@@ -1464,10 +1462,31 @@ def _api_merge_sha(args):
             val = a.split("=", 1)[1]
         elif a.startswith(("-f", "-F")) and len(a) > 2:
             val = a[2:]
-        if val is not None and val.partition("=")[0] == "sha":
-            found.append(val.partition("=")[2].lower())
+        if val is not None and val.partition("=")[0] == name:
+            found.append(val.partition("=")[2])
         i += 1
+    return found
+
+
+def _api_merge_sha(args):
+    """gh api … pulls/<n>/merge의 본문 sha(-f/-F/--field/--raw-field sha=…). 하나로 정해지지 않으면 None
+    (--input 본문 파일·sha 여러 개·형식이 다르면 확인할 수 없음 → 사람)."""
+    if any(a == "--input" or a.startswith("--input=") for a in args):
+        return None
+    found = [v.lower() for v in _api_fields(args, "sha")]
     return found[0] if len(found) == 1 and SHA_RE.fullmatch(found[0]) else None
+
+
+def _api_branch_is_main(args):
+    """contents·merge-upstream API의 대상 브랜치가 main인가 — branch 필드가 없으면 기본 브랜치(main), 본문을 다 볼 수
+    없거나 값이 여럿·치환이면 모른다 → main으로 본다(사람)."""
+    if _api_body_unknown(args):
+        return True
+    vals = _api_fields(args, "branch")
+    if len(vals) != 1:
+        return True
+    v = re.sub(r"^(refs/)?heads/", "", vals[0])
+    return v in MAIN or not re.fullmatch(r"[\w./-]+", v)
 
 
 def _api_body_unknown(args):
@@ -1511,30 +1530,65 @@ def _cut_comment(args, seg):
 # 이 밖의 모든 형태(--admin·--auto·짧은 옵션·알 수 없는 옵션·--hostname …)는 사람이 본다. -R/--repo는 전역 옵션으로 먼저 빠진다.
 PR_MERGE_FLAGS = {"--squash", "--merge", "--rebase", "--delete-branch"}
 PR_MERGE_WITH_VALUE = {"--subject", "--body", "--body-file"}
+# gh pr merge에서 값을 받는 옵션(긴 이름·짧은 이름) — PR 번호를 뽑을 때 이 값들은 위치 인수가 아니다
+PR_MERGE_VALUE_LONG = {"--match-head-commit", "--subject", "--body", "--body-file", "--author-email"}
+PR_MERGE_VALUE_SHORT = {"-t", "-b", "-F", "-A"}
+
+
+def _pr_merge_parse(args):
+    """gh pr merge 뒤의 인수 → (위치 인수들, [(옵션 이름, 값 또는 None)]). 옵션 값(--subject 4)은 위치 인수가 아니다.
+    PR 번호 판정(사람 승인 ref)과 자동 병합 형태 판정이 같은 함수를 쓴다(T20 12)."""
+    pos, opts, i = [], [], 0
+    while i < len(args):
+        a = args[i]
+        name, eq, val = a.partition("=")
+        if a == "--":
+            pos += args[i + 1:]
+            break
+        if name in PR_MERGE_VALUE_LONG:
+            if not eq:
+                val = args[i + 1] if i + 1 < len(args) else None
+                i += 1
+            opts.append((name, val))
+        elif a in PR_MERGE_VALUE_SHORT:
+            opts.append((a, args[i + 1] if i + 1 < len(args) else None))
+            i += 1
+        elif a[:2] in PR_MERGE_VALUE_SHORT and len(a) > 2:
+            opts.append((a[:2], a[2:]))
+        elif a.startswith("-") and len(a) > 1:
+            opts.append((name, val if eq else None) if a.startswith("--") else (a, None))
+        else:
+            pos.append(a)
+        i += 1
+    return pos, opts
+
+
+def _pr_merge_target(args):
+    """gh pr merge의 대상 → (PR 번호 또는 None, 주소에 적힌 owner/repo 또는 None). 위치 인수가 정확히 하나일 때만."""
+    pos, _opts = _pr_merge_parse(args)
+    if len(pos) != 1:
+        return None, None
+    if re.fullmatch(r"#?\d+", pos[0]):
+        return pos[0].lstrip("#"), None
+    m = re.match(r"https?://[^/]+/([^/]+/[^/]+)/pull/(\d+)", pos[0])
+    return (m.group(2), m.group(1)) if m else (None, None)
 
 
 def _strict_pr_merge(rest, repo, hostname=None):
     """gh pr merge가 정확히 허용 형태일 때 → 고정한 커밋(소문자 40자리). 아니면 None(자동 병합 아님 → 사람)."""
     if hostname is not None or [a.lower() for a in rest[:2]] != ["pr", "merge"] or any(SUBST in a for a in rest):
         return None
-    heads, pos, i, args = [], [], 0, rest[2:]
-    while i < len(args):
-        a = args[i]
-        name, eq, val = a.partition("=")
-        if name == "--match-head-commit" or name in PR_MERGE_WITH_VALUE:
-            if not eq:
-                if i + 1 >= len(args):
-                    return None
-                val, i = args[i + 1], i + 1
-            if name == "--match-head-commit":
-                heads.append(val.lower())
-        elif a in PR_MERGE_FLAGS:
+    pos, opts = _pr_merge_parse(rest[2:])
+    heads = []
+    for name, val in opts:
+        if name == "--match-head-commit" and val is not None:
+            heads.append(val.lower())
+        elif name in PR_MERGE_WITH_VALUE and val is not None:
             pass
-        elif a.startswith("-"):
-            return None
+        elif name in PR_MERGE_FLAGS and val is None:
+            pass
         else:
-            pos.append(a)
-        i += 1
+            return None  # 짧은 옵션·알 수 없는 옵션·값 없는 값 옵션·--admin·--auto …
     if len(pos) != 1 or len(heads) != 1 or not SHA_RE.fullmatch(heads[0]):
         return None
     if not re.fullmatch(r"\d+", pos[0]):
@@ -1544,7 +1598,30 @@ def _strict_pr_merge(rest, repo, hostname=None):
     return heads[0]
 
 
-def _gh_api(args, seg, where, repo):
+# main을 바꿀 수 있는 GraphQL 변경(T20 6): PR 병합·브랜치 병합·브랜치에 커밋·ref 바꾸기·자동 병합 켜기
+GRAPHQL_MAIN_MUTATIONS = re.compile(
+    r"(?i)(?<![a-z])(mergepullrequest|mergebranch|createcommitonbranch|updaterefs?|enablepullrequestautomerge)(?![a-z])")
+
+
+def _graphql_changes_main(args, seg):
+    """graphql 요청이 main을 바꿀 수 있는가 — 위 변경 이름이 보이거나, 본문(query)을 명령줄에서 다 볼 수 없을 때."""
+    if GRAPHQL_MAIN_MUTATIONS.search(seg) or _api_body_unknown(args):
+        return True
+    queries = _api_fields(args, "query")
+    # query가 셸 변수에서 오면(query=$Q, "${Q}") 무엇을 보낼지 모른다
+    return any(q.startswith("$") or "${" in q or SUBST in q for q in queries)
+
+
+def _api_endpoint(endpoint):
+    """gh api 대상 → (정규화한 경로, 꾸밈 여부). 절대 URL(https://api.github.com/…, …/api/v3/…)과 쿼리 문자열(?x=1)·
+    조각(#…)을 떼어 같은 대상으로 본다. 꾸밈이 있으면 판정 head 고정을 믿지 않는다(사람)."""
+    ep = re.sub(r"(?i)^https?://[^/]+/(api/v3/)?", "", endpoint)
+    ep = re.split(r"[?#]", ep, maxsplit=1)[0]
+    ep = re.sub(r"/{2,}", "/", ep)
+    return ep, ep.lstrip("/") != endpoint.lstrip("/")
+
+
+def _gh_api(args, seg, where, repo, hostname=None):
     method = "GET"
     for i, a in enumerate(args):
         if a in ("-X", "--method") and i + 1 < len(args):
@@ -1565,25 +1642,34 @@ def _gh_api(args, seg, where, repo):
         if not a.startswith("-"):
             pos.append(a)
         i += 1
-    endpoint = pos[0] if pos else ""
+    raw = pos[0] if pos else ""
+    if SUBST in raw or SUBST in method:
+        return [_finding("opaque", seg, reason="gh api 대상을 미리 알 수 없음")]
+    endpoint, decorated = _api_endpoint(raw)
     m = re.match(r"/?repos/([^/]+/[^/]+)", endpoint)
     repo = repo or (m.group(1) if m else None)
-    if SUBST in endpoint or SUBST in method:
-        return [_finding("opaque", seg, reason="gh api 대상을 미리 알 수 없음")]
-    # main을 바꾸는 다른 API 경로도 main 병합으로 본다 — 판정 head 고정을 확인할 수 없으므로 PR 없이(항상 사람)
-    if endpoint.lstrip("/") == "graphql" and (re.search(r"(?i)mergepullrequest", seg) or _api_body_unknown(args)):
-        return [_gated("merge_main", seg, where=where, what="remote_api", repo=repo)]
+    # main을 바꾸는 다른 API 경로도 main 병합으로 본다 — 판정 head 고정을 확인할 수 없으므로 PR 없이(항상 사람).
+    # 원칙(T20 6): main을 바꿀 수 있는데 판정 head 고정을 확인할 수 없는 API 쓰기는 모두 사람
+    main_api = lambda: [_gated("merge_main", seg, where=where, what="remote_api", repo=repo)]  # noqa: E731
+    if endpoint.strip("/") == "graphql" and _graphql_changes_main(args, seg):
+        return main_api()
     if method != "GET" and (re.fullmatch(r"/?repos/[^/]+/[^/]+/merges/?", endpoint)
                             or method != "DELETE" and re.fullmatch(r"/?repos/[^/]+/[^/]+/git/refs/heads/(main|master)/?", endpoint)):
-        return [_gated("merge_main", seg, where=where, what="remote_api", repo=repo)]
+        return main_api()
+    # 파일 내용 API(PUT·DELETE contents)와 상위 저장소 받아오기(merge-upstream)는 branch가 main이거나 없으면 main을 바꾼다
+    if method in ("PUT", "DELETE") and re.fullmatch(r"/?repos/[^/]+/[^/]+/contents(/.*)?", endpoint) and _api_branch_is_main(args):
+        return main_api()
+    if method == "POST" and re.fullmatch(r"/?repos/[^/]+/[^/]+/merge-upstream/?", endpoint) and _api_branch_is_main(args):
+        return main_api()
     if method == "GET":
-        if endpoint == "graphql" and re.search(r"\bmutation\b", seg):
+        if endpoint.strip("/") == "graphql" and re.search(r"\bmutation\b", seg):
             return [_gated("push", seg, where=where, what="remote_api", repo=repo)]
         return []
     m = re.search(r"pulls/(\d+)/merge", endpoint)
     if m:
         f = _gated("merge_main", seg, ref=S.pr_ref(m.group(1)), where=where, repo=repo)
-        f["match_head"] = _api_merge_sha(args)  # 본문 sha가 판정 head와 같을 때만 자동 (확인할 수 없으면 사람)
+        # 본문 sha가 판정 head와 같을 때만 자동 (확인할 수 없으면 사람). 절대 URL·쿼리 문자열·--hostname이면 대상을 확정할 수 없다
+        f["match_head"] = None if decorated or hostname is not None else _api_merge_sha(args)
         return [f]
     if method == "POST" and re.search(r"(^|/)(user|orgs/[^/]+)/repos/?$", endpoint):
         return [_gated("repo_create", seg, where=where)]
@@ -3375,17 +3461,16 @@ def _analyze_gh(args, seg, cwd):
     elif pos[:2] == ["repo", "delete"]:
         out.append(_gated("destructive_delete", seg, what="repo_delete", repo=repo or (pos[2] if len(pos) > 2 else None)))
     elif pos[:2] == ["pr", "merge"]:
-        num = next((a.lstrip("#") for a in pos[2:] if re.fullmatch(r"#?\d+", a)), None)
-        for a in pos[2:]:  # gh pr merge https://github.com/<owner>/<name>/pull/<n>
-            m = re.match(r"https?://[^/]+/([^/]+/[^/]+)/pull/(\d+)", a)
-            if m:
-                repo, num = repo or m.group(1), m.group(2)
+        # PR 번호는 옵션 값(--subject 4)을 건너뛴 위치 인수에서 — 자동 병합 형태 판정과 같은 함수(T20 12)
+        start = next(k for k, a in enumerate(low) if a == "merge") + 1
+        num, url_repo = _pr_merge_target(rest[start:])
+        repo = repo or url_repo
         f = _gated("merge_main", seg, ref=S.pr_ref(num) if num else None, repo=repo)
         f["match_head"] = _strict_pr_merge(rest, repo, hostname)  # 자동 병합은 정확히 허용 형태 + 판정 head 고정일 때만
         out.append(f)
     elif pos[:1] == ["api"]:
         idx = low.index("api")
-        out += _gh_api(rest[idx + 1:], seg, cwd, repo)
+        out += _gh_api(rest[idx + 1:], seg, cwd, repo, hostname)
     return out
 
 
@@ -4320,9 +4405,12 @@ def _decide(payload, agent="claude", root=None):
     # 관리 중인 프로젝트에만 기록할 수 있다 — 관리 대상이 아닌 저장소는 auto_gates여도 지금처럼 사람이 판단
     # merge_main(gh pr merge·pulls/<n>/merge·main에 merge)은 merge_auto_ok(그 PR 판정 🟢·head 그대로)이고
     # 명령이 판정 head를 고정할 때(--match-head-commit, API 본문 sha)만 자동
+    # 셸 확장 문자({a,b}·*·?·[…]·~·$·백틱)가 원래 줄에 있으면 실제 실행 인수가 보이는 글자와 다를 수 있다
+    # (gh pr merge 3 --match-head-commit H {--squash,--admin}) — split_commands 결과와 상관없이 자동 병합하지 않는다(T20 7)
+    expands = bool(re.search(r"[{}*?\[\]~$`]", original_command or ""))
     automatic = [f for f in missing if f["key"] and f["gate"] in auto and (
-        f["gate"] != "merge_main" or S.merge_auto_ok(projects[f["key"]], f.get("ref"), homes[f["key"]],
-                                                     head=f.get("match_head"), merge=True))]
+        f["gate"] != "merge_main" or not expands and S.merge_auto_ok(projects[f["key"]], f.get("ref"), homes[f["key"]],
+                                                                     head=f.get("match_head"), merge=True))]
     missing = [f for f in missing if f not in automatic]
     if not missing:  # 묻는 작업이 하나라도 섞이면 자동 작업도 실행하지 않으므로 기록하지 않는다
         for f in automatic:
