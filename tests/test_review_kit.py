@@ -298,6 +298,29 @@ class CopyStatusTest(TR.RepoCase):
         with patch.object(R, "export_text", side_effect=R.ReviewError("설정 없음")):
             self.assertEqual(R.copy_status(str(self.work))["status"], "unknown")
 
+    def fail_only(self, command):
+        """_git 중 command(ls-tree·show)만 실패시킨다 — 앞 단계(rev-parse)는 진짜로 통과."""
+        real = R._git
+
+        def fake(repo, *args, **kw):
+            return None if args and args[0] == command else real(repo, *args, **kw)
+        return patch.object(R, "_git", side_effect=fake)
+
+    def test_ls_tree_and_show_failures_are_unknown(self):
+        """T24(T23 낮음 지적): ls-tree 실패·git show 실패도 'missing'(통과)이 아니라 'unknown'."""
+        for copy in (False, True):  # 복사본이 없는 레포에서도 ls-tree 실패는 '없음'이 아니다
+            if copy:
+                self.put_copy(R.export_text())
+            with self.subTest(copy=copy), self.fail_only("ls-tree"):
+                st = R.copy_status(str(self.work))
+                self.assertEqual(st["status"], "unknown", st)
+                self.assertIn("파일 목록", st["reason"])
+        with self.fail_only("show"):
+            st = R.copy_status(str(self.work))
+            self.assertEqual(st["status"], "unknown", st)
+            self.assertIn(R.COPY_PATH, st["reason"])
+        self.assertEqual(R.copy_status(str(self.work))["status"], "same")  # 패치를 풀면 그대로
+
 
 class KitTest(unittest.TestCase):
     def test_files_exist(self):
@@ -369,6 +392,36 @@ class KitTest(unittest.TestCase):
                 self.assertNotRegex(ln, r"\b(node|npm|npx|pip|make|ruby|perl)\b")
         shows = [ln for ln in lines if ln.startswith("git show")]
         self.assertEqual(shows, ['git show "$BASE:.github/review/review_risk.py" > "$copy"'])
+
+    def test_no_copy_on_base_is_high_without_running_pr_code(self):
+        """T24(T23 낮음 지적): base에 복사본이 없으면(else 분기) PR 파일로 계산하지 않고 risk:high로 둔다."""
+        text = (KIT / "review-risk.yml").read_text(encoding="utf-8")
+        m = re.search(r'^(\s*)if git cat-file -e "\$BASE:\.github/review/review_risk\.py" 2>/dev/null; then\n(.*?)^\1else\n(.*?)^\1fi\n',
+                      text, re.M | re.S)
+        self.assertTrue(m, "복사본 있음/없음 분기를 찾지 못함")
+        then, other = m.group(2), m.group(3)
+        self.assertIn("python3 -I", then)
+        code = [ln.strip() for ln in other.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+        self.assertIn('echo "risk:high" > "$RUNNER_TEMP/label"', code)
+        self.assertNotRegex(other, r"risk:(low|medium)")
+        self.assertNotRegex(other, r"\b(python3?|git|bash|sh|jq)\b")  # PR 쪽 코드·파일을 실행하거나 꺼내지 않는다
+        self.assertNotIn("$HEAD", other)
+        self.assertIn("계산 안 함", other)
+        self.assertIn('> "$RUNNER_TEMP/risk.md"', other)
+
+    def test_actions_use_node24_releases(self):
+        """T24: Node.js 20 지원 종료 경고를 없앤 버전(공식 릴리스 태그의 커밋 SHA)."""
+        text = (KIT / "review-risk.yml").read_text(encoding="utf-8")
+        self.assertIn("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1", text)
+        self.assertIn("actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0", text)
+
+    def test_local_run_goes_through_manager(self):
+        """서비스 레포 작업자가 복사본을 직접 돌리면 가드가 막는다 — 안내서는 매니저의 am review score로 대신하게 한다."""
+        readme = (KIT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("am review score", readme)
+        self.assertIn("로컬 실행은 매니저의 `am review score`로 대신한다", readme)
+        guide = (TESTS.parent / "docs" / "review-guide.md").read_text(encoding="utf-8")
+        self.assertIn("로컬 실행은 매니저의 `am review score`로 대신한다", guide)
 
     def test_first_comment_id_selection(self):
         """`| head` 대신 쓰는 첫 줄 고르기 줄을 실제 bash로 돌린다 — 빈 값은 새 댓글, 여러 줄이면 첫 id만."""

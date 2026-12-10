@@ -358,6 +358,10 @@ def cmd_task_add(a):
 
 def cmd_task_set(a):
     p = _p(a)
+    if a.branch:
+        from . import review as R
+        if not R.valid_branch(a.branch):  # am review score·검증 head 확인(fetch)과 같은 규칙(T24)
+            raise S.StateError(f"브랜치 이름을 쓸 수 없습니다: {a.branch!r} — git 브랜치 규칙과 `:`·`*`·공백 없는 이름만")
     S.update_task(p, a.id, root=a.root, status=a.status, agent=a.agent, branch=a.branch, worktree=a.worktree,
                   pr=a.pr, dispatch=a.dispatch, note=a.note)
     S.save(p, a.root)
