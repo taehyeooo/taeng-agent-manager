@@ -47,6 +47,19 @@ class CliTest(unittest.TestCase):
         self.assertIn("todo-app", out)
         self.assertIn("planning", out)
 
+    def test_task_set_branch_uses_review_rule(self):
+        """T24: --branch는 am review score와 같은 규칙 — `타입/#이슈-설명`은 받고 refspec을 깨는 이름은 거절."""
+        self.am("new", "app1", "--idea", "x")
+        self.am("task", "add", "app1", "작업", "--agent", "codex")
+        self.assertEqual(self.am("task", "set", "app1", "T1", "--branch", "chore/#631-review-risk")[0], 0)
+        self.assertEqual(S.load("app1", self.root)["tasks"][0]["branch"], "chore/#631-review-risk")
+        for bad in ("a:b", "a b", "-x", "a..b", "feat/a.lock"):
+            with self.subTest(bad=bad):
+                code, out = self.am("task", "set", "app1", "T1", f"--branch={bad}")
+                self.assertEqual(code, 2, out)
+                self.assertIn("브랜치 이름", out)
+        self.assertEqual(S.load("app1", self.root)["tasks"][0]["branch"], "chore/#631-review-risk")
+
     def test_bad_slug_and_duplicate(self):
         self.assertEqual(self.am("new", "Bad Slug", "--idea", "x")[0], 2)
         self.am("new", "app1", "--idea", "x")

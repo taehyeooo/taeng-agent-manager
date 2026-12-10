@@ -26,7 +26,21 @@ from .review_core import (  # noqa: F401 — 예전처럼 review.<이름>으로 
 
 HOME_POINTER = Path.home() / ".config" / "agent-manager" / "home"  # 가드 위치 기록(읽기만). 테스트는 이 값을 바꾼다
 CONFIG_REL = "config/review.json"
-BRANCH_RE = re.compile(r"[A-Za-z0-9._/-]+")
+# 브랜치 이름(T24): 글자는 이것만 — `#`(trova-backend의 `타입/#이슈-설명`)·`+`·`@`는 허용.
+# refspec을 깨는 `:`·`*`, git이 거부하는 `~ ^ ? [ \`·공백·제어 문자, 셸 문자는 글자 목록 밖이라 거부된다.
+BRANCH_RE = re.compile(r"[A-Za-z0-9._/#+@-]+")
+
+
+def valid_branch(name):
+    """git check-ref-format --branch와 같은 판단(글자 목록 밖은 거부) + fetch refspec·셸에 안전한 이름만 True.
+    거부: 빈 이름·`-`로 시작·`..`·`@{`·이름 `@`·`/`로 시작·끝·`//`·`.`으로 시작하는 마디·`.`으로 끝·`.lock`으로 끝나는 마디."""
+    if not isinstance(name, str) or not BRANCH_RE.fullmatch(name):
+        return False
+    if name.startswith(("-", "/")) or name.endswith(("/", ".")) or name == "@":
+        return False
+    if ".." in name or "@{" in name or "//" in name:
+        return False
+    return not any(part.startswith(".") or part.endswith(".lock") for part in name.split("/"))
 
 
 class ReviewError(S.StateError):
@@ -72,7 +86,7 @@ def fetch_main(repo, branch=None):
     """비교 전에 origin/main과 (주면) 작업 브랜치를 GitHub에서 새로 가져온다. 브랜치가 올라가 있지 않으면 실패."""
     specs = ["+refs/heads/main:refs/remotes/origin/main"]
     if branch:
-        if not BRANCH_RE.fullmatch(branch) or branch.startswith("-") or ".." in branch:
+        if not valid_branch(branch):
             raise ReviewError(f"브랜치 이름을 쓸 수 없습니다: {branch}")
         specs.append(f"+refs/heads/{branch}:refs/remotes/origin/{branch}")
     _git(repo, "fetch", "--quiet", "--no-tags", "origin", *specs)
@@ -149,7 +163,7 @@ def rev(repo, name):
 
 def branch_heads(repo, branch):
     """작업 브랜치가 지금 가리키는 커밋들(로컬·원격 추적 중 있는 것). 없으면 빈 집합."""
-    if not repo or not branch or not Path(repo).is_dir():
+    if not repo or not valid_branch(branch) or not Path(repo).is_dir():
         return set()
     return {h for h in (rev(repo, f"refs/heads/{branch}"), rev(repo, f"refs/remotes/origin/{branch}")) if h}
 

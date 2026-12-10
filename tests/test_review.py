@@ -870,6 +870,75 @@ class CalibrateTest(RepoCase):
         self.assertIn("small_tested_green 꺼짐", table)
 
 
+BAD_BRANCHES = {
+    "빈 이름": "", "-로 시작": "-x", "옵션 모양": "--upload-pack=x", "..": "a..b", "콜론": "a:b", "^": "a^b",
+    "~": "a~1", "?": "a?b", "*": "a*b", "[": "a[b", "\\": "a\\b", "공백": "a b", "탭": "a\tb", "줄바꿈": "a\nb",
+    "제어 문자": "a\x01b", "DEL": "a\x7fb", "@{": "a@{1}", ".lock 끝": "feat/a.lock", "/로 시작": "/feat",
+    "/로 끝": "feat/", "//": "feat//a", ".로 시작하는 마디": "feat/.a", ".로 끝": "feat.", "@ 하나": "@",
+    "따옴표": "a'b", "세미콜론": "a;b", "달러": "a$b",
+}
+
+
+class BranchNameTest(unittest.TestCase):
+    """T24: git이 받는 브랜치 이름 중 refspec·셸에 안전한 것 — trova-backend의 `타입/#이슈-설명` 형식."""
+
+    def test_allows_issue_style_names(self):
+        for name in ("chore/#631-review-risk", "feat/#12-a_b.c", "fix/a+b", "user@host/x", "feat/a", "main", "a.b/c-d"):
+            with self.subTest(name=name):
+                self.assertTrue(R.valid_branch(name), name)
+
+    def test_rejects_unsafe_names(self):
+        for why, name in BAD_BRANCHES.items():
+            with self.subTest(why):
+                self.assertFalse(R.valid_branch(name), repr(name))
+        for bad in (None, 7, ["a"]):
+            self.assertFalse(R.valid_branch(bad))
+
+    def test_allowed_names_match_git_and_refspec(self):
+        """허용한 이름은 git check-ref-format --branch도 받고, fetch refspec에 넣어도 +·:·*로 쪼개지지 않는다."""
+        for name in ("chore/#631-review-risk", "fix/a+b", "user@host/x"):
+            with self.subTest(name=name):
+                r = subprocess.run(["git", "check-ref-format", "--branch", name], capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                spec = f"+refs/heads/{name}:refs/remotes/origin/{name}"
+                src, sep, dst = spec[1:].partition(":")
+                self.assertEqual((src, sep, dst), (f"refs/heads/{name}", ":", f"refs/remotes/origin/{name}"))
+                self.assertNotIn("*", spec)
+                self.assertEqual(spec.count(":"), 1)
+
+    def test_git_rejected_names_are_rejected(self):
+        """git이 거부하는 이름은 우리도 거부한다(같은 판단 + refspec 금지 문자)."""
+        for why, name in BAD_BRANCHES.items():
+            if not name or "\x00" in name:
+                continue
+            with self.subTest(why):
+                r = subprocess.run(["git", "check-ref-format", "--branch", name], capture_output=True, text=True)
+                if r.returncode:
+                    self.assertFalse(R.valid_branch(name))
+
+    def test_fetch_main_rejects_before_git(self):
+        with patch.object(R, "_git") as g:
+            for why, name in BAD_BRANCHES.items():
+                if not name:
+                    continue
+                with self.subTest(why), self.assertRaises(R.ReviewError):
+                    R.fetch_main("/nowhere", name)
+            g.assert_not_called()
+            R.fetch_main("/nowhere", "chore/#631-review-risk")
+        g.assert_called_once_with("/nowhere", "fetch", "--quiet", "--no-tags", "origin",
+                                  "+refs/heads/main:refs/remotes/origin/main",
+                                  "+refs/heads/chore/#631-review-risk:refs/remotes/origin/chore/#631-review-risk")
+
+
+class IssueBranchScoreTest(RepoCase):
+    def test_score_with_hash_branch(self):
+        """막힘 재현: `chore/#631-review-risk` 브랜치를 실제 git fetch로 가져와 점수를 매긴다."""
+        res = R.score(str(self.work), self.branch("chore/#631-review-risk", {"docs/a.md": "x\n"}))
+        self.assertEqual(res["head_sha"], git(self.work, "rev-parse", "origin/chore/#631-review-risk"))
+        self.assertEqual(R.branch_heads(str(self.work), "chore/#631-review-risk"), {res["head_sha"]})
+        self.assertEqual(R.branch_heads(str(self.work), "a:b"), set())
+
+
 class VerdictStateTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
