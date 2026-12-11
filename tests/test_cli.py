@@ -1024,5 +1024,231 @@ class GraphqlOtherHostNegativeTest(unittest.TestCase):
         self.assertIn("merge_main", self.gates(f"gh api --hostname ghes.example.com graphql -f query='{q}'"))
 
 
+HEAD = "a" * 40
+REVIEW_MD = ("# REVIEW.md\n\n## 규칙\n\n| ID | 규칙 | 왜 |\n|---|---|---|\n| R-01 | 하나 | 이유 |\n| R-07 | 일곱 | 이유 |\n\n"
+             "## 있었던 일\n\n| 날짜 | PR | 무슨 일 | 배운 것 |\n|---|---|---|---|\n| 2026-12-01 | PR#3 | x | R-09 참고 |\n")
+
+
+class LearnCliTest(unittest.TestCase):
+    """T25 LEARN: am review learn·learn-set, log의 '배울 것' 칸·🔴 비율, status 줄."""
+    am = CliTest.am
+    tearDown = CliTest.tearDown
+
+    def setUp(self):
+        CliTest.setUp(self)
+        base = Path(self.root)
+        self.origin, self.repo = base / "origin.git", base / "repo"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.origin)], check=True, capture_output=True)
+        subprocess.run(["git", "clone", "-q", str(self.origin), str(self.repo)], check=True, capture_output=True)
+        _git(self.repo, "checkout", "-q", "-b", "main")
+        (self.repo / "REVIEW.md").write_text(REVIEW_MD, encoding="utf-8")
+        _git(self.repo, "add", "-A")
+        _git(self.repo, "commit", "-q", "-m", "init")
+        _git(self.repo, "push", "-q", "-u", "origin", "main")
+        self.am("new", "app", "--idea", "x")
+        self.am("set", "app", "--repo", "me/app", "--local-path", str(self.repo))
+        self.am("task", "add", "app", "기능", "--agent", "codex")
+
+    def put(self, grade="green", cause=None, findings=(), status="review", fix_rounds=0, flags=(), source="review",
+            merged_at=None):
+        """T1에 판정(review_verdict)과 review.json 복사본을 직접 넣는다."""
+        p = S.load("app", self.root)
+        t = p["tasks"][0]
+        copy = "projects/app/reviews/T1-1.json"
+        doc = {"version": 1, "pr": 5, "head_sha": HEAD, "reviewer": "claude:ctx_beef01", "intent": "의도", "architecture": "구조",
+               "assessments": {k: {"grade": "green", "reason": "좋음"} for k in ("intent", "architecture", "tests")},
+               "findings": list(findings), "dropped": 0}
+        f = Path(self.root) / copy
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+        t.update(pr="5", status=status, fix_rounds=fix_rounds, review_verdict={
+            "version": R.REVIEW_VERSION, "grade": grade, "red_cause": cause, "source": source, "score": 40, "kind": "code",
+            "head_sha": HEAD, "pr": "PR#5", "at": "2026-12-10T10:00:00+09:00", "assessments": {"intent": "green"},
+            "review_json": {"copy": copy}})
+        if flags:
+            t["review_flags"] = [{"note": n, "at": "2026-12-11T10:00"} for n in flags]
+        if merged_at:
+            t["merged_at"] = merged_at
+        S.save(p, self.root)
+
+    def learn(self):
+        return S.load("app", self.root)["tasks"][0].get("learn", [])
+
+    HIGH = {"severity": "높음", "lens": "보안", "location": "src/auth.py:3", "summary": "토큰을 로그에 남김", "scenario": "s"}
+    MID = {"severity": "중간", "lens": "테스트", "location": "tests/x.py", "summary": "실패 경로 테스트 없음"}
+    LOW = {"severity": "낮음", "lens": "정확성", "location": "a.py", "summary": "이름이 모호함"}
+
+    def test_no_verdict_is_rejected(self):
+        code, out = self.am("review", "learn", "app", "T1")
+        self.assertEqual(code, 1, out)
+        self.assertIn("먼저 am review record", out)
+        self.assertEqual(self.learn(), [])
+
+    def test_red_trigger_output_and_record(self):
+        self.put("red", "review", [self.LOW, self.MID, self.HIGH])
+        code, out = self.am("review", "learn", "app", "T1")
+        self.assertEqual(code, 0, out)
+        for part in ("## 배울 것 제안 — app T1 (PR#5)", "🔴 검증 내용", "| 날짜 | PR | 무슨 일 | 배운 것 |",
+                     "토큰을 로그에 남김; 실패 경로 테스트 없음", "### 규칙 제안 초안 — R-08", "| R-08 | 보안 — 토큰을 로그에 남김",
+                     "| 높음 | 보안 | src/auth.py:3 | 토큰을 로그에 남김 |", "am review learn-set app T1 1 --status approved"):
+            self.assertIn(part, out)
+        self.assertNotIn("이름이 모호함", out)  # 낮음은 대표 지적·근거에 넣지 않는다
+        self.assertNotIn("> ", out)
+        (e,) = self.learn()
+        self.assertEqual((e["n"], e["trigger"], e["status"], e["head_sha"], e["pr"], e["rule"]["id"]),
+                         (1, "red", "proposed", HEAD, "PR#5", "R-08"))
+        self.assertEqual(len(e["rule"]["evidence"]), 2)
+        self.assertTrue(e["incident"]["learned"].startswith("R-08:"))
+        self.assertIn("배울 것 제안 대기 1건", self.am("status", "app")[1])
+
+    def test_idempotent_same_head_same_trigger(self):
+        self.put("red", "review", [self.HIGH])
+        self.am("review", "learn", "app", "T1")
+        code, out = self.am("review", "learn", "app", "T1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("이미 기록된 제안", out)
+        self.assertEqual(len(self.learn()), 1)
+        # 다음 번호는 대기 중인 제안 번호와 겹치지 않는다
+        p = S.load("app", self.root)
+        self.assertEqual(R.next_rule_id(str(self.repo), R._pending_rule_ids(p))[0], "R-09")
+
+    def test_dry_run_records_nothing(self):
+        self.put("red", "review", [self.HIGH])
+        code, out = self.am("review", "learn", "app", "T1", "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("미리 보기", out)
+        self.assertIn("R-08", out)
+        self.assertEqual(self.learn(), [])
+        code, out = self.am("review", "learn", "app", "T1", "--rejected", "--note", "안 합침", "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("review_rejections", S.load("app", self.root)["tasks"][0])
+
+    def test_flag_trigger_uses_note_and_overrides(self):
+        self.put("green", flags=["병합 뒤 로그인이 깨짐"], status="review")
+        code, out = self.am("review", "learn", "app", "T1", "--rule", "로그인 흐름은 화면 테스트와 함께", "--why", "롤백함")
+        self.assertEqual(code, 0, out)
+        self.assertIn("사용자가 문제를 제기함: 병합 뒤 로그인이 깨짐", out)
+        self.assertIn("| R-08 | 로그인 흐름은 화면 테스트와 함께 | 롤백함 |", out)
+        self.assertIn("근거 지적: 없음", out)
+        self.assertEqual(self.learn()[0]["trigger"], "flag")
+
+    def test_rejected_trigger(self):
+        self.put("orange", findings=[self.MID])
+        self.assertEqual(self.am("review", "learn", "app", "T1", "--rejected")[0], 2)  # --note 없음
+        self.assertEqual(self.am("review", "learn", "app", "T1", "--note", "x")[0], 2)  # --rejected 없음
+        code, out = self.am("review", "learn", "app", "T1", "--rejected", "--note", "설계가 마음에 안 듦")
+        self.assertEqual(code, 0, out)
+        self.assertIn("사용자가 병합을 반려함", out)
+        self.assertIn("R-08", out)
+        t = S.load("app", self.root)["tasks"][0]
+        self.assertEqual((t["review_rejections"][0]["note"], t["review_rejections"][0]["head_sha"]), ("설계가 마음에 안 듦", HEAD))
+        self.assertEqual(t["learn"][0]["trigger"], "rejected")
+        self.am("review", "learn", "app", "T1", "--rejected", "--note", "설계가 마음에 안 듦")
+        t = S.load("app", self.root)["tasks"][0]
+        self.assertEqual((len(t["review_rejections"]), len(t["learn"])), (1, 1))
+
+    def test_fixed_trigger_has_no_rule(self):
+        self.put("green", findings=[self.MID], status="done", fix_rounds=2, merged_at="2026-12-09T11:00:00+09:00")
+        self.assertEqual(self.am("review", "learn", "app", "T1", "--rule", "x")[0], 2)  # 규칙 제안 없는 계기
+        code, out = self.am("review", "learn", "app", "T1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("| 2026-12-09 | PR#5 | 수정 루프 2회 뒤 병합: 실패 경로 테스트 없음 |", out)
+        self.assertNotIn("규칙 제안 초안", out)
+        self.assertIsNone(self.learn()[0]["rule"])
+
+    def test_nothing_to_learn_records_nothing(self):
+        for kw in ({"grade": "green", "status": "done", "merged_at": "2026-12-09T11:00"},
+                   {"grade": "orange", "findings": [self.LOW]},
+                   {"grade": "red", "cause": "risk"},  # 위험 점수만으로 🔴은 계기가 아니다
+                   {"grade": "green", "fix_rounds": 1, "status": "review"}):  # 수정 루프는 병합된 뒤에만
+            with self.subTest(kw=kw):
+                self.put(**kw)
+                code, out = self.am("review", "learn", "app", "T1")
+                self.assertEqual(code, 0, out)
+                self.assertIn("배울 것 없음", out)
+                self.assertEqual(self.learn(), [])
+                self.assertNotIn("배울 것", self.am("status", "app")[1].replace("배울 것 없음", ""))
+
+    def test_learn_set_transitions(self):
+        self.put("red", "review", [self.HIGH])
+        self.am("review", "learn", "app", "T1")
+        bad = (["--status", "applied", "--ref", "PR#3"],  # proposed → applied 거절
+               ["--status", "approved"])  # note 없음
+        for args in bad:
+            with self.subTest(args=args):
+                self.assertEqual(self.am("review", "learn-set", "app", "T1", "1", *args)[0], 2)
+                self.assertEqual(self.learn()[0]["status"], "proposed")
+        self.assertEqual(self.am("review", "learn-set", "app", "T1", "9", "--status", "dropped", "--note", "x")[0], 2)
+        code, out = self.am("review", "learn-set", "app", "T1", "1", "--status", "approved", "--note", "승인 12/11")
+        self.assertEqual(code, 0, out)
+        self.assertIn("반영 PR 필요 1건", self.am("status", "app")[1])
+        self.assertIn("R-08 승인", self.am("review", "log")[1])
+        self.assertEqual(self.am("review", "learn-set", "app", "T1", "1", "--status", "applied")[0], 2)  # ref 없음
+        code, out = self.am("review", "learn-set", "app", "T1", "1", "--status", "applied", "--ref", "12")
+        self.assertEqual(code, 0, out)
+        e = self.learn()[0]
+        self.assertEqual((e["status"], e["ref"], [c["status"] for c in e["changes"]]), ("applied", "PR#12", ["approved", "applied"]))
+        self.assertIn("R-08 반영", self.am("review", "log")[1])
+        status = self.am("status", "app")[1]
+        self.assertNotIn("반영 PR 필요", status)
+        self.assertNotIn("제안 대기", status)
+        for st in ("dropped", "approved"):  # 끝난 제안은 바꿀 수 없다
+            self.assertEqual(self.am("review", "learn-set", "app", "T1", "1", "--status", st, "--note", "x")[0], 2)
+
+    def test_dropped_is_final(self):
+        p = S.load("app", self.root)
+        entry = {"trigger": "fixed", "head_sha": HEAD, "pr": "PR#5", "rule": None,
+                 "incident": {"date": "d", "pr": "PR#5", "what": "w", "learned": "l"}}
+        self.assertTrue(S.add_learn(p, "T1", dict(entry))[1])
+        self.assertFalse(S.add_learn(p, "T1", dict(entry))[1])  # 같은 head·같은 계기는 한 번만
+        self.assertTrue(S.add_learn(p, "T1", {**entry, "head_sha": "b" * 40})[1])  # head가 바뀌면 새 제안
+        self.assertEqual([e["n"] for e in p["tasks"][0]["learn"]], [1, 2])
+        p["tasks"][0]["learn"].pop()
+        S.set_learn(p, "T1", 1, "dropped", note="필요 없음")
+        for st in ("approved", "applied"):
+            with self.subTest(st=st), self.assertRaises(S.StateError):
+                S.set_learn(p, "T1", 1, st, ref="PR#1", note="x")
+        self.assertEqual(S.learn_label(p["tasks"][0]), "있었던 일 버림")
+
+    def test_log_column_and_red_ratio(self):
+        self.put("red", "review", [self.HIGH])
+        code, out = self.am("review", "log")
+        self.assertIn("| 배울 것 |", out)
+        self.assertIn("| - |", out)
+        self.assertIn("🔴 비율 1/1 (100%, 목표 10~25%) — 기준 조정 검토", out)
+        self.am("review", "learn", "app", "T1")
+        self.assertIn("| R-08 제안 |", self.am("review", "log")[1])
+        p = S.load("app", self.root)
+        for i in range(4):
+            p["tasks"].append({"id": f"G{i}", "title": "g", "agent": "codex", "kind": "general", "status": "review",
+                               "review_verdict": {"grade": "green", "score": 5, "kind": "docs"}})
+        S.save(p, self.root)
+        out = self.am("review", "log")[1]
+        self.assertIn("🔴 비율 1/5 (20%, 목표 10~25%)", out)
+        self.assertNotIn("기준 조정 검토", out)
+        self.assertIn("관찰 기간", out)
+
+    def test_rule_number_reading(self):
+        self.assertEqual(R.next_rule_id(str(self.repo)), ("R-08", None))  # 표 있음 — '있었던 일'의 R-09는 세지 않음
+        self.assertEqual(R.next_rule_id(str(self.repo), ["R-11", None, "x"])[0], "R-12")
+        (self.repo / "REVIEW.md").write_text("# REVIEW.md\n\n## 규칙\n\n(아직 없음)\n", encoding="utf-8")
+        _git(self.repo, "commit", "-q", "-am", "empty")
+        _git(self.repo, "push", "-q", "origin", "main")
+        self.assertEqual(R.next_rule_id(str(self.repo)), ("R-01", None))  # 표 없음
+        _git(self.repo, "rm", "-q", "REVIEW.md")
+        _git(self.repo, "commit", "-q", "-m", "rm")
+        _git(self.repo, "push", "-q", "origin", "main")
+        rid, warn = R.next_rule_id(str(self.repo))
+        self.assertEqual(rid, "R-??")
+        self.assertIn("REVIEW.md", warn)
+        rid, warn = R.next_rule_id(str(Path(self.root) / "nowhere"))  # 못 읽음(로컬 레포 없음)
+        self.assertEqual(rid, "R-??")
+        self.assertTrue(warn)
+        self.put("red", "review", [self.HIGH])
+        code, out = self.am("review", "learn", "app", "T1")
+        self.assertIn("경고:", out)
+        self.assertIn("R-??", out)
+
+
 if __name__ == "__main__":
     unittest.main()
