@@ -873,7 +873,7 @@ class CalibrateTest(RepoCase):
 BAD_BRANCHES = {
     "빈 이름": "", "-로 시작": "-x", "옵션 모양": "--upload-pack=x", "..": "a..b", "콜론": "a:b", "^": "a^b",
     "~": "a~1", "?": "a?b", "*": "a*b", "[": "a[b", "\\": "a\\b", "공백": "a b", "탭": "a\tb", "줄바꿈": "a\nb",
-    "제어 문자": "a\x01b", "DEL": "a\x7fb", "@{": "a@{1}", ".lock 끝": "feat/a.lock", "/로 시작": "/feat",
+    "제어 문자": "a\x01b", "DEL": "a\x7fb", "@{": "a@{1}", ".lock 끝": "feat/a.lock", "가운데 .lock 마디": "a.lock/b","/로 시작": "/feat",
     "/로 끝": "feat/", "//": "feat//a", ".로 시작하는 마디": "feat/.a", ".로 끝": "feat.", "@ 하나": "@",
     "따옴표": "a'b", "세미콜론": "a;b", "달러": "a$b",
 }

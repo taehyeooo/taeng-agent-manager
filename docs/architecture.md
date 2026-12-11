@@ -120,6 +120,11 @@ taeng-agent-manager/            ← Orca에서 여는 매니저 레포
   (T20) 병합 명령 줄에 셸 확장 문자(`{`·`}`·`*`·`?`·`[`·`~`·`$`·백틱)가 있으면 자동 병합하지 않는다(원래 줄 기준). PR 번호는 옵션 값(`--subject 4`)을 건너뛴 위치 인수에서만(`_pr_merge_parse` — 사람 승인 ref와 같은 함수).
   (T20) main을 바꿀 수 있는데 판정 head 고정을 확인할 수 없는 경로는 모두 사람(merge_main, PR 없음): main을 가리키는 모든 refspec(`x:main`·`x:heads/main`·`x:refs/heads/main`), main에서 refspec 없는 push(`--tags`만은 예외), graphql `mergePullRequest`·`mergeBranch`·`createCommitOnBranch`·`updateRef(s)`·`enablePullRequestAutoMerge`·`enqueuePullRequest`(T21)·본문을 볼 수 없는 요청·GHES 주소(`https://<호스트>/api/graphql`)나 `--hostname`의 모든 mutation(T21), `PUT`/`DELETE repos/…/contents/…`(branch가 main이거나 없을 때), `merge-upstream`, 쿼리 문자열·절대 URL을 붙인 `merges`·`git/refs/heads/main`. `pulls/<n>/merge`도 절대 URL·쿼리 문자열·`--hostname`이면 사람.
 - 관찰 기간: 판정 뒤 병합된 PR 중 코드가 바뀐 것(kind가 docs가 아님)을 모든 프로젝트 합산으로 센다(`config/review.json`의 `observation_count`, 기본 10). `am status`에 "관찰 기간 n/10", 다 차면 "관찰 기간 끝 — am review log로 보고, 🟠 자동 병합 여부 제안".
+- (T25 5단계 LEARN, 2026-12-11) `tasks[].learn[]`: `am review learn <slug> <작업>`이 판정에서 만든 배울 것 제안
+  `{n, trigger(red|rejected|flag|fixed), at, head_sha, pr, incident{date, pr, what, learned}, rule{id, text, why, evidence[{severity, lens, location, summary}]}|null, status(proposed|approved|dropped|applied), changes[{status, at, note, ref}], ref?}`.
+  계기는 `review.learn_triggers`(red = 검증 내용 🔴, rejected = `review_rejections` 있음, flag = `review_flags` 있음, fixed = 수정 루프 1 이상이고 done — 다른 계기가 없을 때만), 없으면 기록하지 않는다. `rule`은 red·rejected·flag일 때만 — 번호는 로컬 레포 `origin/main:REVIEW.md` 규칙 표의 최대 R + 1(반영 전 제안 번호 포함, 못 읽으면 `R-??`).
+  같은 head·같은 계기는 한 번만(`state.find_learn`, 멱등). 상태는 `am review learn-set`으로만: proposed → approved|dropped(note 필수), approved → applied(ref 필수)|dropped, applied·dropped는 끝(`state.LEARN_NEXT`).
+  `tasks[].review_rejections[{note, at, head_sha, pr}]`: 사용자가 병합을 반려함(`am review learn --rejected --note`, 같은 head·같은 답은 한 번). `am review log`는 '배울 것' 칸(`state.learn_label`)과 🔴 비율 줄(목표 10~25%), `am status`는 제안 대기·반영 PR 필요 건수를 보인다.
 - requests: 가드가 막은 승인 요청 `{gate, ref, cmd, impact, risk}` — 승인이 기록되면 대기 목록에서 빠진다(`am report`).
 - `am status <slug>`의 "다음:" 줄이 이어하기 힌트.
 

@@ -393,6 +393,97 @@ def flag_review(p, ref, note):
     return t
 
 
+# ---- 5단계 LEARN (T25): 판정에서 배울 것 제안 → 사용자 승인 → 서비스 레포 REVIEW.md PR 반영 추적 ----
+# tasks[].learn: [{n, trigger, at, head_sha, pr, incident{date, pr, what, learned}, rule{id, text, why, evidence}|None,
+#                  status, changes[{status, at, note, ref}], ref?}]
+# 상태 흐름: proposed → approved → applied, proposed|approved → dropped. applied·dropped는 끝(다른 상태로 못 감).
+LEARN_STATUSES = ("proposed", "approved", "dropped", "applied")
+LEARN_NEXT = {"proposed": ("approved", "dropped"), "approved": ("applied", "dropped"), "dropped": (), "applied": ()}
+LEARN_WORDS = {"proposed": "제안", "approved": "승인", "dropped": "버림", "applied": "반영"}
+
+
+def _task_of(p, task_id):
+    t = next((t for t in p["tasks"] if t["id"] == task_id), None)
+    if not t:
+        raise StateError(f"작업이 없습니다: {task_id}")
+    return t
+
+
+def find_learn(t, head, trigger):
+    """같은 head·같은 계기로 이미 만든 제안(멱등). 없으면 None."""
+    return next((e for e in t.get("learn", []) if e.get("head_sha") == head and e.get("trigger") == trigger), None)
+
+
+def add_learn(p, task_id, entry):
+    """제안 하나를 proposed로 쌓는다(같은 head·같은 계기가 있으면 새로 쌓지 않고 그것을 돌려준다). → (항목, 새로 만들었나)"""
+    t = _task_of(p, task_id)
+    old = find_learn(t, entry.get("head_sha"), entry.get("trigger"))
+    if old:
+        return old, False
+    items = t.setdefault("learn", [])
+    rec = {"n": len(items) + 1, **entry, "status": "proposed", "at": now(), "changes": []}
+    items.append(rec)
+    rule = (rec.get("rule") or {}).get("id")
+    event(p, f"작업 {task_id} 배울 것 제안 {rec['n']}: {rec['trigger']}" + (f" · 규칙 {rule}" if rule else ""))
+    return rec, True
+
+
+def set_learn(p, task_id, n, status, ref=None, note=""):
+    """제안 상태 바꾸기. approved·dropped는 note 필수(사용자 답 요약), applied는 approved에서만·ref(반영 PR) 필수."""
+    t = _task_of(p, task_id)
+    e = next((e for e in t.get("learn", []) if str(e.get("n")) == str(n)), None)
+    if not e:
+        raise StateError(f"{task_id}: 배울 것 제안 {n}번이 없습니다 — am review learn으로 먼저 만드세요")
+    if status not in LEARN_STATUSES or status == "proposed":
+        raise StateError("상태는 approved|dropped|applied 중 하나")
+    cur = e.get("status", "proposed")
+    if status not in LEARN_NEXT.get(cur, ()):
+        allowed = ", ".join(LEARN_NEXT.get(cur, ())) or "없음(끝난 제안)"
+        raise StateError(f"{task_id} 제안 {n}: {cur} → {status}로 바꿀 수 없습니다 (가능: {allowed})")
+    note = (note or "").strip()
+    if status in ("approved", "dropped") and not note:
+        raise StateError(f"{status}에는 --note(사용자 답 요약·날짜)가 필요합니다")
+    if status == "applied":
+        if not _pr_number(ref):
+            raise StateError("applied에는 --ref <반영한 서비스 레포 PR 번호>가 필요합니다 (예: PR#12)")
+        e["ref"] = pr_ref(_pr_number(ref))
+    e["status"] = status
+    e.setdefault("changes", []).append({"status": status, "at": now(), "note": note,
+                                        "ref": e.get("ref") if status == "applied" else None})
+    event(p, f"작업 {task_id} 배울 것 {n}: {cur} → {status}" + (f" ({e['ref']})" if status == "applied" else ""))
+    return e
+
+
+def add_rejection(p, task_id, note, head=None, pr=None):
+    """사용자가 🟠/🔴 PR 병합을 반려함. 같은 head·같은 답은 한 번만. → 새로 남겼나"""
+    t = _task_of(p, task_id)
+    note = (note or "").strip()
+    if not note:
+        raise StateError("반려 기록에는 --note(사용자 답 요약)가 필요합니다")
+    rows = t.setdefault("review_rejections", [])
+    if any(r.get("note") == note and r.get("head_sha") == head for r in rows):
+        return False
+    rows.append({"note": note, "at": now(), "head_sha": head, "pr": pr_ref(pr) if pr else None})
+    event(p, f"작업 {task_id} 병합 반려: {note}")
+    return True
+
+
+def learn_label(t):
+    """am review log '배울 것' 칸 — 예: 'R-12 제안', '있었던 일 반영'. 없으면 '-'."""
+    parts = []
+    for e in t.get("learn", []):
+        word = LEARN_WORDS.get(e.get("status"), e.get("status"))
+        rule = (e.get("rule") or {}).get("id")
+        parts.append(f"{rule} {word}" if rule else f"있었던 일 {word}")
+    return ", ".join(parts) or "-"
+
+
+def learn_counts(p):
+    """→ (proposed 수, approved인데 applied 아닌 수) — am status 한 줄."""
+    items = [e for t in p.get("tasks", []) for e in t.get("learn", [])]
+    return sum(e.get("status") == "proposed" for e in items), sum(e.get("status") == "approved" for e in items)
+
+
 def observation(root=None, target=None):
     """관찰 기간: 판정이 기록된 뒤 병합된 PR 중 코드가 바뀐 것(kind != docs)의 수, 모든 프로젝트 합산. → (n, target)"""
     if target is None:

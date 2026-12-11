@@ -67,6 +67,11 @@ def cmd_status(a):
         for w in mw:
             print(f"⚠ {w}")
     print(observation_line(a.root))
+    proposed, need_pr = S.learn_counts(p)
+    if proposed:
+        print(f"배울 것 제안 대기 {proposed}건 — 사용자 답을 받아 am review learn-set")
+    if need_pr:
+        print(f"반영 PR 필요 {need_pr}건 — 승인된 배울 것을 그 레포 REVIEW.md PR로(병합 뒤 learn-set --status applied)")
     print("다음:", S.next_action(p).replace("<slug>", p["slug"]))
 
 
@@ -208,6 +213,53 @@ def cmd_review_show(a):
     print(R.show_markdown(p, _task(p, a.id), a.root))
 
 
+def cmd_review_learn(a):
+    """T25 LEARN: 판정에서 배울 것 제안('있었던 일' 한 줄 + 규칙 초안)을 만들고 기록한다. 같은 head·같은 계기면 기존 것을 출력만."""
+    from . import review as R
+    p = _p(a)
+    t = _task(p, a.id)
+    v = t.get("review_verdict")
+    if not v:
+        print(f"거절: {a.id}에 판정 기록이 없습니다 — 먼저 am review record {p['slug']} {a.id}")
+        sys.exit(1)
+    if a.note and not a.rejected:
+        raise S.StateError("--note는 --rejected(사용자 병합 반려 기록)와 함께 씁니다")
+    rejected_new = False
+    if a.rejected:
+        rejected_new = S.add_rejection(p, a.id, a.note, v.get("head_sha"), t.get("pr"))
+    trigger, existing = R.pick_trigger(t, "rejected" if a.rejected else None)
+    if trigger is None:
+        print(R.NO_LEARN)
+        return
+    if existing:
+        if (a.rule or a.why) and not a.dry_run:
+            print("경고: 이미 기록된 제안이라 --rule·--why를 쓰지 않았습니다 — 문장은 반영 PR 지시문에서 고치세요")
+        if rejected_new and not a.dry_run:
+            S.save(p, a.root)
+        print(R.learn_markdown(p, t, existing, state_note="이미 기록된 제안(같은 head·같은 계기) — 새로 쌓지 않음"))
+        return
+    entry, warnings = R.learn_proposal(p, t, trigger, a.root, rule=a.rule, why=a.why)
+    if a.dry_run:
+        preview = {**entry, "n": len(t.get("learn", [])) + 1, "status": "proposed"}
+        print(R.learn_markdown(p, t, preview, warnings, state_note="미리 보기 --dry-run, 기록 안 함"))
+        return
+    rec, _ = S.add_learn(p, a.id, entry)
+    S.save(p, a.root)
+    print(R.learn_markdown(p, t, rec, warnings))
+
+
+def cmd_review_learn_set(a):
+    p = _p(a)
+    e = S.set_learn(p, a.id, a.n, a.status, a.ref, a.note)
+    S.save(p, a.root)
+    rule = (e.get("rule") or {}).get("id")
+    print(f"배울 것 {a.id} {a.n}번" + (f"({rule})" if rule else "") + f": {e['status']}"
+          + (f" — {e['ref']}" if e["status"] == "applied" else ""))
+    if e["status"] == "approved":
+        print("다음: 그 레포 작업 워커에게 REVIEW.md PR(규칙 표·'있었던 일' 표에 한 줄씩 추가, 초안 PR)을 맡기고, "
+              f"병합 뒤 am review learn-set {p['slug']} {a.id} {a.n} --status applied --ref PR#<번호>")
+
+
 def cmd_task_round(a):
     """수정 요청을 보내기 전에 — 이미 한도만큼 실패했으면 종료 코드 1(사용자에게 보고)."""
     p = _p(a)
@@ -222,22 +274,36 @@ def cmd_task_round(a):
 def cmd_review_log(a):
     from . import review as R
     ps = [S.load(a.slug, a.root)] if a.slug else S.all_projects(a.root)
-    print("| 프로젝트 | 작업 | PR | 신호 | 점수 | 종류 | 병합 | 문제 제기 |")
-    print("|---|---|---|---|---|---|---|---|")
-    rows = 0
+    print("| 프로젝트 | 작업 | PR | 신호 | 점수 | 종류 | 병합 | 문제 제기 | 배울 것 |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    rows = reds = 0
     for p in ps:
         for t in p.get("tasks", []):
             v = t.get("review_verdict")
             if not v:
                 continue
             rows += 1
+            reds += v.get("grade") == "red"
             flags = "; ".join(f["note"] for f in t.get("review_flags", [])) or "-"
             merged = (t.get("merged_at") or "")[:16] if t.get("status") == "done" else "아니오"
             pr = S.pr_ref(t["pr"]) if t.get("pr") else "-"
-            print(f"| {p['slug']} | {t['id']} | {pr} | {R.MARK.get(v['grade'], '?')} | {v['score']} | {v['kind']} | {merged or '예'} | {flags} |")
+            print(f"| {p['slug']} | {t['id']} | {pr} | {R.MARK.get(v['grade'], '?')} | {v['score']} | {v['kind']} | {merged or '예'} | "
+                  f"{flags} | {S.learn_label(t)} |")
     if not rows:
-        print("| (판정 기록 없음) | | | | | | | |")
+        print("| (판정 기록 없음) | | | | | | | | |")
+    else:
+        print(red_ratio_line(reds, rows))
     print(observation_line(a.root))
+
+
+RED_RATIO_TARGET = (0.10, 0.25)  # 판정 기록 중 🔴 비율 목표(T25) — 밖이면 기준 조정 검토
+
+
+def red_ratio_line(reds, rows):
+    ratio = reds / rows
+    lo, hi = RED_RATIO_TARGET
+    line = f"🔴 비율 {reds}/{rows} ({ratio * 100:.0f}%, 목표 {lo * 100:.0f}~{hi * 100:.0f}%)"
+    return line + (" — 기준 조정 검토(am review calibrate)" if not lo <= ratio <= hi else "")
 
 
 def cmd_review_flag(a):
@@ -601,6 +667,18 @@ def build_parser():
     s = r.add_parser("flag", help="사용자가 문제 삼은 PR 기록")
     s.add_argument("slug"); s.add_argument("--ref", required=True); s.add_argument("--note", required=True)
     s.set_defaults(fn=cmd_review_flag)
+    s = r.add_parser("learn", help="판정에서 배울 것 제안('있었던 일' 한 줄 + 규칙 초안) 만들기·기록 (같은 head·계기면 출력만)")
+    s.add_argument("slug"); s.add_argument("id")
+    s.add_argument("--rejected", action="store_true", help="사용자가 병합을 반려함 — --note와 함께, 반려 기록 후 제안")
+    s.add_argument("--note", help="--rejected일 때 사용자 답 요약")
+    s.add_argument("--rule", help="규칙 문장 덮어쓰기 (계기 red·flag·rejected)"); s.add_argument("--why", help="규칙 이유 덮어쓰기")
+    s.add_argument("--dry-run", action="store_true", help="제안만 출력하고 기록하지 않음")
+    s.set_defaults(fn=cmd_review_learn)
+    s = r.add_parser("learn-set", help="배울 것 제안 상태: approved|dropped(--note 필수) · applied(approved에서만, --ref 필수)")
+    s.add_argument("slug"); s.add_argument("id"); s.add_argument("n")
+    s.add_argument("--status", required=True, choices=["approved", "dropped", "applied"])
+    s.add_argument("--ref", help="applied: 반영한 서비스 레포 PR 번호"); s.add_argument("--note", default="")
+    s.set_defaults(fn=cmd_review_learn_set)
     s = r.add_parser("calibrate", help="main의 최근 병합에 점수를 다시 매겨 보정 표 (읽기만)")
     s.add_argument("slug", nargs="?"); s.add_argument("--path"); s.add_argument("--last", type=int, default=40)
     s.add_argument("--name", help="레포 이름 (레포별 기본값을 찾을 때)")

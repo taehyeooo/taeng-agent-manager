@@ -451,23 +451,29 @@ def _cell(text):
     return _line(str(text).replace("|", "/"))
 
 
+def review_doc(v, root=None):
+    """검증 판정이 가리키는 review.json 복사본(projects/<slug>/reviews/…). 읽지 못하거나 모양이 다르면 None."""
+    copy = ((v or {}).get("review_json") or {}).get("copy")
+    if not copy:
+        return None
+    try:
+        doc = json.loads((Path(root or S.ROOT) / copy).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not (isinstance(doc, dict) and isinstance(doc.get("intent"), str) and isinstance(doc.get("architecture"), str)
+            and isinstance(doc.get("findings", []), list)):
+        return None
+    return doc
+
+
 def show_markdown(p, t, root=None):
     """🔴 보고용 마크다운: 의도, 아키텍처, 전체 판정과 이유, 지적 표. root: 복사본이 있는 매니저 레포."""
     v = t.get("review_verdict") or {}
     if v.get("source") != "review":
         raise ReviewError(f"{t['id']}: 검증 판정(am review record)이 없습니다 — 위험 점수만 있거나 판정 전입니다")
-    copy = (v.get("review_json") or {}).get("copy")
-    doc = None
-    if copy:
-        try:
-            doc = json.loads((Path(root or S.ROOT) / copy).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            doc = None
+    doc = review_doc(v, root)
     L = [f"## {p['slug']} {t['id']} 리뷰 판정 — {MARK.get(v['grade'], '?')} {v['grade']}"
          + (f" ({S.pr_ref(t['pr'])})" if t.get("pr") else ""), ""]
-    if not (isinstance(doc, dict) and isinstance(doc.get("intent"), str) and isinstance(doc.get("architecture"), str)
-            and isinstance(doc.get("findings", []), list)):
-        doc = None
     if doc:
         L += ["### 의도", _line(doc["intent"]), "", "### 아키텍처", _line(doc["architecture"]), ""]
     else:
@@ -482,6 +488,154 @@ def show_markdown(p, t, root=None):
     rows = [f"| {f['severity']} | {f['lens']} | {_cell(f['location'])} | {_cell(f['summary'])} | {_cell(f.get('scenario', ''))} |"
             for f in sorted((doc or {}).get("findings", []), key=lambda f: SEVERITIES.index(f["severity"]))]
     L += rows or ["| (지적 없음) | | | | |"]
+    return "\n".join(L)
+
+
+# ---- 5단계 LEARN (T25): 판정에서 배울 것 제안 — 반영은 서비스 레포 작업 워커의 REVIEW.md PR(고정 🔴 → 사용자 병합) ----
+# 계기(하나라도 맞으면): red(검증 내용으로 🔴) · rejected(사용자 병합 반려) · flag(사용자 문제 제기) · fixed(수정 루프 뒤 병합).
+# fixed는 다른 계기가 없을 때만 — 그 밖(🟢/🟠·수정 없이 병합)은 '배울 것 없음'(기록하지 않음, 매 PR마다 늘지 않게).
+LEARN_TRIGGERS = ("red", "rejected", "flag", "fixed")
+RULE_TRIGGERS = ("red", "rejected", "flag")  # 규칙 제안까지 만드는 계기 — fixed는 '있었던 일' 한 줄만
+RULE_ROW_RE = re.compile(r"^\|\s*R-(\d+)\s*\|", re.M)
+RULE_ID_RE = re.compile(r"R-(\d+)")
+NO_LEARN = "배울 것 없음 — 🟢/🟠이고 수정 없이 병합됐거나, 🔴·반려·문제 제기·수정 루프가 없습니다(기록하지 않음)"
+
+
+def learn_triggers(t):
+    """이 작업에 맞는 계기들(우선순위 순). 없으면 []."""
+    v = t.get("review_verdict") or {}
+    found = []
+    if v.get("source") == "review" and v.get("grade") == "red" and v.get("red_cause") == "review":
+        found.append("red")
+    if t.get("review_rejections"):
+        found.append("rejected")
+    if t.get("review_flags"):
+        found.append("flag")
+    if not found and t.get("fix_rounds", 0) >= 1 and t.get("status") == "done":
+        found.append("fixed")
+    return found
+
+
+def pick_trigger(t, forced=None):
+    """→ (계기, 이미 있는 제안). 아직 이 head로 기록하지 않은 첫 계기를 고르고, 모두 기록돼 있으면 첫 계기의 기존 제안(멱등).
+    계기가 없으면 (None, None)."""
+    head = (t.get("review_verdict") or {}).get("head_sha")
+    cands = [forced] if forced else learn_triggers(t)
+    for c in cands:
+        if not S.find_learn(t, head, c):
+            return c, None
+    return (cands[0], S.find_learn(t, head, cands[0])) if cands else (None, None)
+
+
+def trigger_text(trigger, t):
+    return {"red": "🔴 검증 내용(지적 높음·평가 🔴)", "rejected": "사용자가 병합을 반려함", "flag": "사용자가 문제를 제기함",
+            "fixed": f"수정 루프 {t.get('fix_rounds', 0)}회 뒤 병합"}.get(trigger, trigger)
+
+
+def next_rule_id(repo, taken=()):
+    """다음 규칙 번호 — 프로젝트 레포 origin/main:REVIEW.md 규칙 표의 가장 큰 R 번호 + 1(읽기만, fetch 안 함).
+    taken: 아직 반영 전(proposed·approved)인 다른 제안의 번호 — 겹치지 않게 함께 센다. → (id, 경고 or None)
+    로컬 레포가 없거나 파일을 읽지 못하면 ('R-??', 경고). 파일은 있는데 R 줄이 없으면 R-01."""
+    if not repo or not Path(repo).is_dir():
+        return "R-??", "이 기기에 로컬 레포가 없어 REVIEW.md 규칙 번호를 읽지 못했습니다 — 번호는 반영 PR에서 정합니다"
+    text = _git(repo, "show", "origin/main:REVIEW.md", check=False)
+    if text is None:
+        return "R-??", "origin/main:REVIEW.md를 읽지 못했습니다(파일이 없거나 fetch 전) — 번호는 반영 PR에서 정합니다"
+    nums = [int(x) for x in RULE_ROW_RE.findall(text)]
+    nums += [int(m.group(1)) for x in taken for m in [RULE_ID_RE.fullmatch(str(x))] if m]
+    return f"R-{max(nums, default=0) + 1:02d}", None
+
+
+def _short(text, limit=80):
+    one = " ".join(str(text or "").split())
+    return one if len(one) <= limit else one[:limit - 1] + "…"
+
+
+def _key_findings(doc):
+    """높음 → 중간 순 지적(낮음 제외)."""
+    fs = [f for f in (doc or {}).get("findings", []) if isinstance(f, dict) and f.get("severity") in ("높음", "중간")]
+    return sorted(fs, key=lambda f: SEVERITIES.index(f["severity"]))
+
+
+def _pending_rule_ids(p):
+    return [(e.get("rule") or {}).get("id") for t in p.get("tasks", []) for e in t.get("learn", [])
+            if e.get("status") in ("proposed", "approved") and (e.get("rule") or {}).get("id")]
+
+
+def learn_proposal(p, t, trigger, root=None, rule=None, why=None, today=None):
+    """제안 하나(기록 전) → (entry, warnings). entry = {trigger, head_sha, pr, incident, rule|None}."""
+    if (rule or why) and trigger not in RULE_TRIGGERS:
+        raise ReviewError(f"--rule·--why는 규칙 제안이 있는 계기({', '.join(RULE_TRIGGERS)})에서만 씁니다 — 지금 계기: {trigger}")
+    v = t.get("review_verdict") or {}
+    doc = review_doc(v, root) if v.get("source") == "review" else None
+    key = _key_findings(doc)
+    notes = {"flag": [f.get("note") for f in t.get("review_flags", [])],
+             "rejected": [r.get("note") for r in t.get("review_rejections", [])]}.get(trigger, [])
+    note = next((n for n in reversed(notes) if n), "")
+    merged = (t.get("merged_at") or "")[:10] if t.get("status") == "done" else ""
+    date = merged or today or S.now()[:10]
+    pr = S.pr_ref(t["pr"]) if t.get("pr") else "-"
+    what = trigger_text(trigger, t)
+    detail = [_short(f["summary"], 60) for f in key[:2]] or ([_short(note, 60)] if note else [])
+    if detail:
+        what += ": " + "; ".join(detail)
+    warnings = []
+    rule_rec = None
+    if trigger in RULE_TRIGGERS:
+        rid, w = next_rule_id(S.local_path(p, root), _pending_rule_ids(p))
+        if w:
+            warnings.append(w)
+        if not rule:
+            if key:
+                rule = f"{key[0]['lens']} — {_short(key[0]['summary'], 80)} 같은 문제가 없는지 PR 전에 확인한다"
+            elif note:
+                rule = f"{_short(note, 80)} — 같은 일이 다시 없도록 PR 전에 확인한다"
+            else:
+                reasons = (doc or {}).get("assessments") or {}
+                reds = [f"{ASSESS_NAMES.get(k, k)} 평가 🔴: " + _short((reasons.get(k) or {}).get("reason"), 60)
+                        for k, g in (v.get("assessments") or {}).items() if g == "red"]
+                rule = (reds[0] + " — 같은 판단이 나오지 않게 PR 전에 확인한다") if reds else \
+                    "검증에서 🔴가 나온 원인을 PR 전에 확인한다(매니저가 문장을 다듬으세요)"
+        evidence = [{"severity": f["severity"], "lens": f.get("lens"), "location": f.get("location"),
+                     "summary": _short(f.get("summary"), 200)} for f in key[:5]]
+        rule_rec = {"id": rid, "text": rule.strip(), "why": (why or f"{pr} {trigger_text(trigger, t)} ({date})").strip(),
+                    "evidence": evidence}
+        learned = f"{rid}: {_short(rule_rec['text'], 100)}"
+    elif key:
+        learned = f"PR 전에 확인할 것: {_short(key[0]['summary'], 80)}"
+    else:
+        learned = f"수정 루프 {t.get('fix_rounds', 0)}회 — 같은 실패가 반복되지 않게 작업 지시문에 확인 항목을 더한다"
+    entry = {"trigger": trigger, "head_sha": v.get("head_sha"), "pr": pr if t.get("pr") else None,
+             "incident": {"date": date, "pr": pr, "what": what, "learned": learned}, "rule": rule_rec}
+    return entry, warnings
+
+
+def learn_markdown(p, t, e, warnings=(), state_note=""):
+    """사용자에게 그대로 보여 줄 제안(승인 요청 형식 규칙 — 인용 블록·기울임 없음)."""
+    inc = e["incident"]
+    L = [f"## 배울 것 제안 — {p['slug']} {t['id']} ({inc['pr']})", ""]
+    L += [f"경고: {w}" for w in warnings]
+    if warnings:
+        L.append("")
+    extra = " — " + state_note if state_note else ""
+    L += ["| 항목 | 내용 |", "|---|---|", f"| 계기 | {_cell(trigger_text(e['trigger'], t))} |",
+          f"| 상태 | {e.get('status', 'proposed')} (제안 {e.get('n', '?')}번){extra} |", "",
+          "### '있었던 일' 한 줄 초안", "| 날짜 | PR | 무슨 일 | 배운 것 |", "|---|---|---|---|",
+          f"| {_cell(inc['date'])} | {_cell(inc['pr'])} | {_cell(inc['what'])} | {_cell(inc['learned'])} |", ""]
+    r = e.get("rule")
+    if r:
+        L += [f"### 규칙 제안 초안 — {r['id']}", "| ID | 규칙 | 왜 |", "|---|---|---|",
+              f"| {_cell(r['id'])} | {_cell(r['text'])} | {_cell(r['why'])} |", ""]
+        if r.get("evidence"):
+            L += ["근거 지적", "| 심각도 | 관점 | 위치 | 내용 |", "|---|---|---|---|"]
+            L += [f"| {_cell(x['severity'])} | {_cell(x.get('lens'))} | {_cell(x.get('location'))} | {_cell(x.get('summary'))} |"
+                  for x in r["evidence"]]
+        else:
+            L.append("근거 지적: 없음(사용자 답·판정 이유에서 만든 초안)")
+        L.append("")
+    L.append(f"반영하려면: 사용자 승인 후 그 레포 작업 워커에게 REVIEW.md PR을 맡깁니다(규칙 표·'있었던 일' 표에 한 줄씩 추가, "
+             f"고정 🔴라 병합도 사용자 승인). 기록: am review learn-set {p['slug']} {t['id']} {e.get('n', '<n>')} "
+             "--status approved --note \"<사용자 답>\"")
     return "\n".join(L)
 
 
